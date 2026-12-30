@@ -12,6 +12,8 @@ The web app needs no installation: <https://talky.kanar.ir/> (runs in the browse
 | macOS | `.dmg` |
 | Android | `.apk` (unsigned release build) |
 
+The Linux packages need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or a younger distribution).
+
 Verify downloads with `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
 
 **Not code-signed.** Windows SmartScreen and macOS Gatekeeper will warn on first launch; Android requires allowing installation from unknown sources for the APK.

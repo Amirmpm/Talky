@@ -19,6 +19,7 @@ Honest list of limitations of the current product. Updated as limitations are fi
 
 ## Desktop app
 - Builds are not code-signed: Windows SmartScreen and macOS Gatekeeper warn on first launch.
+- The Linux packages (`.deb`, `.AppImage`) are built on Ubuntu 24.04 and need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40, …); they do not run on Ubuntu 22.04 or Debian 12. The first publication of v3.0.0 came from a 26.04 runner (glibc 2.43) and was replaced by the packages built on 24.04.
 - Text insertion sends synthetic key presses: X11 only on Linux (Wayland is unsupported by the input library — use Copy instead), and the paste goes to whichever window has focus after Talky hides. Copied *files* in the clipboard cannot be preserved (text and images are).
 - No pause/resume inside a recording on desktop (stop and start a new one); file transcription reads WAV only.
 - The microphone path was verified with the `TALKY_FAKE_MIC` test hook (the sandbox has no audio device); cpal device opening on real hardware is not exercised here.

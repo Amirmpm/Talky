@@ -28,9 +28,11 @@ defaults:
     shell: bash
 
 jobs:
+# Linux runners are pinned to 24.04: the binaries then need glibc 2.39 (Ubuntu 24.04, Debian 13 or newer).
+# `ubuntu-latest` is 26.04 today and produced packages that need glibc 2.43, which those systems do not have.
   core-tests:
     name: Rust core tests (real models)
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
         env:
@@ -73,7 +75,7 @@ jobs:
 
   web-checks:
     name: Web app checks
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
         env:
@@ -108,7 +110,7 @@ jobs:
       matrix:
         include:
           - name: Linux
-            os: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+            os: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
             bundles: deb,appimage
           - name: Windows
             os: windows-latest
@@ -211,7 +213,7 @@ jobs:
   publish:
     name: Publish release with checksums
     needs: [desktop, android]
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
         env:

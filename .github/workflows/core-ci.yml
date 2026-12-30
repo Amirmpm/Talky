@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest, windows-latest]  # 24.04: the Linux library then needs glibc 2.39, not 2.43
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
         env:
@@ -113,7 +113,7 @@ jobs:
 
   android:
     name: android libraries / ${{ matrix.target }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

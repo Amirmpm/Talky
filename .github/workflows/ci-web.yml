@@ -8,7 +8,7 @@ on:
 jobs:
   web:
     # the repository variable CI_RUNNER_LINUX switches to a self-hosted runner when GitHub-hosted jobs are queued
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
