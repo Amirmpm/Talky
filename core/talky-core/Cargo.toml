@@ -1,0 +1,19 @@
+[package]
+name = "talky-core"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Shared native speech-to-text core for Talky (desktop via Tauri, Android via JNI) on the tinyasr engine"
+repository = "https://github.com/Amirmpm/Talky"
+publish = false
+
+[lib]
+name = "talky_core"
+# cdylib + staticlib: the C ABI of include/talky_core.h for hosts that link a library;
+# rlib: the Rust API for hosts written in Rust (Tauri, the Android JNI bridge).
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+# The engine the web app's WebAssembly binaries were built from (library version 10). The crates.io release 0.1.0 is
+# older and API-incompatible, so the exact upstream revision is pinned.
+tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "c2e03f2" }

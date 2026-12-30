@@ -9,3 +9,9 @@ __pycache__/
 *.pyc
 tests/harness/__pycache__/
 models-wrong/
+
+# Rust build output of the native core, and the models the core CI downloads for its tests
+core/target/
+models-test/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
