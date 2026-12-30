@@ -1,0 +1,39 @@
+name: Web CI
+# Web app checks that need no secrets: the engine-parity diff against upstream and a syntax check of the app modules.
+on:
+  push:
+    branches: [main]
+    paths: ["js/**", "css/**", "index.html", "tests/**", ".github/workflows/ci-web.yml"]
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check of app modules
+        run: for f in js/*.js; do node --check "$f"; done
+      - name: Engine blocks are byte-identical to upstream (except the documented Talky additions)
+        run: |
+          python3 - <<'PY'
+          import re, urllib.request, sys, difflib
+          up = urllib.request.urlopen("https://raw.githubusercontent.com/dkaraush/tinyasr/main/web/index.html", timeout=60).read().decode("utf-8")
+          src = open("index.html", encoding="utf-8").read()
+          def blocks(s):
+              return {m.group(1): m.group(2) for m in re.finditer(r'<script id="([a-z-]+)" type="text/plain">\n(.*?)</script>', s, re.S)}
+          a, b = blocks(src), blocks(up)
+          ok = True
+          for k in ("threads-src", "helper-src", "lid-src"):
+              if a.get(k) != b[k]:
+                  ok = False; print(f"FAIL: {k} differs from upstream")
+          added = [l for l in difflib.unified_diff(b["worker-src"].splitlines(), a["worker-src"].splitlines(), lineterm="", n=0) if l.startswith("+") and not l.startswith("+++")]
+          removed = [l for l in difflib.unified_diff(b["worker-src"].splitlines(), a["worker-src"].splitlines(), lineterm="", n=0) if l.startswith("-") and not l.startswith("---")]
+          talky_only = all(("[talky addition]" in l) or l.strip("+ ").startswith(("const f = create(", "for (const f in models)", "if (freed.length)", "//")) or l.strip("+ ") == "" for l in added)
+          if not talky_only or any("tinyasr_file_new(models[m.file], l, BEAM" not in l for l in removed):
+              ok = False; print("FAIL: worker-src has changes beyond the documented Talky additions"); print("\n".join(added)); print("\n".join(removed))
+          print("engine parity:", "OK" if ok else "FAILED")
+          sys.exit(0 if ok else 1)
+          PY
