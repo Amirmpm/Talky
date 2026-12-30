@@ -1,0 +1,31 @@
+/* Talky desktop — layout on top of the shared web stylesheet (shared/app.css). */
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { border-radius: 8px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text b { font-size: 15px; }
+.brand-sub { font-size: 11px; color: var(--text-muted); }
+.wave { width: 160px; height: 30px; }
+.hint { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.hint kbd { background: var(--surface-muted); border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 11px; font-weight: 700; }
+.toolbar-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.transcript { -webkit-user-select: text; user-select: text; }
+.doc-card { margin-top: 0; }
+.site-footer { display: flex; align-items: center; gap: 10px; padding: 6px 18px 10px; font-size: 12px; color: var(--text-muted); }
+.link-btn { border: 0; background: transparent; color: var(--accent-1); font-weight: 600; padding: 0; font-size: 12px; }
+.model-src { font-size: 11px; color: var(--text-muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.model-card.problem { border-color: var(--err); }
+.model-card .problem-text { color: var(--err); font-size: 11px; }
+.dl-state { font-size: 11px; color: var(--warn); }
+.shortcut-row { display: flex; align-items: center; gap: 8px; }
+.shortcut-row button.keybtn { min-width: 120px; font-weight: 600; }
+.shortcut-row button.keybtn.capturing { outline: 2px solid var(--accent-1); color: var(--accent-1); }
+.modal-backdrop.open { display: flex; }
+#obModal .modal-panel { width: min(560px, 100%); }
+.btn-record.starting { background: var(--warn); }
+.btn-record.starting .rec-dot { animation: none; }
+.empty-desc kbd { background: var(--surface-muted); border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 12px; font-weight: 700; }
+[data-theme="dark"] .btn-record.starting { color: #111; }
+@media (prefers-color-scheme: dark) { html[data-theme="system"] { color-scheme: dark; } }

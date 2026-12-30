@@ -55,8 +55,20 @@ Talky uses the exact same WebAssembly binaries and worker scripts as the officia
 
 ## Desktop and mobile
 
-- **Desktop (Windows, Linux, macOS):** in development — a Tauri app with a system tray, global push-to-talk and toggle shortcuts, local inference and text insertion into other apps, built on the same engine ([architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)). Installers will be published on the [Releases](https://github.com/Amirmpm/Talky/releases) page after they pass their tests.
+- **Desktop (Linux, Windows, macOS):** a native Tauri app on the same engine — system tray, global **hold-to-record** and **start/stop** shortcuts you can change, live transcript with word playback, verified model downloads and **insert into any app** (clipboard is restored). The Linux build is built and self-tested headlessly; Windows and macOS installers are produced by CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)); installers are published on the [Releases](https://github.com/Amirmpm/Talky/releases) page once their CI jobs pass.
 - **Android:** in development — a native app with local recording and inference, model management, editing and word playback. The APK will be published on the same Releases page.
+
+### Desktop app
+
+| Welcome | Live transcription through the global shortcut |
+|---|---|
+| ![Desktop welcome](docs/assets/desktop-01-welcome.png) | ![Desktop live](docs/assets/desktop-03-live.png) |
+
+| Models (verified, removable) | Settings (shortcuts, insertion, theme) |
+|---|---|
+| ![Desktop models](docs/assets/desktop-05-models.png) | ![Desktop settings](docs/assets/desktop-06-settings.png) |
+
+Screenshots were taken from the Linux build running under Xvfb with the test microphone hook (`TALKY_FAKE_MIC`) and the public-domain JFK clip; the window shows the English interface.
 
 ## Known limitations
 
@@ -65,6 +77,7 @@ Talky uses the exact same WebAssembly binaries and worker scripts as the officia
 - Streaming text and file transcription use greedy decoding (the demo default). The optional final pass (beam 4) can improve difficult recordings at the cost of speed.
 - The browser may evict cached models under storage pressure; the Models dialog shows whether storage is persistent.
 - Song lyrics and singing are much harder than speech for a model of this size.
+- Desktop: builds are not code-signed; text insertion uses synthetic keys (X11 on Linux, not Wayland) and cannot preserve copied *files* in the clipboard; file transcription reads WAV files.
 
 ## Development
 

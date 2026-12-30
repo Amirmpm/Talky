@@ -64,3 +64,13 @@ Known limitation: when the host cannot send these headers, `sw.js` adds COOP/COE
 - A compromised model host could serve a different valid model; for pinned files this is detected (sha256 mismatch → explicit user confirmation required).
 - Recordings kept in IndexedDB are plain WAV on the device; users can disable keeping audio or delete notes.
 - The app cannot control the browser's own telemetry or the operating system's microphone indicator.
+
+## 9. Desktop app (Tauri 2)
+
+- The window loads local files only; its CSP is `default-src 'self'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-ancestors 'none'` — the page cannot make network requests. The only network code is the Rust model downloader (HTTPS, official sources, magic + sha256 validation before a file is stored; see `desktop/src-tauri/src/models.rs`).
+- Capabilities (`desktop/src-tauri/capabilities/default.json`) grant the window the Tauri core (events, window state) and the open/save dialogs only — no filesystem, HTTP or shell plugin is installed.
+- Files the page can read through commands: recordings under the app data directory (`read_wav` refuses any other path); `save_text` writes only to a path returned by the native save dialog. Settings are stored in the OS config directory as plain JSON.
+- Microphone: opened by the Rust process for the duration of a recording only (cpal stream dropped on stop before anything else). Recordings (16 kHz WAV) stay on the device; disable "Keep the recording" to not write them.
+- Text insertion uses the clipboard (saved and restored: text and images) and synthetic key events; nothing is sent anywhere.
+- `TALKY_FAKE_MIC` is an opt-in test hook that reads a local WAV file instead of the microphone.
+

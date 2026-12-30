@@ -120,4 +120,5 @@ wanted. Nothing leaves the device: the core makes no network calls.
 
 - `core/talky-core`: the engine wrapper (Rust API and C ABI), audio conversion, the event JSON, tests on the real
   model; `core-ci.yml` builds and tests it on Linux, macOS and Windows and cross-compiles it for Android.
-- Not yet built: the Tauri app (`apps/desktop`), the JNI bridge crate (`core/talky-jni`), and the Kotlin app.
+- `desktop/`: the Tauri 2 app (tray, global hold/toggle shortcuts, verified model store, live transcript, word playback, text insertion, WAV file transcription) — built and self-tested on Linux (EXECUTION_LOG §10); Windows/macOS builds are defined in `.github/workflows/desktop.yml` and wait for the Actions queue. See `desktop/README.md`.
+- Not yet built: the JNI bridge crate and the Kotlin Android app.

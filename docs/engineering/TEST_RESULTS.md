@@ -12,3 +12,8 @@ All numbers are from the machine/runtime stated in each section. "Verified" mean
 | 2026-12-31 | v3 model store (`tests/web/t_models.py`) | headless Chromium + local servers (Range, SPA trap) | PASS 11/11 | EXECUTION_LOG §8 |
 | 2026-12-31 | idle CPU regression (`tests/web/t_idle_cpu.py`) | /proc per-thread, 3 s idle | PASS — 0 ms (v2 ≈2900 ms compositor) | EXECUTION_LOG §8 |
 | 2026-12-31 | engine speed parity, demo vs v3 | same file/model/machine | RTF 16.1× vs 16.9× (v2 10×) | test-results/harness/v3-*.json |
+| 2026-12-31 | Rust core (`cargo test --release`, real models, JFK clip) | sandbox, rustc 1.101 | PASS 17 unit + 4 integration + 1 doc; clippy clean; file/session/Rust APIs give the same text | EXECUTION_LOG §7, DESKTOP_ARCHITECTURE §6 |
+| 2026-12-31 | Desktop release build (`desktop/build-linux.sh --release`) | sandbox, user-space WebKitGTK sysroot | PASS — 13.0 MB binary, no warnings | EXECUTION_LOG §10 |
+| 2026-12-31 | Desktop end-to-end (Xvfb, `TALKY_FAKE_MIC=jfk16k.wav`, XTEST shortcuts) | sandbox | PASS — toggle: 11.0 s → 22 words, text identical to the web app; hold 3 s → 3.0 s, 5 words; rebind verified; model remove/download + sha256 pin verified | EXECUTION_LOG §10, `desktop/selftest.sh` |
+| 2026-12-31 | Desktop on Windows / macOS, installers | GitHub Actions | NOT RUN — the Actions queue never dispatched a job | TASKS T43–T45 |
+

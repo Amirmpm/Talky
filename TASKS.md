@@ -60,12 +60,12 @@
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T40 | P1 | Desktop architecture: Tauri v2 + shared Rust core (tinyasr), tray, background, local inference | App builds; core features tested on CI runner | TODO | — |
-| T41 | P1 | Global shortcuts: hold-to-record + toggle, configurable, conflict detection | Tested on each OS runner where possible | TODO | — |
-| T42 | P1 | External text insertion (Unicode/RTL/mixed/long; clipboard preservation) | Insertion tests on CI runners | TODO | — |
-| T43 | P1 | Windows EXE/portable build + validation | Artifact built, launched, tested on windows runner | TODO | — |
-| T44 | P1 | Linux AppImage + DEB build + validation | Artifact built, launched, tested on linux runner (Xvfb) | TODO | — |
-| T45 | P1 | macOS DMG/APP build + validation | Artifact built, launched, tested on macos runner | TODO | — |
+| T40 | P1 | Desktop architecture: Tauri v2 + shared Rust core (tinyasr), tray, background, local inference | App builds; core features tested on CI runner | DONE (local) / CI pending | `desktop/` Tauri 2 app on `talky-core`; release binary built in the sandbox against a user-space WebKitGTK sysroot; window, tray, verified model store, settings, live transcript, file transcription verified under Xvfb (EXECUTION_LOG §10); `.github/workflows/desktop.yml` builds 3 OSes when the Actions queue dispatches |
+| T41 | P1 | Global shortcuts: hold-to-record + toggle, configurable, conflict detection | Tested on each OS runner where possible | DONE (Linux) / Windows, macOS pending CI | Toggle `Ctrl+Alt+R` and hold `Ctrl+Alt+Space` verified end-to-end under Xvfb (start, stop, hold 3 s → 3.0 s recording); rebinding through the Settings capture verified (old binding stops working, new one records); registration errors are reported |
+| T42 | P1 | External text insertion (Unicode/RTL/mixed/long; clipboard preservation) | Insertion tests on CI runners | IN_PROGRESS | "paste" mode: clipboard text+image saved, transcript pasted with Ctrl+V/⌘V, clipboard restored; "type" mode types directly; exercised (window hides, command returns) but not verified against a second application in the sandbox; Wayland insertion unsupported (documented) |
+| T43 | P1 | Windows EXE/portable build + validation | Artifact built, launched, tested on windows runner | BLOCKED (Actions queue) | NSIS installer job defined in `desktop.yml`; no Windows runner available in the sandbox; builds will be unsigned (documented) |
+| T44 | P1 | Linux AppImage + DEB build + validation | Artifact built, launched, tested on linux runner (Xvfb) | DONE (binary) / installers pending CI | release binary built and self-tested under Xvfb with the fake-microphone hook (`desktop/selftest.sh` logic run manually: transcript of the 11 s clip = 22 words, identical to the core's file API); AppImage/DEB bundling needs the Tauri CLI bundler (CI job defined) |
+| T45 | P1 | macOS DMG/APP build + validation | Artifact built, launched, tested on macos runner | BLOCKED (Actions queue) | DMG job defined in `desktop.yml`; no macOS host in the sandbox |
 
 ## Phase 5 — Android
 

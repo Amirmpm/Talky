@@ -1,0 +1,485 @@
+//! Talky desktop — a Tauri 2 shell around the native `talky-core` engine (the same TinyASR models and the
+//! same pipeline as the web app): system tray, global hold-to-record and toggle shortcuts, live transcript,
+//! word-level playback, verified model downloads and text insertion into other apps. Everything runs on the
+//! device; the only network requests are model downloads from the official TinyASR sources.
+mod manifest;
+mod models;
+mod recorder;
+mod settings;
+
+use settings::Settings;
+mod state;
+
+use state::{AppState, Last, Msg, RecState};
+
+use state::new_state;
+mod text;
+
+use serde::Serialize;
+use std::str::FromStr;
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+struct TrayItems {
+    record: MenuItem<tauri::Wry>,
+    insert: MenuItem<tauri::Wry>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileInfo {
+    name: String,
+    mb: f64,
+    stored: bool,
+    bytes: u64,
+    sha256: Option<String>,
+    pinned: bool,
+    ok: bool,
+    problem: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PackInfo {
+    file: String,
+    fa: String,
+    en: String,
+    langs: Vec<String>,
+    mb: f64,
+    stored: bool,
+    bytes: u64,
+    pinned: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LangInfo {
+    code: String,
+    name: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StateInfo {
+    settings: Settings,
+    packs: Vec<PackInfo>,
+    aux: Vec<FileInfo>,
+    recording: bool,
+    starting: bool,
+    last: Last,
+    version: String,
+    platform: String,
+    engine_version: u32,
+    data_dir: String,
+    models_dir: String,
+    recordings_dir: String,
+    model_src: Vec<String>,
+    /// every language tinylid can detect and a pack recognises
+    langs: Vec<LangInfo>,
+}
+
+fn file_info(name: &str) -> FileInfo {
+    let m = manifest::manifest();
+    let pinned = m.known_sha256.contains_key(name);
+    let mb = m.aux.get(name).copied().or_else(|| m.models.iter().find(|p| p.file == name).map(|p| p.mb)).unwrap_or(0.0);
+    let path = models::path_of(name);
+    let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+    let (ok, sha256, problem) = match models::verify(&path, name) {
+        Ok(sha) => (true, Some(sha), None),
+        Err(e) => (false, None, Some(e)),
+    };
+    FileInfo { name: name.to_string(), mb, stored: bytes > 0, bytes, sha256, pinned, ok, problem }
+}
+
+fn state_info(app: &AppHandle) -> StateInfo {
+    let state = app.state::<AppState>();
+    let m = manifest::manifest();
+    let s = state.settings.get();
+    let (recording, starting) = match &*state.rec.lock().unwrap_or_else(|e| e.into_inner()) {
+        RecState::Recording { .. } => (true, false),
+        RecState::Starting { .. } => (false, true),
+        RecState::Idle => (false, false),
+    };
+    let last = state.last.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    StateInfo {
+        packs: m.models.iter().map(|p| {
+            let f = file_info(&p.file);
+            PackInfo { file: p.file.clone(), fa: p.fa.clone(), en: p.en.clone(), langs: p.langs.clone(), mb: p.mb, stored: f.stored, bytes: f.bytes, pinned: f.pinned }
+        }).collect(),
+        aux: m.aux_files().map(file_info).collect(),
+        recording,
+        starting,
+        last,
+        version: VERSION.to_string(),
+        platform: std::env::consts::OS.to_string(),
+        engine_version: talky_core::engine_version(),
+        data_dir: state::data_dir().display().to_string(),
+        models_dir: models::dir().display().to_string(),
+        recordings_dir: state::recordings_dir().display().to_string(),
+        model_src: vec![m.src.hf.clone(), m.src.gh.clone()],
+        langs: {
+            let mut v: Vec<LangInfo> = m.model_of.keys().map(|c| LangInfo { code: c.clone(), name: m.lang_name(c) }).collect();
+            v.sort_by_key(|l| l.name.to_lowercase());
+            v
+        },
+        settings: s,
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// recording
+// ---------------------------------------------------------------------------------------------
+
+/// Starts a recording in the background (the model may have to be downloaded first); the UI follows the
+/// `status` / `recording-state` / `error` messages. Returns the recording id.
+pub(crate) fn start_recording_sync(app: &AppHandle, lang: Option<String>) -> Result<u64, String> {
+    let state = app.state::<AppState>();
+    let id = state.next_id.fetch_add(1, Ordering::SeqCst);
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    {
+        let mut rec = state.rec.lock().unwrap_or_else(|e| e.into_inner());
+        match *rec {
+            RecState::Recording { .. } | RecState::Starting { .. } => return Err("already recording".into()),
+            RecState::Idle => *rec = RecState::Starting { stop: stop.clone() },
+        }
+    }
+    let app2 = app.clone();
+    let control = recorder::Control { id, stop: stop.clone(), done: done.clone() };
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app2.state::<AppState>();
+        let result = recorder::start(&app2, control, lang);
+        let mut rec = state.rec.lock().unwrap_or_else(|e| e.into_inner());
+        match result {
+            Ok(started) => {
+                // the thread may already have finished (a very short hold): then it has set the state itself
+                *rec = if done.load(Ordering::SeqCst) { RecState::Idle } else { RecState::Recording { stop } };
+                drop(rec);
+                let _ = app2.emit("talky", Msg::recording(true));
+                let _ = app2.emit("talky", Msg::status("recording", Some(started.lang), None, None));
+            }
+            Err(e) => {
+                *rec = RecState::Idle;
+                drop(rec);
+                let _ = app2.emit("talky", Msg::error(e));
+                let _ = app2.emit("talky", Msg::recording(false));
+            }
+        }
+        update_tray(&app2);
+    });
+    Ok(id)
+}
+
+#[tauri::command]
+async fn start_recording(app: AppHandle, lang: Option<String>) -> Result<u64, String> {
+    start_recording_sync(&app, lang)
+}
+
+/// The recording thread's last message: the transcript becomes the "last transcript", the state returns to
+/// idle and the optional auto-insert runs.
+pub(crate) fn finish(app: &AppHandle, msg: Msg) {
+    let _ = app.emit("talky", msg.clone());
+    on_stopped(app, &msg);
+}
+
+#[tauri::command]
+async fn insert_text(app: AppHandle, text: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if text.trim().is_empty() {
+        return Ok(());
+    }
+    let mode = state.settings.get().insert_mode;
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.hide();
+    }
+    tauri::async_runtime::spawn_blocking(move || text::insert(&text, &mode)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn stop_recording(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let rec = state.rec.lock().unwrap_or_else(|e| e.into_inner());
+    match &*rec {
+        RecState::Recording { stop, .. } | RecState::Starting { stop } => stop.store(true, Ordering::SeqCst),
+        RecState::Idle => return Err("not recording".into()),
+    }
+    Ok(())
+}
+
+fn toggle(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let recording = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. });
+    if recording {
+        let _ = stop_recording(app.clone());
+    } else {
+        let lang = state.settings.get().lang;
+        let app2 = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = start_recording(app2.clone(), Some(lang)).await {
+                let _ = app2.emit("talky", Msg::error(e));
+            }
+        });
+    }
+}
+
+fn insert_last(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let text = state.last.lock().unwrap_or_else(|e| e.into_inner()).text.clone();
+    if text.is_empty() {
+        return;
+    }
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(w) = app2.get_webview_window("main") {
+            let _ = w.hide();
+        }
+        let mode = app2.state::<AppState>().settings.get().insert_mode;
+        if let Err(e) = text::insert(&text, &mode) {
+            let _ = app2.emit("talky", Msg::error(e));
+        }
+    });
+}
+
+/// After `stopped`: remember the transcript, optionally insert it, remember the language.
+fn on_stopped(app: &AppHandle, msg: &Msg) {
+    let state = app.state::<AppState>();
+    *state.rec.lock().unwrap_or_else(|e| e.into_inner()) = RecState::Idle;
+    let text = msg.text.clone().unwrap_or_default();
+    let lang = msg.lang.clone().unwrap_or_default();
+    let path = msg.path.clone();
+    let dur = msg.dur.unwrap_or_default();
+    if !text.trim().is_empty() {
+        let mut last = state.last.lock().unwrap_or_else(|e| e.into_inner());
+        *last = Last { text, lang: lang.clone(), wav: path, dur };
+    }
+    if !lang.is_empty() {
+        let _ = state.settings.update(serde_json::json!({ "lastLang": lang }));
+    }
+    let auto_insert = state.settings.get().auto_insert;
+    let _ = app.emit("talky", Msg::recording(false));
+    update_tray(app);
+    if auto_insert {
+        insert_last(app);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// files, models, settings
+// ---------------------------------------------------------------------------------------------
+
+#[tauri::command]
+fn transcribe_file(app: AppHandle, path: String) -> Result<(), String> {
+    recorder::transcribe_path(app, std::path::PathBuf::from(path))
+}
+
+#[tauri::command]
+async fn download_model(app: AppHandle, file: String) -> Result<(), String> {
+    let m = manifest::manifest();
+    let pack = m.pack_of_file(&file).ok_or_else(|| format!("unknown model {file}"))?;
+    tauri::async_runtime::spawn_blocking(move || recorder::ensure_pack(&app, m, pack)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn delete_model(app: AppHandle, file: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. } | RecState::Starting { .. }) {
+        return Err("cannot remove models while recording".into());
+    }
+    models::remove(&file)
+}
+
+#[tauri::command]
+fn delete_all_models(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. } | RecState::Starting { .. }) {
+        return Err("cannot remove models while recording".into());
+    }
+    models::remove_all()
+}
+
+#[tauri::command]
+fn set_settings(app: AppHandle, patch: serde_json::Value) -> Result<Settings, String> {
+    let state = app.state::<AppState>();
+    let before = state.settings.get();
+    let next = state.settings.update(patch)?;
+    if before.hold_key != next.hold_key || before.toggle_key != next.toggle_key {
+        if let Err(e) = register_shortcuts(&app, &next) {
+            let _ = state.settings.update(serde_json::json!({ "holdKey": before.hold_key, "toggleKey": before.toggle_key }));
+            register_shortcuts(&app, &before)?;
+            return Err(e);
+        }
+    }
+    Ok(next)
+}
+
+#[tauri::command]
+fn get_state(app: AppHandle) -> StateInfo {
+    state_info(&app)
+}
+
+#[tauri::command]
+fn read_wav(app: AppHandle, path: String) -> Result<Vec<u8>, String> {
+    let state = app.state::<AppState>();
+    let _ = state;
+    let dir = state::recordings_dir();
+    let p = std::path::Path::new(&path);
+    if !p.starts_with(&dir) {
+        return Err("only Talky's own recordings can be read".into());
+    }
+    std::fs::read(p).map_err(|e| e.to_string())
+}
+
+/// Writes a transcript to a path the user chose in a save dialog.
+#[tauri::command]
+fn save_text(path: String, text: String) -> Result<(), String> {
+    std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path))
+}
+
+#[tauri::command]
+fn show_window(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0)
+}
+
+#[tauri::command]
+fn open_recordings(_app: AppHandle) -> Result<(), String> {
+    let dir = state::recordings_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "linux")]
+    let cmd = ("xdg-open", dir.display().to_string());
+    #[cfg(target_os = "macos")]
+    let cmd = ("open", dir.display().to_string());
+    #[cfg(target_os = "windows")]
+    let cmd = ("explorer", dir.display().to_string());
+    std::process::Command::new(cmd.0).arg(cmd.1).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+// ---------------------------------------------------------------------------------------------
+// tray and global shortcuts
+// ---------------------------------------------------------------------------------------------
+
+fn parse_shortcut(s: &str) -> Result<Option<Shortcut>, String> {
+    let s = s.trim();
+    if s.is_empty() {
+        return Ok(None);
+    }
+    Shortcut::from_str(s).map(Some).map_err(|_| format!("invalid shortcut: {s}"))
+}
+
+fn register_shortcuts(app: &AppHandle, s: &Settings) -> Result<(), String> {
+    let gs = app.global_shortcut();
+    gs.unregister_all().map_err(|e| e.to_string())?;
+    if let Some(sc) = parse_shortcut(&s.hold_key)? {
+        gs.on_shortcut(sc, |app, _sc, event| match event.state() {
+            ShortcutState::Pressed => {
+                if let Err(e) = start_recording_sync(app, None) {
+                    let _ = app.emit("talky", Msg::error(e));
+                }
+            }
+            ShortcutState::Released => {
+                let _ = stop_recording(app.clone());
+            }
+        })
+        .map_err(|e| format!("cannot register {}: {e}", s.hold_key))?;
+    }
+    if let Some(sc) = parse_shortcut(&s.toggle_key)? {
+        gs.on_shortcut(sc, |app, _sc, event| {
+            if event.state() == ShortcutState::Pressed {
+                toggle(app)
+            }
+        })
+        .map_err(|e| format!("cannot register {}: {e}", s.toggle_key))?;
+    }
+    Ok(())
+}
+
+fn update_tray(app: &AppHandle) {
+    if let Some(items) = app.try_state::<TrayItems>() {
+        let state = app.state::<AppState>();
+        let recording = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. });
+        let _ = items.record.set_text(if recording { "Stop recording" } else { "Start recording" });
+        let _ = items.insert.set_enabled(!state.last.lock().unwrap_or_else(|e| e.into_inner()).text.is_empty());
+    }
+    if let Some(tray) = app.tray_by_id("main") {
+        let state = app.state::<AppState>();
+        let recording = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. });
+        let _ = tray.set_tooltip(Some(if recording { "Talky — recording" } else { "Talky" }));
+    }
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let show = MenuItem::with_id(app, "show", "Show Talky", true, None::<&str>)?;
+    let record = MenuItem::with_id(app, "record", "Start recording", true, None::<&str>)?;
+    let insert = MenuItem::with_id(app, "insert", "Insert last transcript", false, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show, &record, &insert, &sep, &quit])?;
+    TrayIconBuilder::with_id("main")
+        .icon(app.default_window_icon().unwrap().clone())
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .tooltip("Talky")
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "show" => show_window(app.clone()),
+            "record" => toggle(app),
+            "insert" => insert_last(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                show_window(tray.app_handle().clone());
+            }
+        })
+        .build(app)?;
+    app.manage(TrayItems { record, insert });
+    update_tray(app);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------------------------
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let shortcut_plugin = tauri_plugin_global_shortcut::Builder::new().build();
+    tauri::Builder::default()
+        .plugin(shortcut_plugin)
+        .plugin(tauri_plugin_dialog::init())
+        .manage(new_state())
+        .invoke_handler(tauri::generate_handler![
+            get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
+            insert_text, delete_model, delete_all_models, read_wav, save_text, show_window, quit, open_recordings
+        ])
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            build_tray(&handle)?;
+            register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                let keep = app.state::<AppState>().settings.get().close_to_tray;
+                if keep {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Talky");
+}

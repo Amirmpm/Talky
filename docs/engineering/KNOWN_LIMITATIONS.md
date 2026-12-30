@@ -16,3 +16,10 @@ Honest list of limitations of the current product. Updated as limitations are fi
 - Microphone tracks / AudioContext are not released on stop (F-1).
 - Full transcript DOM rebuild on every engine event (F-2).
 - No word-level playback (F-3).
+
+## Desktop app
+- Builds are not code-signed: Windows SmartScreen and macOS Gatekeeper warn on first launch.
+- Text insertion sends synthetic key presses: X11 only on Linux (Wayland is unsupported by the input library — use Copy instead), and the paste goes to whichever window has focus after Talky hides. Copied *files* in the clipboard cannot be preserved (text and images are).
+- No pause/resume inside a recording on desktop (stop and start a new one); file transcription reads WAV only.
+- The microphone path was verified with the `TALKY_FAKE_MIC` test hook (the sandbox has no audio device); cpal device opening on real hardware is not exercised here.
+

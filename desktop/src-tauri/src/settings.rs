@@ -1,0 +1,95 @@
+//! User settings, stored as JSON in the app config directory (nothing else is written there).
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    /// "auto" (tinylid decides) or a language code of a pack ("fa", "en", "ru", ...)
+    pub lang: String,
+    /// interface language: "fa" | "en"
+    pub ui: String,
+    /// higher-accuracy final pass (beam 4) after recording stops
+    pub final_pass: bool,
+    /// global hold-to-record shortcut, e.g. "Ctrl+Alt+Space" ("" disables it)
+    pub hold_key: String,
+    /// global start/stop toggle shortcut, e.g. "Ctrl+Alt+R" ("" disables it)
+    pub toggle_key: String,
+    /// how text is inserted into other apps: "paste" (clipboard, restored afterwards) or "type"
+    pub insert_mode: String,
+    /// closing the window keeps Talky in the tray
+    pub close_to_tray: bool,
+    /// insert the transcript into the previously focused app right after recording stops
+    pub auto_insert: bool,
+    /// keep the recording (WAV) next to the transcript
+    pub keep_audio: bool,
+    /// engine threads, 0 = automatic
+    pub threads: usize,
+    /// theme: "system" | "light" | "dark"
+    pub theme: String,
+    /// last language tinylid was sure of (the starting pack of the next auto-detected recording)
+    pub last_lang: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            lang: "auto".into(),
+            ui: "fa".into(),
+            final_pass: false,
+            hold_key: "Ctrl+Alt+Space".into(),
+            toggle_key: "Ctrl+Alt+R".into(),
+            insert_mode: "paste".into(),
+            close_to_tray: true,
+            auto_insert: false,
+            keep_audio: true,
+            threads: 0,
+            theme: "system".into(),
+            last_lang: "en".into(),
+        }
+    }
+}
+
+impl Settings {
+    pub fn is_auto(&self) -> bool {
+        self.lang == "auto" || self.lang.is_empty()
+    }
+}
+
+pub struct SettingsStore {
+    path: PathBuf,
+    pub settings: Mutex<Settings>,
+}
+
+impl SettingsStore {
+    pub fn load(dir: &Path) -> SettingsStore {
+        let path = dir.join("settings.json");
+        let settings = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
+            .unwrap_or_default();
+        SettingsStore { path, settings: Mutex::new(settings) }
+    }
+
+    pub fn get(&self) -> Settings {
+        self.settings.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Applies `patch` (a JSON object with any subset of the fields) and persists the result.
+    pub fn update(&self, patch: serde_json::Value) -> Result<Settings, String> {
+        let mut guard = self.settings.lock().unwrap_or_else(|e| e.into_inner());
+        let mut value = serde_json::to_value(&*guard).map_err(|e| e.to_string())?;
+        let obj = patch.as_object().ok_or("settings patch must be an object")?;
+        for (k, v) in obj {
+            value[k] = v.clone();
+        }
+        let next: Settings = serde_json::from_value(value).map_err(|e| format!("invalid setting: {e}"))?;
+        let tmp = self.path.with_extension("json.tmp");
+        let text = serde_json::to_string_pretty(&next).map_err(|e| e.to_string())?;
+        std::fs::write(&tmp, text).map_err(|e| format!("cannot write settings: {e}"))?;
+        std::fs::rename(&tmp, &self.path).map_err(|e| format!("cannot write settings: {e}"))?;
+        *guard = next.clone();
+        Ok(next)
+    }
+}

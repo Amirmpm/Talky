@@ -1,0 +1,96 @@
+name: desktop
+
+# Desktop app (Tauri 2 + the native talky-core engine): a headless end-to-end self-test on Linux and
+# installer builds for Linux, Windows and macOS. Nothing is published here; releases are cut by
+# release.yml after these jobs pass.
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "core/**", "js/transcript.js", "js/i18n.js", "css/app.css", "tests/desktop/**", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["desktop/**", "core/**", "js/transcript.js", "js/i18n.js", "css/app.css", "tests/desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sync-check:
+    name: shared files in sync
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node desktop/sync.js --check
+
+  selftest-linux:
+    name: Linux self-test (fake microphone, global shortcut)
+    needs: sync-check
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System dependencies (WebKitGTK 4.1, GTK 3, appindicator, ALSA) and the headless test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev xvfb xdotool
+      - name: Model files for the test (official GitHub Pages source, sha256-verified)
+        run: |
+          mkdir -p /tmp/talky-models && cd /tmp/talky-models
+          for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do
+            curl -fsSL -o "$f.gz" "https://dkaraush.github.io/tinyasr/models/$f.gz"
+            gunzip -f "$f.gz"
+            want=$(python3 -c "import json;print(json.load(open('$GITHUB_WORKSPACE/desktop/models.json'))['known_sha256']['$f'])")
+            echo "$want  $f" | sha256sum -c -
+          done
+      - name: Build (release)
+        run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Self-test
+        run: |
+          TALKY_BIN=desktop/src-tauri/target/release/talky \
+          TALKY_MODELS=/tmp/talky-models \
+          TALKY_CLIP=$GITHUB_WORKSPACE/tests/desktop/jfk16k.wav \
+          bash desktop/selftest.sh
+
+  build:
+    name: ${{ matrix.name }} installer
+    needs: selftest-linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+            bundles: deb,appimage
+          - name: Windows
+            os: windows-latest
+            bundles: nsis
+          - name: macOS
+            os: macos-latest
+            bundles: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Linux dependencies
+        if: matrix.name == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev
+      - name: Build installers
+        run: npx -y @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }}
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: talky-${{ matrix.name }}
+          path: |
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/macos/*.dmg
+          if-no-files-found: error

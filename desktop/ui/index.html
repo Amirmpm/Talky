@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>Talky</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="shared/app.css">
+  <link rel="stylesheet" href="css/desktop.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-icon" src="icons/icon.png" alt="" width="28" height="28">
+      <div class="brand-text"><b>Talky</b><span class="brand-sub" id="brandSub"></span></div>
+    </div>
+    <div class="topbar-actions">
+      <select id="langSel" class="styled-select" title=""></select>
+      <button class="h-btn" id="fileBtn"><span class="lbl"></span></button>
+      <button class="h-btn" id="modelsBtn"><span class="lbl"></span></button>
+      <button class="h-btn" id="settingsBtn"><span class="lbl"></span></button>
+      <button class="h-btn icon" id="uiBtn" title="فارسی / English">EN</button>
+    </div>
+  </header>
+  <div class="dlbar" id="dlbar">
+    <div class="lbl"><span id="dlText"></span><span id="dlPct"></span></div>
+    <div class="fill" id="dlFill"></div>
+  </div>
+  <div class="control-bar">
+    <button class="btn-record" id="recordBtn"><span class="rec-dot"></span><span id="recordLbl"></span></button>
+    <canvas class="wave" id="wave" width="280" height="60"></canvas>
+    <span class="live-pill" id="pill"><span class="dot"></span><span id="pillText"></span></span>
+    <span class="spacer"></span>
+    <span class="hint" id="shortcutHint"></span>
+    <span class="count-pill" id="count">0</span>
+  </div>
+  <section class="doc-card">
+    <div class="doc-toolbar">
+      <div class="doc-meta"><span id="metaLang"></span><span id="metaDur"></span></div>
+      <div class="toolbar-group">
+        <button class="t-btn" id="insertBtn"></button>
+        <button class="t-btn" id="copyBtn"></button>
+        <button class="t-btn" id="saveBtn"></button>
+        <button class="t-btn" id="editBtn"></button>
+        <button class="t-btn" id="clearBtn"></button>
+      </div>
+    </div>
+    <div class="doc-body">
+      <div class="empty-state" id="empty">
+        <svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="46" y="10" width="28" height="48" rx="14"></rect><path d="M32 44v4a28 28 0 0 0 56 0v-4M60 76v10M46 86h28"></path></svg>
+        <div class="empty-title" id="emptyTitle"></div>
+        <div class="empty-desc" id="emptyDesc"></div>
+      </div>
+      <div class="transcript only-live" id="transcript" data-placeholder=""></div>
+    </div>
+  </section>
+  <div class="site-footer"><span id="footLeft"></span><span class="spacer"></span><button class="link-btn" id="openRecBtn"></button></div>
+
+  <!-- models -->
+  <div class="modal-backdrop" id="modelsModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div><h3 class="modal-title" id="modelsTitle"></h3><p class="modal-sub" id="modelsSub"></p></div>
+        <button class="modal-close" data-close="modelsModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="storage-box">
+          <div class="storage-row"><span id="storageLbl"></span><b id="storageUsed"></b></div>
+          <div class="storage-track"><div class="storage-fill" id="storageFill" style="width:0"></div></div>
+          <div class="storage-persist" id="storagePath"></div>
+        </div>
+        <div class="model-grid" id="modelGrid"></div>
+        <h4 class="sec" id="auxTitle"></h4>
+        <div class="model-grid" id="auxGrid"></div>
+        <div class="modal-actions">
+          <span class="model-src" id="modelSrc"></span>
+          <button class="mini" id="purgeBtn"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- settings -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div><h3 class="modal-title" id="settingsTitle"></h3><p class="modal-sub" id="settingsSub"></p></div>
+        <button class="modal-close" data-close="settingsModal">×</button>
+      </div>
+      <div class="modal-body" id="settingsBody"></div>
+    </div>
+  </div>
+
+  <!-- first run -->
+  <div class="modal-backdrop open" id="obModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div><h3 class="modal-title" id="obTitle"></h3><p class="modal-sub" id="obSub"></p></div>
+      </div>
+      <div class="modal-body">
+        <div class="ob-steps" id="obSteps"></div>
+        <div class="ob-actions"><button class="btn-ghost" id="obModels"></button><button class="btn-primary" id="obStart"></button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <audio id="player" preload="auto"></audio>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
