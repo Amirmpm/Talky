@@ -755,6 +755,7 @@ function applyI18n() {
   $("langBtn").textContent = isRTL() ? "EN" : "فا";
   $("langSearch").placeholder = t("searchLang");
   $("libSearch").placeholder = t("searchLib");
+  $("q").placeholder = t("searchText");
   $("docTitle").placeholder = t("docTitlePh");
   $("transcript").setAttribute("data-placeholder", t("prosePh"));
   $("fontSel").innerHTML = `<option value="">وزیرمتن / Vazirmatn</option><option value="estedad">استعداد / Estedad</option><option value="shabnam">شبنم / Shabnam</option><option value="system">${isRTL() ? "فونت سیستم" : "System font"}</option>`;

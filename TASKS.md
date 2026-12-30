@@ -87,7 +87,7 @@
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
 | T70 | P1 | README in 10 languages (fa, en, ru + 7 verified-supported) with language nav | 10 files; claims match product | TODO | — |
-| T71 | P1 | Real screenshots + GIF from working app | Files in docs/assets; referenced in READMEs | TODO | — |
+| T71 | P1 | Real screenshots + GIF from working app | Files in docs/assets; referenced in READMEs | DONE | docs/assets/01–11 + talky-usage.gif (captured with tests/web/make_gif.py from the running app; synthetic English TTS clip) |
 | T72 | P0 | Privacy & security audit (network, storage, permissions, clipboard, deps, pipeline) | Audit report in docs/engineering/SECURITY_AUDIT.md | DONE | docs/engineering/SECURITY_AUDIT.md; CSP + Permissions-Policy headers, all web tests pass under CSP |
 | T73 | P1 | GitHub Actions build/release pipeline with checksums; GitHub Release | Workflows reproducible; release assets verified | TODO | — |
 

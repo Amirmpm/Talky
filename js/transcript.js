@@ -41,7 +41,11 @@ export class Transcript {
   text() { return this.paras.map(p => this.paraText(p).trim()).filter(Boolean).join("\n\n"); }
   wordCount() {
     let n = 0;
-    for (const p of this.paras) { if (p.edited) { n += (p.text || "").trim() ? p.text.trim().split(/\s+/).length : 0; continue; } for (const w of p.words) if (!isBreak(w)) n++; }
+    for (const p of this.paras) {
+      if (p.edited) { n += (p.text || "").trim() ? p.text.trim().split(/\s+/).length : 0; continue; }
+      for (const w of p.words) if (!isBreak(w)) n++;
+      if (p === this.live) for (const w of p.open) if (!isBreak(w)) n++;  // live partial words count too
+    }
     return n;
   }
 }
