@@ -1,0 +1,48 @@
+name: Model parity (HF vs GitHub Pages)
+
+# Byte-parity check of the TinyASR model files on the two hosts Talky downloads
+# from (HuggingFace first, GitHub Pages fallback).  Runs on demand, and on
+# pushes that change this workflow or the script it runs.  The report is
+# uploaded as the artifact "model-parity" and committed to the repository
+# (docs/engineering/MODEL_PARITY.md, test-results/model-parity.json).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bench/samples
+    paths:
+      - .github/workflows/model-parity.yml
+      - tools/ci/model_parity.py
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: sha256 on both hosts
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download from both hosts and hash
+        run: |
+          python3 tools/ci/model_parity.py \
+            --out-json test-results/model-parity.json \
+            --out-md docs/engineering/MODEL_PARITY.md
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-parity
+          path: |
+            docs/engineering/MODEL_PARITY.md
+            test-results/model-parity.json
+          if-no-files-found: error
+          retention-days: 90
