@@ -225,7 +225,7 @@ function runFinalPass(rec) {
   for (const c of rec.chunks) { x.set(f32FromI16(c), k); k += c.length; }
   fileBusy = true; pendingFile = { pi: rec.pi, words: [], final: true };
   setPill("", t("finalizing"));
-  engine.transcribe(file, code(file, p.lang), x);
+  engine.transcribe(file, code(file, p.lang), x, 4);
 }
 function recFloat(rec) {
   const n = rec.chunks.reduce((a, c) => a + c.length, 0), x = new Float32Array(n);

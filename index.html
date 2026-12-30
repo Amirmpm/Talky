@@ -11,10 +11,10 @@
 <meta property="og:title" content="تاکی Talky — گفتار به نوشتار خصوصی در مرورگر">
 <meta property="og:description" content="۷۵ زبان، کاملاً آفلاین و خصوصی — پردازش صدا فقط روی دستگاه شما.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/og-banner.png">
+<meta property="og:image" content="assets/og-banner.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="assets/og-banner.png">
-<link rel="icon" type="image/png" href="assets/logo.png">
+<meta name="twitter:image" content="assets/og-banner.jpg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="icon" type="image/png" sizes="128x128" href="assets/logo.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://huggingface.co" crossorigin>
@@ -349,7 +349,8 @@ onmessage = async ev => {
       stop();
       const t = performance.now();
       const totalSec = m.x.length / 16000;
-      const f = create((l, err, n) => x.tinyasr_file_new(models[m.file], l, BEAM, err, n), m.lang);
+      // [talky addition] m.beam overrides the demo's default beam for this file pass (the optional final pass uses 4)
+      const f = create((l, err, n) => x.tinyasr_file_new(models[m.file], l, m.beam ?? BEAM, err, n), m.lang);
       const drain = () => {
         for (let r; (r = x.tinyasr_file_next(f));) {
           postMessage({ type: "events", ev: [{ type: "commit", words: JSON.parse(str(r)) }] });

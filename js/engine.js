@@ -120,9 +120,11 @@ export class Engine {
   }
   stopSession() { if (this.session) this.worker.postMessage({ type: "stop" }); }
   // ---- whole-file / final pass ----
+  // whole-file pass; beam undefined -> the worker's default (BEAM = 1, the official demo default)
   transcribe(file, lang, x, beam) {
-    // beam is the worker's constant (BEAM = 1, the official demo default); the optional final pass uses the same path
-    this.worker.postMessage({ type: "file", file, lang, x }, [x.buffer]);
+    const msg = { type: "file", file, lang, x };
+    if (beam != null) msg.beam = beam;
+    this.worker.postMessage(msg, [x.buffer]);
   }
   unloadOthers(keep) { this.worker?.postMessage({ type: "unload", keep: keep || "" }); }
   unloadAll() { this.unloadOthers(""); }
