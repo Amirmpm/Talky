@@ -170,7 +170,7 @@ mod tests {
         let ev = [
             Event::Partial { open: vec![w("Hello,", 0.52, 0.9), w("world.", 0.9, 1.25)], tail: vec![] },
             Event::Commit(vec![w("Hello,", 0.52, 0.9), w("world.", 0.9, 1.25)]),
-            Event::Replace(vec![w("\n\n", 1.25, 1.25)]),
+            Event::Replace(vec![Word { text: "\n\n".into(), start: 1.25, end: 1.25, join: true }]),
         ];
         assert_eq!(
             events_json(&ev),

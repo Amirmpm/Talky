@@ -118,9 +118,10 @@ fn panic_message(p: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
-fn code_of(r: Result<i32, Error>) -> i32 {
+/// `TC_OK`, or the error's code.
+fn ok_code(r: Result<(), Error>) -> i32 {
     match r {
-        Ok(c) => c,
+        Ok(()) => TC_OK,
         Err(e) => e.code(),
     }
 }
@@ -186,7 +187,7 @@ pub unsafe extern "C" fn tc_engine_unload_model(engine: *const Engine, model_id:
     let Some(engine) = (unsafe { engine.as_ref() }) else {
         return TC_ERR_ARG;
     };
-    code_of(guard(&engine.last_error, || engine.unload_model(model_id)))
+    ok_code(guard(&engine.last_error, || engine.unload_model(model_id)))
 }
 
 /// SAFETY: `engine` is NULL or live; `out_json` is NULL or has `out_len` bytes.
@@ -213,7 +214,7 @@ pub unsafe extern "C" fn tc_engine_set_threads(engine: *const Engine, threads: u
     let Some(engine) = (unsafe { engine.as_ref() }) else {
         return TC_ERR_ARG;
     };
-    code_of(guard(&engine.last_error, || engine.set_threads(threads as usize)))
+    ok_code(guard(&engine.last_error, || engine.set_threads(threads as usize)))
 }
 
 /// The text of the last failed call on the engine or one of its sessions (valid until its next failed call).

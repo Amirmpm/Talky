@@ -345,19 +345,18 @@ mod tests {
 
     /// Frequency by a least-squares line through the positive-going zero crossings (linearly interpolated).
     fn frequency(x: &[f32]) -> f64 {
-        let (mut ts, mut prev) = (Vec::new(), x[0]);
-        for w in x.windows(2) {
-            if prev < 0.0 && w[1] >= 0.0 {
-                ts.push((prev.abs() / (prev.abs() + w[1])) as f64);
-            }
-            prev = w[1];
-        }
+        let ts: Vec<f64> = x
+            .windows(2)
+            .enumerate()
+            .filter_map(|(i, w)| (w[0] < 0.0 && w[1] >= 0.0).then(|| i as f64 + (w[0].abs() / (w[0].abs() + w[1])) as f64))
+            .collect();
+        assert!(ts.len() > 2, "too few zero crossings");
         let n = ts.len() as f64;
         let mt = ts.iter().sum::<f64>() / n;
         let mi = (n - 1.0) / 2.0;
         let cov: f64 = ts.iter().enumerate().map(|(i, t)| (i as f64 - mi) * (t - mt)).sum();
         let var: f64 = (0..ts.len()).map(|i| (i as f64 - mi).powi(2)).sum();
-        let period = cov / var; // samples per cycle (SAMPLE_RATE apart)
+        let period = cov / var; // samples per cycle
         SAMPLE_RATE as f64 / period
     }
 
@@ -368,7 +367,8 @@ mod tests {
 
     fn resample(input: &[f32], channels: u32, rate: f64) -> Vec<f32> {
         let frames = input.len() / channels as usize;
-        let mut out = vec![0.0; frames + 1024];
+        // room for upsampling to 16 kHz (at most 16x the frames for a 1 kHz input) plus the edge outputs
+        let mut out = vec![0.0; frames * 16 + 1024];
         let n = resample_16k(input, frames, channels, rate, &mut out).unwrap();
         out.truncate(n);
         out
@@ -446,14 +446,14 @@ mod tests {
             at += frames;
         }
         assert_eq!(at, input.len());
-        let tail = rs.expected(rs.half());
+        let tail = rs.expected(rs.half_length());
         let mut chunk = vec![0.0; tail];
         let n = rs.flush(&mut chunk).unwrap();
         assert_eq!(n, tail);
         out.extend_from_slice(&chunk[..n]);
         // the same taps on the same input: identical in the middle (the one-shot renormalises its edges, the stream
         // fades in over the kernel's half-length and ends with `half` samples of silence, which push out the last outputs)
-        let skip = rs.half() + 16;
+        let skip = rs.half_length() + 16;
         assert_eq!(out.len(), 16000);
         assert_eq!(one_shot.len(), 16000);
         for (i, (a, b)) in out[skip..one_shot.len() - skip].iter().zip(&one_shot[skip..one_shot.len() - skip]).enumerate() {
@@ -471,9 +471,9 @@ mod tests {
         assert!(matches!(Resampler::new(0.0, 1), Err(Error::Arg(_))));
         assert!(matches!(Resampler::new(f64::NAN, 1), Err(Error::Arg(_))));
         assert!(matches!(Resampler::new(1_000_000.0, 1), Err(Error::Arg(_))));
-        let rs = Resampler::new(48000.0, 2).unwrap();
+        let mut rs = Resampler::new(48000.0, 2).unwrap();
         assert!(matches!(rs.process(&[0.0; 3], 2, &mut [0.0; 64]), Err(Error::Arg(_)))); // 4 samples needed
-        let out = resample(&sine(1000.0, 48000.0), 1, 48000.0);
+        let mut out = resample(&sine(1000.0, 48000.0), 1, 48000.0);
         assert!(matches!(resample_16k(&sine(1000.0, 48000.0), 48000, 1, 48000.0, &mut out[..15999]), Err(Error::TooSmall(16000))));
     }
 
@@ -487,7 +487,7 @@ mod tests {
         assert_eq!(pcm16_to_float(&[], &mut []).unwrap(), 0);
 
         assert_eq!(clamp_sample(2.0), i16::MAX);
-        assert_eq!(clamp_sample(-2.0), i16::MIN);
+        assert_eq!(clamp_sample(-2.0), -32767); // symmetric full scale: -1.0 is -32767, never i16::MIN
         assert_eq!(clamp_sample(f32::NAN), 0);
         assert_eq!(clamp_sample(1.0), 32767);
         assert_eq!(clamp_sample(-1.0), -32767);

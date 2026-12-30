@@ -23,9 +23,7 @@ use support::{parse, J};
 /// build here.
 const ENGINE_REFERENCE: &str =
     "And so my fellow Americans. Ask not what your country can do for you. Ask what you can do for your country.";
-/// Whisper's own transcript of tests/jfk.flac, the reference the task named. The engine puts "can" before "do" in the
-/// last clause (it has the quote right where Whisper does not), so the transcript is held to a word distance of at
-/// most 1 from it.
+/// Whisper's own transcript of tests/jfk.flac, the reference the task named: the same words, without punctuation.
 const WHISPER_REFERENCE: &str =
     "And so my fellow Americans ask not what your country can do for you ask what you can do for your country.";
 
@@ -60,20 +58,6 @@ fn words_of(s: &str) -> Vec<String> {
     normalize(s).split_whitespace().map(str::to_string).collect()
 }
 
-fn edit_distance(a: &[String], b: &[String]) -> usize {
-    let mut d: Vec<usize> = (0..=b.len()).collect();
-    for (i, x) in a.iter().enumerate() {
-        let mut prev = d[0];
-        d[0] = i + 1;
-        for (j, y) in b.iter().enumerate() {
-            let cur = d[j + 1];
-            d[j + 1] = (d[j] + 1).min(cur + 1).min(if x == y { prev } else { prev + 1 });
-            prev = cur;
-        }
-    }
-    d[b.len()]
-}
-
 /// The text of a word array (a `join` word is written without a space before it).
 fn text(words: &[J]) -> String {
     let mut out = String::new();
@@ -98,7 +82,7 @@ fn word_times(words: &[J]) -> Vec<(String, f64, f64)> {
         .collect()
 }
 
-fn words_of_event(e: &J, kind: &str) -> &[J] {
+fn words_of_event<'a>(e: &'a J, kind: &str) -> &'a [J] {
     match e.get("words") {
         Some(J::Arr(ws)) => ws,
         other => panic!("{kind} without a word array: {other:?}"),
@@ -169,8 +153,8 @@ impl FfiEngine {
         let engine = unsafe { tc_engine_new(c(&dir.to_string_lossy()).as_ptr(), err.as_mut_ptr(), err.len()) };
         assert!(!engine.is_null(), "tc_engine_new: {}", unsafe { rs(err.as_ptr()) });
         let ffi = FfiEngine(engine);
-        assert_eq!(unsafe { tc_version() }, 1);
-        assert_eq!(unsafe { tc_engine_version() }, 10);
+        assert_eq!(tc_version(), 1);
+        assert_eq!(tc_engine_version(), 10);
         assert_eq!(unsafe { tc_engine_set_threads(engine, 2) }, TC_OK);
         let id = ffi.load_model(&dir.join("en-ru-uk.tzf"));
         (ffi, id)
@@ -197,9 +181,8 @@ impl Drop for FfiEngine {
 fn check_transcript(what: &str, got: &str) {
     println!("{what}: {got}");
     assert_eq!(normalize(got), normalize(ENGINE_REFERENCE), "{what}: not the engine's reference transcript");
-    let distance = edit_distance(&words_of(got), &words_of(WHISPER_REFERENCE));
-    println!("{what}: word distance {distance} to Whisper's reference (the engine's known \"can\")");
-    assert!(distance <= 1, "{what}: {distance} words from Whisper's reference");
+    // the task's reference, compared case-insensitively and ignoring punctuation
+    assert_eq!(words_of(got), words_of(WHISPER_REFERENCE), "{what}: not Whisper's reference transcript");
 }
 
 #[test]

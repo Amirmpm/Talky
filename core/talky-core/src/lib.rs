@@ -15,8 +15,7 @@
 //!
 //! Audio is mono f32 at 16 kHz in [-1, 1], one language per recognition (tinylid picks it: the engine never guesses).
 //!
-//! ```
-//! no_run
+//! ```no_run
 //! use talky_core::{Engine, Error, audio::Resampler};
 //! # fn run(speech: &[f32], mic_48k: Vec<Vec<f32>>) -> Result<(), Error> {
 //! let engine = Engine::new("models")?;                    // tinylid.bin, silero_vad.onnx, tinypar.tpar
@@ -30,7 +29,8 @@
 //!     let n = rs.process(&chunk, chunk.len(), &mut out)?;
 //!     for _event in session.push(&out[..n]) { /* commit, partial, eou */ }
 //! }
-//! # let _ = (session.lang(), session.chunk_ms(), session.finish());
+//! # let _ = (session.lang(), session.chunk_ms());
+//! # let _ = session.finish();
 //! # Ok(()) }
 //! ```
 
@@ -190,7 +190,7 @@ fn beam_width(beam: u32) -> usize {
 
 /// Calls `progress` with the share of `total` samples decoded when it moved by at least 1% (or reached 1).
 fn report(t: &Transcription<'_>, total: usize, last_done: &mut f32, progress: &mut dyn FnMut(f32)) {
-    let done = if total == 0 { 1.0 } else { (t.position() * SAMPLE_RATE / total as f32).min(1.0) };
+    let done = if total == 0 { 1.0 } else { (t.position() * SAMPLE_RATE as f32 / total as f32).min(1.0) };
     if done - *last_done >= 0.01 || done >= 1.0 {
         *last_done = done;
         progress(done);

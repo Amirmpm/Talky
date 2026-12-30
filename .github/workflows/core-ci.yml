@@ -74,6 +74,17 @@ jobs:
       - name: Build the library
         run: cargo build --release --manifest-path core/talky-core/Cargo.toml
 
+      # The header against the built library, from C: a host that links the library transcribes the clip too.
+      - name: C API smoke test
+        if: runner.os != 'Windows'
+        env:
+          TALKY_TEST_MODEL_DIR: ${{ github.workspace }}/models-test
+          TALKY_TEST_PCM: ${{ github.workspace }}/jfk.f32
+        run: |
+          cc -std=c99 -Wall -Wextra -I core/talky-core/include core/talky-core/examples/c_api_smoke.c \
+             -L core/target/release -ltalky_core -Wl,-rpath,"$PWD/core/target/release" -o c_smoke
+          ./c_smoke "$TALKY_TEST_MODEL_DIR" "$TALKY_TEST_PCM"
+
       - name: Upload the library
         uses: actions/upload-artifact@v4
         with:

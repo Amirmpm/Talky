@@ -109,6 +109,10 @@ calls (the shape of tinyasr's own C API). A word is `{"text":"Hello,","start":0.
 since the session's start — plus `"join":true` when it is written without a space before it (Khmer syllables, Chinese
 characters, and tinypar's `"\n"` / `"\n\n"` line breaks).
 
+`examples/c_api_smoke.c` is a complete C program against the header — load, language identification, file
+transcription with progress, a live session, the resampler, NULL handling — that CI builds against the library and
+runs on the clip.
+
 ```json
 [{"type":"commit","words":[{"text":"Hello,","start":0.52,"end":0.90},{"text":"world.","start":0.90,"end":1.25}]}]
 [{"type":"partial","open":[{"text":"How are","start":2.00,"end":2.40}],"tail":[{"text":"you","start":2.40,"end":2.56}]}]
@@ -200,5 +204,6 @@ core/talky-core/
   src/ffi.rs              the C ABI
   src/json.rs             the events as JSON (the web worker's shape)
   src/audio.rs            resampler, PCM, WAV
+  examples/c_api_smoke.c  the C API from C (run by CI against the built library)
   tests/engine.rs         the test on the real model (TALKY_TEST_MODEL_DIR, TALKY_TEST_PCM)
 ```

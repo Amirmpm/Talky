@@ -17,9 +17,3 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 # The engine the web app's WebAssembly binaries were built from (library version 10). The crates.io release 0.1.0 is
 # older and API-incompatible, so the exact upstream revision is pinned.
 tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "c2e03f2" }
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
-# panic stays "unwind": the C ABI catches panics at its boundary and turns them into error codes.
