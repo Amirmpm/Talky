@@ -1,0 +1,18 @@
+# تاکی Talky — Cloudflare Pages headers.
+# Real cross-origin isolation (SharedArrayBuffer / wasm threads) straight from the host;
+# sw.js adds the same headers as a fallback for hosts that cannot serve them.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: cross-origin
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/wasm/*
+  Cache-Control: public, max-age=604800
+
+/fonts/*
+  Cache-Control: public, max-age=2592000
+
+/icons/*
+  Cache-Control: public, max-age=2592000

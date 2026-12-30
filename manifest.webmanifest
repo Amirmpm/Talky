@@ -1,0 +1,19 @@
+{
+  "name": "تاکی Talky — گفتار به نوشتار خصوصی",
+  "short_name": "تاکی Talky",
+  "description": "تبدیل گفتار به نوشتار به‌طور کامل داخل مرورگر — بدون ارسال هیچ صدایی از دستگاه شما. ۷۵ زبان، آفلاین، خصوصی. / Private in-browser speech to text.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060912",
+  "theme_color": "#060912",
+  "lang": "fa",
+  "dir": "auto",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,33 @@
+# تاکی Talky
+
+تغییرنامۀ این پروژه:
+
+این سایت، نسخهٔ شخصی‌شدهٔ صفحهٔ وبِ پروژهٔ **[tinyasr](https://github.com/dkaraush/tinyasr)**
+اثر **dkaraush** (مجوز Apache License 2.0) است.
+
+قطعات تغییرنخورده (کپی بایت‌به‌بایت از upstream (نسخهٔ ۲: همان چهار اسکریپت بدون تغییر)):
+
+- موتور WebAssembly (`wasm/tinyasr*.wasm`)
+- اسکریپت‌های موتور داخل `index.html`: `threads-src`، `worker-src` (به‌جز افزودهٔ مشخص‌شدهٔ `unload` برای تخلیهٔ مدل از RAM)، `helper-src`، `lid-src`
+- فهرست مدل‌ها (`MODELS`)، نگاشت تشخیص زبان (`MODEL_OF`) و منطق ضبط/تشخیص زبان
+
+قطعات افزوده یا بازطراحی‌شده:
+
+- رابط کاربری دوزبانه (فارسی/انگلیسی) با طراحی Studio و امکانات جدید (آرشیو، سند یکپارچه، ویجت ضبط شناور)
+- کش مدل‌ها در Cache Storage (دانلود فقط یک‌بار + کارکرد آفلاین)
+- PWA (نصب‌پذیری + کش آفلاین برنامه)
+- خروجی TXT / SRT / VTT / JSON، تاریخچه، جستجو، موج‌نگار و …
+
+مدل‌های گفتار (فایل‌های `.tzf`) و اجزای `tinylid` / `tinypar` / `silero_vad` متعلق به پروژهٔ tinyasr
+هستند و به‌طور پیش‌فرض از آینهٔ رسمی آن پروژه بارگیری می‌شوند؛ داده‌های آموزش مدل‌ها عمدتاً
+YODAS (مجوز CC BY 3.0) است.
+
+## LICENSE / NOTICE (English)
+
+This project is a personalized edition of the web demo of [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr)
+(Apache License 2.0). The wasm engine files, the engine worker scripts embedded in `index.html`
+(`threads-src`, `worker-src` except the marked `unload` addition, `helper-src`, `lid-src`), the model
+list and the recognition logic are copied from upstream. The UI, model caching layer, PWA support and
+export/history features are new. Speech models (`.tzf` files) and `tinylid` / `tinypar` / `silero_vad`
+belong to the tinyasr project and are by default fetched from its official mirror; training data is
+mostly YODAS (CC BY 3.0).

@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>تاکی Talky — تبدیل گفتار به نوشتار در مرورگر</title>
+<meta name="description" content="تبدیل گفتار به نوشتار ۱۰۰٪ داخل مرورگر با TinyASR — هیچ صدایی از دستگاه شما خارج نمی‌شود. Private in-browser speech-to-text.">
+<meta name="theme-color" content="#060912">
+<meta property="og:title" content="تاکی Talky — گفتار به نوشتار خصوصی در مرورگر">
+<meta property="og:description" content="۷۵ زبان، کاملاً آفلاین و خصوصی — پردازش صدا فقط روی دستگاه شما.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og-banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="assets/og-banner.png">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://huggingface.co" crossorigin>
+<link rel="preconnect" href="https://dkaraush.github.io" crossorigin>
+<script>
+// Apply saved theme / language / font before first paint (no flash).
+(function () {
+  try {
+    var t = localStorage.getItem("talky.theme"),
+        dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    var l = localStorage.getItem("talky.ui") || ((navigator.language || "en").slice(0, 2).toLowerCase() === "fa" ? "fa" : "en");
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === "fa" ? "rtl" : "ltr";
+    var f = localStorage.getItem("talky.font");
+    if (f) document.documentElement.dataset.font = f;
+    var fs = localStorage.getItem("talky.fs");
+    if (fs) document.documentElement.style.setProperty("--doc-font-size", fs + "px");
+  } catch (e) {}
+})();
+</script>
+<style>
+@font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-var.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Estedad"; src: url("fonts/Estedad-var.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Shabnam"; src: url("fonts/Shabnam-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shabnam"; src: url("fonts/Shabnam-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-var.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Noto Sans Khmer"; src: url("fonts/NotoSansKhmer.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Noto Sans Devanagari"; src: url("fonts/NotoSansDevanagari.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  --bg: #f6f7fb; --bg-glow-1: rgba(79,70,229,.075); --bg-glow-2: rgba(6,182,212,.065);
+  --surface: rgba(255,255,255,.9); --surface-solid: #ffffff; --surface-elevated: #ffffff; --surface-muted: #f2f4f9;
+  --border: rgba(15,23,42,.075); --border-strong: rgba(15,23,42,.14);
+  --text: #0f172a; --text-muted: #526074; --text-soft: #818fa3;
+  --accent-1: #4f46e5; --accent-2: #06b6d4; --accent-soft: rgba(79,70,229,.09);
+  --success: #059669; --success-soft: rgba(16,185,129,.11);
+  --live: #ef4444; --live-glow: rgba(239,68,68,.28);
+  --warn: #d97706; --warn-soft: rgba(245,158,11,.14);
+  --tooltip-bg: #0f172a; --tooltip-text: #f8fafc;
+  --shadow-sm: 0 1px 2px rgba(15,23,42,.03), 0 10px 28px -12px rgba(15,23,42,.08);
+  --shadow-lg: 0 28px 60px -16px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.06);
+  --widget-shadow: 0 26px 56px -12px rgba(15,23,42,.22), 0 6px 18px -4px rgba(15,23,42,.08), 0 0 0 1px rgba(15,23,42,.08);
+  --bar-idle: rgba(100,116,139,.34); --bar-paused: rgba(217,119,6,.45);
+  --font-fa: "Vazirmatn", "Noto Sans Devanagari", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-en: "Inter", "Vazirmatn", "Noto Sans Devanagari", "Noto Sans Khmer", system-ui, sans-serif;
+  --spring: cubic-bezier(0.22,1,0.36,1);
+  --radius-xl: 22px; --radius-lg: 14px; --radius-md: 10px; --radius-pill: 999px;
+  --doc-font-size: 16px;
+}
+html[data-font="estedad"] { --font-fa: "Estedad", "Noto Sans Devanagari", "Noto Sans Khmer", system-ui, sans-serif; --font-en: "Inter", "Estedad", system-ui, sans-serif; }
+html[data-font="shabnam"] { --font-fa: "Shabnam", "Noto Sans Devanagari", "Noto Sans Khmer", system-ui, sans-serif; --font-en: "Inter", "Shabnam", system-ui, sans-serif; }
+html[data-font="system"] { --font-fa: system-ui, "Noto Sans Devanagari", "Noto Sans Khmer", sans-serif; --font-en: system-ui, sans-serif; }
+html[data-theme="dark"] {
+  --bg: #060912; --bg-glow-1: rgba(99,102,241,.13); --bg-glow-2: rgba(34,211,238,.09);
+  --surface: rgba(14,20,35,.8); --surface-solid: #0f1626; --surface-elevated: #151e34; --surface-muted: #131c30;
+  --border: rgba(148,163,184,.1); --border-strong: rgba(148,163,184,.2);
+  --text: #f1f5f9; --text-muted: #94a3b8; --text-soft: #64748b;
+  --accent-1: #6366f1; --accent-2: #22d3ee; --accent-soft: rgba(99,102,241,.16);
+  --success: #34d399; --success-soft: rgba(52,211,153,.13);
+  --live: #f87171; --live-glow: rgba(248,113,113,.34);
+  --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16);
+  --tooltip-bg: #f8fafc; --tooltip-text: #0f172a;
+  --shadow-sm: 0 2px 6px rgba(0,0,0,.3), 0 14px 34px -14px rgba(0,0,0,.52);
+  --shadow-lg: 0 32px 72px -14px rgba(0,0,0,.72), 0 0 0 1px rgba(148,163,184,.15);
+  --widget-shadow: 0 30px 64px -12px rgba(0,0,0,.75), 0 8px 22px -4px rgba(0,0,0,.45), 0 0 0 1px rgba(148,163,184,.2);
+  --bar-idle: rgba(148,163,184,.3); --bar-paused: rgba(251,191,36,.5);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  font-family: var(--font-fa); background-color: var(--bg);
+  background-image: radial-gradient(ellipse 65% 45% at 10% -10%, var(--bg-glow-1), transparent 65%),
+                    radial-gradient(ellipse 55% 42% at 92% -4%, var(--bg-glow-2), transparent 60%);
+  background-attachment: fixed; color: var(--text); -webkit-font-smoothing: antialiased;
+  transition: background-color .28s var(--spring), color .28s var(--spring);
+}
+html[dir="ltr"] body { font-family: var(--font-en); }
+body { display: flex; flex-direction: column; min-height: 100vh; }
+button, input, select, textarea { font-family: inherit; color: inherit; }
+::selection { background: color-mix(in srgb, var(--accent-1) 30%, transparent); }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ============ TOOLTIPS & MICRO-INTERACTIONS ============ */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 9px); left: 50%;
+  transform: translate(-50%, 4px) scale(.95);
+  background: var(--tooltip-bg); color: var(--tooltip-text);
+  font-size: 11px; font-weight: 500; line-height: 1.35; padding: 5px 10px; border-radius: 8px;
+  white-space: nowrap; pointer-events: none; opacity: 0; z-index: 250;
+  box-shadow: 0 8px 20px -6px rgba(0,0,0,.35);
+  transition: opacity .15s var(--spring), transform .18s var(--spring);
+}
+[data-tip][data-tip-pos="bottom"]::after { bottom: auto; top: calc(100% + 9px); transform: translate(-50%, -4px) scale(.95); }
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0) scale(1); }
+[data-tip]:disabled::after { display: none; }
+
+.anim-btn {
+  position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .24s cubic-bezier(0.34,1.56,0.64,1), background .22s var(--spring),
+              border-color .22s var(--spring), box-shadow .28s var(--spring),
+              color .18s var(--spring), filter .22s var(--spring);
+  will-change: transform;
+}
+.anim-btn::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(112deg, transparent 18%, rgba(255,255,255,.24) 46%, rgba(255,255,255,.08) 54%, transparent 72%);
+  transform: translateX(-130%); transition: transform .62s cubic-bezier(0.22,1,0.36,1);
+  pointer-events: none; z-index: 1;
+}
+html[data-theme="light"] .anim-btn:not(.btn-record):not(.tw-btn-stop):not(.ap-play)::before {
+  background: linear-gradient(112deg, transparent 18%, rgba(79,70,229,.14) 48%, rgba(6,182,212,.09) 56%, transparent 74%);
+}
+.anim-btn:hover:not(:disabled)::before { transform: translateX(130%); }
+.anim-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.015); box-shadow: 0 12px 24px -10px rgba(79,70,229,.32), 0 0 0 1px rgba(99,102,241,.2); }
+.anim-btn:active:not(:disabled) { transform: translateY(.5px) scale(.955); transition-duration: .09s; box-shadow: 0 3px 10px -4px rgba(79,70,229,.25) inset; }
+.anim-btn svg { transition: transform .26s cubic-bezier(0.34,1.56,0.64,1); }
+.anim-btn:hover:not(:disabled) svg { transform: scale(1.1); }
+.btn-record { box-shadow: 0 10px 26px -8px rgba(79,70,229,.68); animation: recordAura 3.6s ease-in-out infinite; }
+.btn-record:hover:not(:disabled) { box-shadow: 0 16px 34px -8px rgba(79,70,229,.78), 0 0 0 4px rgba(99,102,241,.16); }
+.btn-record.is-recording { animation: recordAuraLive 1.9s ease-in-out infinite; }
+@keyframes recordAura { 0%,100% { box-shadow: 0 10px 24px -8px rgba(79,70,229,.6), 0 0 0 0 rgba(99,102,241,.28); } 50% { box-shadow: 0 12px 30px -6px rgba(6,182,212,.52), 0 0 0 5px rgba(99,102,241,0); } }
+@keyframes recordAuraLive { 0%,100% { box-shadow: 0 10px 24px -8px rgba(239,68,68,.68), 0 0 0 0 rgba(239,68,68,.35); } 50% { box-shadow: 0 12px 30px -6px rgba(239,68,68,.8), 0 0 0 7px rgba(239,68,68,0); } }
+.btn-ripple {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.48) 0%, rgba(255,255,255,0) 70%);
+  transform: scale(0); animation: rippleOut .55s cubic-bezier(0.22,1,0.36,1) forwards;
+  pointer-events: none; z-index: 2;
+}
+html[data-theme="light"] .anim-btn:not(.btn-record):not(.tw-btn-stop):not(.ap-play) .btn-ripple {
+  background: radial-gradient(circle, rgba(79,70,229,.25) 0%, rgba(79,70,229,0) 70%);
+}
+@keyframes rippleOut { to { transform: scale(2.8); opacity: 0; } }
+
+/* ============ HEADER ============ */
+.topbar { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--border); background: var(--surface); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
+.topbar-inner { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.logo-animated {
+  width: 36px; height: 36px; border-radius: 11px;
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5ff 100%);
+  border: 1px solid rgba(79,70,229,.22);
+  display: grid; place-items: center; flex-shrink: 0;
+  animation: logoBreath 4.2s ease-in-out infinite;
+}
+html[data-theme="dark"] .logo-animated { background: linear-gradient(145deg, #161f38 0%, #0f172a 100%); border-color: rgba(99,102,241,.35); }
+.logo-animated svg { width: 24px; height: 24px; }
+.logo-bar { transform-origin: center; animation: logoWave 2.4s ease-in-out infinite; }
+.logo-bar.b2 { animation-delay: .35s; } .logo-bar.b3 { animation-delay: .7s; }
+@keyframes logoBreath { 0%,100% { box-shadow: 0 5px 16px -6px rgba(79,70,229,.3); } 50% { box-shadow: 0 7px 22px -4px rgba(6,182,212,.42); } }
+@keyframes logoWave { 0%,100% { transform: scaleY(.72); opacity: .85; } 50% { transform: scaleY(1.08); opacity: 1; } }
+.brand-title { font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.brand-sub { font-size: 11px; color: var(--text-soft); margin-top: -3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.h-btn {
+  height: 34px; padding: 0 11px; border-radius: var(--radius-md);
+  border: 1px solid var(--border); background: var(--surface-solid);
+  font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.h-btn:hover { background: var(--surface-muted); border-color: var(--border-strong); }
+.h-btn.active { background: var(--accent-soft); border-color: rgba(99,102,241,.35); color: var(--accent-1); }
+.h-btn-icon { width: 34px; padding: 0; justify-content: center; }
+.h-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.count-pill { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-1); font-variant-numeric: tabular-nums; }
+
+/* slim global download progress (models) */
+#dlBar { position: fixed; top: 0; inset-inline: 0; height: 3px; z-index: 90; background: transparent; display: none; }
+#dlBar.show { display: block; }
+#dlBar .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); transition: width .2s var(--spring); box-shadow: 0 0 12px rgba(99,102,241,.7); }
+#dlBar .lbl {
+  position: absolute; top: 7px; inset-inline-end: 12px; font-size: 11px; font-weight: 600; color: var(--text-muted);
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px;
+  box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 8px;
+}
+#dlBar .lbl button { border: 0; background: var(--accent-soft); color: var(--accent-1); font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 6px; cursor: pointer; }
+
+/* ============ WORKSPACE ============ */
+.workspace { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: grid; grid-template-columns: 290px 1fr; gap: 16px; align-items: start; transition: grid-template-columns .28s var(--spring); }
+.workspace.library-closed { grid-template-columns: 1fr; max-width: 980px; }
+.workspace.library-closed .library-panel { display: none; }
+body.focus-mode .topbar, body.focus-mode .library-panel, body.focus-mode .control-bar { display: none !important; }
+body.focus-mode .workspace { grid-template-columns: 1fr; max-width: 920px; padding: 20px; }
+body.focus-mode .doc-card { min-height: calc(100vh - 44px); }
+
+/* ============ LIBRARY DRAWER ============ */
+.library-panel {
+  background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; max-height: calc(100vh - 96px); position: sticky; top: 72px; overflow: hidden;
+}
+.lib-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lib-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+.lib-new-btn { height: 28px; padding: 0 9px; border-radius: 8px; border: 0; background: var(--accent-soft); color: var(--accent-1); font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.lib-new-btn:hover { filter: brightness(1.08); }
+.lib-search-wrap { padding: 10px 12px 6px; }
+.lib-search-box { height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-solid); display: flex; align-items: center; gap: 7px; }
+.lib-search-box svg { width: 13px; height: 13px; color: var(--text-soft); flex-shrink: 0; }
+.lib-search-box input { border: 0; background: transparent; font-size: 12px; width: 100%; outline: none; }
+.lib-list { padding: 6px 8px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.lib-item { padding: 10px 11px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: background .16s var(--spring), border-color .16s var(--spring); position: relative; }
+.lib-item:hover { background: var(--surface-muted); }
+.lib-item.active { background: var(--accent-soft); border-color: rgba(99,102,241,.28); }
+.lib-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.lib-item-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.lib-item-title input { font-size: 12.5px; font-weight: 600; border: 1px solid var(--border-strong); border-radius: 6px; padding: 1px 6px; background: var(--surface-solid); color: var(--text); width: 100%; outline: none; }
+.lib-item-actions { display: flex; gap: 3px; opacity: 0; transition: opacity .15s var(--spring); }
+.lib-item:hover .lib-item-actions, .lib-item.active .lib-item-actions { opacity: 1; }
+.lib-mini-btn { width: 22px; height: 22px; border-radius: 6px; border: 0; background: var(--surface-solid); color: var(--text-muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.lib-mini-btn:hover { color: var(--accent-1); }
+.lib-mini-btn.danger:hover { color: var(--live); }
+.lib-mini-btn svg { width: 12px; height: 12px; }
+.lib-item-preview { font-size: 11.5px; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; unicode-bidi: plaintext; }
+.lib-item-meta { font-size: 10.5px; color: var(--text-soft); display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.lib-empty { padding: 24px 12px; text-align: center; font-size: 12px; color: var(--text-soft); }
+
+/* ============ STUDIO ============ */
+.studio-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.control-bar {
+  background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);
+  padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow: visible;
+}
+.btn-record {
+  height: 40px; padding: 0 20px; border-radius: var(--radius-pill); border: 0;
+  background: linear-gradient(135deg, var(--accent-1), #4338ca); color: #fff;
+  font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0;
+}
+.btn-record:hover { filter: brightness(1.08); }
+.btn-record:disabled { opacity: .45; cursor: default; filter: none; }
+.btn-record.is-recording { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 10px 24px -10px rgba(239,68,68,.7); }
+.rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+.btn-record.is-recording .rec-dot { animation: dotPulse 1.3s ease-in-out infinite; }
+@keyframes dotPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.74); } }
+.btn-tool {
+  height: 40px; padding: 0 14px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface-solid);
+  font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; flex-shrink: 0;
+}
+.btn-tool:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--border-strong); }
+.btn-tool:disabled { opacity: .4; cursor: not-allowed; }
+.btn-tool svg { width: 16px; height: 16px; flex-shrink: 0; }
+.btn-tool-icon { width: 40px; padding: 0; justify-content: center; }
+
+/* language/model combobox */
+.combo-wrap { position: relative; min-width: 195px; flex: 1 1 195px; max-width: 270px; }
+.combo-trigger {
+  width: 100%; height: 40px; padding: 0 12px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+  background: var(--surface-solid); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+}
+.combo-trigger:hover { border-color: var(--border-strong); }
+.combo-trigger:disabled { opacity: .4; cursor: default; }
+.combo-value { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+.combo-value span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lang-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-soft); flex-shrink: 0; }
+.lang-pill-dot.saved { background: var(--success); }
+.lang-pill-dot.err { background: var(--live); }
+.lang-pill-dot.busy { background: var(--warn); animation: dotPulse 1s infinite; }
+.combo-popover {
+  position: absolute; top: calc(100% + 8px); inset-inline-start: 0; width: min(335px, calc(100vw - 32px));
+  background: var(--surface-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); z-index: 60; display: none; flex-direction: column; overflow: hidden;
+}
+.combo-popover.open { display: flex; animation: popIn .18s var(--spring); }
+@keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.combo-search-box { padding: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.combo-search-box svg { width: 15px; height: 15px; color: var(--text-soft); flex-shrink: 0; }
+.combo-search { width: 100%; border: 0; background: transparent; font-size: 13px; outline: none; }
+.combo-list { max-height: 288px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.combo-item { padding: 8px 10px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.combo-item:hover, .combo-item.active { background: var(--surface-muted); }
+.combo-item.selected { background: var(--accent-soft); }
+.combo-item-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.combo-item-name { font-size: 13px; font-weight: 500; }
+.combo-item-sub { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.combo-dl-btn {
+  height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-solid);
+  font-size: 11px; font-weight: 600; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums;
+}
+.combo-dl-btn:hover:not(:disabled) { border-color: var(--accent-1); color: var(--accent-1); }
+.combo-dl-btn.saved { border-color: rgba(16,185,129,.35); background: var(--success-soft); color: var(--success); cursor: default; }
+.combo-dl-btn.failed { border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.1); color: var(--live); }
+.combo-dl-btn:disabled { opacity: .7; cursor: default; }
+
+/* styled native selects (font + theme enforced — audit 1.2) */
+.styled-select {
+  height: 40px; padding: 0 12px; padding-inline-end: 30px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+  background: var(--surface-solid); font-size: 13px; cursor: pointer; outline: none; color: var(--text);
+  font-family: inherit; appearance: none; -webkit-appearance: none; max-width: 210px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+[dir="rtl"] .styled-select { background-position: 9px 55%, 14px 55%; }
+.styled-select:hover:not(:disabled) { border-color: var(--border-strong); }
+.styled-select:disabled { opacity: .4; }
+.styled-select option { background: var(--surface-solid); color: var(--text); font-family: inherit; }
+.spacer { flex: 1; }
+.menu-wrap { position: relative; }
+.pop-menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0; min-width: 210px;
+  background: var(--surface-elevated); border: 1px solid var(--border-strong); border-radius: 13px;
+  box-shadow: var(--shadow-lg); padding: 5px; z-index: 60; display: none; flex-direction: column; gap: 2px;
+}
+.pop-menu.open { display: flex; animation: popIn .16s var(--spring); }
+.pop-item {
+  width: 100%; text-align: start; padding: 8px 10px; border: 0; background: transparent; border-radius: 8px;
+  font-size: 12.5px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+}
+.pop-item:hover { background: var(--surface-muted); }
+.pop-ext { font-size: 10.5px; color: var(--text-soft); font-family: ui-monospace, monospace; }
+
+/* ============ UNIFIED DOCUMENT CARD ============ */
+.doc-card {
+  flex: 1; background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; overflow: hidden; min-height: 440px;
+}
+.audio-strip { padding: 9px 16px; border-bottom: 1px solid var(--border); background: var(--surface-muted); display: flex; align-items: center; gap: 11px; }
+.audio-strip.hidden { display: none; }
+.ap-play { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent-1); color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.ap-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.ap-seek { flex: 1; accent-color: var(--accent-1); cursor: pointer; height: 4px; min-width: 60px; }
+.ap-time { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+.ap-speed { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface-solid); font-size: 11px; font-weight: 600; cursor: pointer; }
+.doc-toolbar { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.t-btn {
+  height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-solid);
+  font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding-top: 0; padding-bottom: 0;
+}
+.t-btn:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--border-strong); }
+.t-btn:disabled { opacity: .36; cursor: not-allowed; }
+.t-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+.search-inline { height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-solid); display: inline-flex; align-items: center; gap: 6px; }
+.search-inline svg { width: 13px; height: 13px; color: var(--text-soft); flex-shrink: 0; }
+.search-inline input { border: 0; background: transparent; font-size: 12px; width: 118px; outline: none; }
+.search-inline .cnt { font-size: 10.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-body { flex: 1; display: flex; flex-direction: column; position: relative; padding: 26px 28px; }
+.doc-inner { width: 100%; max-width: 72ch; margin: 0 auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.doc-inner.hidden { display: none; }
+.doc-title-input { width: 100%; border: 0; background: transparent; font-size: 20px; font-weight: 700; letter-spacing: -.02em; outline: none; padding: 0; color: var(--text); }
+.doc-title-input::placeholder { color: var(--text-soft); }
+.doc-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 11.5px; color: var(--text-soft); padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-1); font-size: 11px; font-weight: 600; }
+.live-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-1); animation: dotPulse 1s infinite; }
+.live-pill.done { background: var(--success-soft); color: var(--success); }
+.live-pill.done .dot { background: var(--success); animation: none; }
+.live-pill.err { background: rgba(239,68,68,.12); color: var(--live); }
+.live-pill.err .dot { background: var(--live); animation: none; }
+.unified-prose {
+  flex: 1; width: 100%; min-height: 280px; border: 0; background: transparent;
+  font-size: var(--doc-font-size); line-height: 1.98; color: var(--text); outline: none;
+  white-space: pre-wrap; word-break: break-word; unicode-bidi: plaintext; text-align: start; caret-color: var(--accent-1);
+}
+.unified-prose:empty::before { content: attr(data-placeholder); color: var(--text-soft); pointer-events: none; }
+.unified-prose .tail { color: var(--text-soft); }
+.unified-prose mark { background: color-mix(in srgb, var(--accent-2) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.stream-caret { display: inline-block; width: 2.5px; height: 1.15em; background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); vertical-align: text-bottom; margin-inline-start: 2px; border-radius: 2px; animation: caretBlink .85s steps(2) infinite; }
+@keyframes caretBlink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+.skel-wrap { display: flex; flex-direction: column; gap: 11px; padding-top: 6px; }
+.skel-wrap.hidden { display: none; }
+.skel-line { height: 13px; border-radius: 99px; background: linear-gradient(90deg, var(--surface-muted) 25%, var(--border-strong) 50%, var(--surface-muted) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s ease-in-out infinite; }
+@keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* empty state */
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 11px; cursor: pointer; padding: 14px; }
+.empty-state.dragover { background: var(--accent-soft); outline: 2px dashed var(--accent-1); outline-offset: -8px; border-radius: 16px; }
+.empty-state.hidden { display: none; }
+.empty-art { max-width: min(320px, 76%); width: 100%; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); transition: transform .3s var(--spring); }
+html[data-theme="dark"] .empty-art { opacity: .9; filter: brightness(.92); }
+.empty-state:hover .empty-art { transform: translateY(-3px); }
+.empty-title { margin: 4px 0 0; font-size: 16px; font-weight: 600; }
+.empty-desc { margin: 0; font-size: 12.5px; color: var(--text-muted); max-width: 42ch; line-height: 1.55; }
+.empty-demo-btn {
+  margin-top: 6px; height: 36px; padding: 0 16px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong); background: var(--surface-solid);
+  font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+}
+.empty-demo-btn:hover { border-color: var(--accent-1); color: var(--accent-1); }
+.doc-footer { padding: 7px 18px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-soft); font-variant-numeric: tabular-nums; gap: 8px; flex-wrap: wrap; }
+.doc-footer .st { white-space: nowrap; }
+
+/* ============ FLOATING RECORDING WIDGET ============ */
+.tw-dock { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 26px) scale(.94); opacity: 0; pointer-events: none; z-index: 95; transition: opacity .24s var(--spring), transform .28s var(--spring); }
+.tw-dock.is-visible { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+.tw-widget { direction: ltr; display: flex; align-items: center; gap: 12px; padding: 9px 11px 9px 14px; min-height: 52px; max-width: calc(100vw - 24px); border-radius: var(--radius-pill); background: var(--surface-elevated); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); box-shadow: var(--widget-shadow); color: var(--text); }
+.tw-status { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; position: relative; flex-shrink: 0; }
+.tw-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--live); }
+.tw-widget[data-state="recording"] .tw-status::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--live-glow); animation: twPulse 1.5s ease-out infinite; }
+.tw-widget[data-state="paused"] .tw-dot { background: var(--warn); }
+.tw-widget[data-state="error"] .tw-status { background: rgba(239,68,68,.14); color: var(--live); }
+@keyframes twPulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+.tw-wave-wrap { display: flex; align-items: center; width: 158px; height: 30px; min-width: 86px; }
+.tw-widget[data-state="paused"] .tw-wave-wrap { opacity: .52; }
+.tw-canvas { display: block; width: 100%; height: 100%; }
+.tw-timer { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
+.tw-widget[data-state="paused"] .tw-timer { color: var(--warn); }
+.tw-error-text { font-size: 12.5px; font-weight: 500; color: var(--live); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+.tw-divider { width: 1px; height: 22px; background: var(--border-strong); flex-shrink: 0; }
+.tw-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.tw-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-solid); color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.tw-btn-stop { background: var(--live); border-color: transparent; color: #fff; }
+.tw-btn-resume { background: var(--warn-soft); border-color: rgba(245,158,11,.35); color: var(--warn); }
+.tw-btn-dismiss { width: auto; height: 30px; padding: 0 12px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; }
+
+/* ============ MODALS & TOAST ============ */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(4,7,16,.65); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 120; }
+.modal-backdrop.open { display: flex; animation: fadeIn .18s var(--spring); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-panel { width: min(680px, 100%); max-height: 85vh; background: var(--surface-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
+.modal-header { position: sticky; top: 0; z-index: 2; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--surface-elevated); display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; text-align: start; }
+.modal-title { margin: 0; font-size: 17px; font-weight: 700; }
+.modal-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--text-muted); text-wrap: balance; max-width: 52ch; }
+.modal-close { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-solid); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; font-size: 16px; line-height: 1; padding: 0; }
+.modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.storage-box { padding: 12px 14px; border-radius: var(--radius-lg); background: var(--surface-muted); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.storage-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.storage-track { width: 100%; height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.storage-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); transition: width .3s var(--spring); }
+.model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.model-card { padding: 13px; border-radius: var(--radius-lg); background: var(--surface-solid); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.model-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.model-name { font-size: 13.5px; font-weight: 600; }
+.model-langs { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; overflow: hidden; }
+.model-size { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 7px; background: var(--surface-muted); color: var(--text-muted); white-space: nowrap; }
+.model-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.badge-saved { font-size: 11px; font-weight: 600; color: var(--success); background: var(--success-soft); padding: 3px 8px; border-radius: 99px; }
+.badge-state { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--surface-muted); color: var(--text-muted); }
+.badge-state.downloading { background: var(--warn-soft); color: var(--warn); }
+.badge-state.failed, .badge-state.corrupted, .badge-state.interrupted { background: rgba(239,68,68,.12); color: var(--live); }
+.badge-state.ready { background: var(--accent-soft); color: var(--accent-1); }
+.mtrack { width: 100%; height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.mtrack .fill { height: 100%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); border-radius: 99px; transition: width .2s var(--spring); }
+.hero-banner { width: 100%; border-radius: var(--radius-lg); border: 1px solid var(--border); object-fit: cover; max-height: 195px; }
+.setrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; flex-wrap: wrap; }
+.setrow:last-child { border-bottom: none; }
+.setrow .lbl { flex: 1; min-width: 170px; }
+.setrow .lbl small { display: block; color: var(--text-soft); font-size: 10.5px; margin-top: 1px; }
+.setrow select, .setrow input[type="text"] { height: 32px; border: 1px solid var(--border); background: var(--surface-solid); color: var(--text); border-radius: 8px; padding: 0 9px; font-size: 12px; font-family: inherit; max-width: 100%; }
+.setrow input[type="text"] { width: 220px; direction: ltr; }
+.setrow button.mini { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-solid); color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.setrow button.mini:hover { border-color: var(--accent-1); color: var(--accent-1); }
+.shcut { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 12.5px; }
+.shcut .k { margin-inline-start: auto; display: flex; gap: 4px; }
+kbd { font: 600 10.5px var(--font-fa); background: var(--surface-muted); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+.privacy-box { font-size: 12.5px; color: var(--text-muted); line-height: 1.8; text-wrap: balance; }
+
+.toast {
+  position: fixed; top: 68px; left: 50%; transform: translate(-50%, -10px);
+  background: var(--surface-elevated); color: var(--text); border: 1px solid var(--border-strong);
+  border-radius: 12px; padding: 8px 14px; font-size: 12.5px; font-weight: 500;
+  box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; z-index: 180;
+  display: inline-flex; align-items: center; gap: 10px; max-width: min(92vw, 480px);
+  transition: opacity .2s var(--spring), transform .2s var(--spring);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast.err { border-color: rgba(239,68,68,.4); }
+.toast-action { border: 0; background: var(--accent-soft); color: var(--accent-1); font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+
+footer.site-footer { max-width: 1180px; margin: 0 auto; padding: 4px 20px 26px; color: var(--text-soft); font-size: 11.5px; line-height: 1.8; text-wrap: balance; }
+footer.site-footer a { color: var(--text-muted); }
+
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; }
+  .library-panel { position: static; max-height: 280px; }
+}
+@media (max-width: 600px) {
+  .h-btn .label-desktop { display: none; }
+  .doc-body { padding: 18px 16px; }
+  .tw-wave-wrap { width: 112px; }
+  .brand-sub { display: none; }
+  .control-bar { gap: 6px; }
+  .combo-wrap { min-width: 150px; flex-basis: 150px; }
+}
+@media print {
+  .topbar, .control-bar, .library-panel, .tw-dock, .doc-toolbar, .audio-strip, #dlBar, .toast { display: none !important; }
+  body { background: #fff; }
+  .doc-card { border: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-btn, .anim-btn::before, .anim-btn svg, .btn-record, .logo-animated, .logo-bar, .stream-caret, .skel-line, .tw-status::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+
+<body>
+<!-- HEADER -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo-animated" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" width="24" height="24">
+          <defs>
+            <linearGradient id="tg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#4F46E5"/><stop offset="1" stop-color="#06B6D4"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 4C10.268 4 4 9.65 4 16.6c0 3.3 1.4 6.3 3.7 8.55L6.2 31l6.1-2.55c1.75.48 3.68.75 5.7.75 7.732 0 14-5.65 14-12.6S25.732 4 18 4Z" stroke="url(#tg)" stroke-width="2.4" stroke-linejoin="round"/>
+          <rect class="logo-bar b1" x="12" y="13.5" width="2.6" height="6.2" rx="1.3" fill="url(#tg)"/>
+          <rect class="logo-bar b2" x="16.7" y="10.8" width="2.6" height="11.6" rx="1.3" fill="url(#tg)"/>
+          <rect class="logo-bar b3" x="21.4" y="13.5" width="2.6" height="6.2" rx="1.3" fill="url(#tg)"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title" data-i18n="brandTitle">تاکی</div>
+        <div class="brand-sub" data-i18n="brandSub">گفتار به نوشتار خصوصی در مرورگر</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="h-btn anim-btn hidden" id="installBtn" type="button" data-tip-pos="bottom" data-tip-key="tipInstall">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span class="label-desktop" data-i18n="install"></span>
+      </button>
+      <button class="h-btn anim-btn active" id="libraryToggleBtn" type="button" data-tip-pos="bottom" data-tip-key="tipLibrary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="label-desktop" data-i18n="libraryBtn">آرشیو</span>
+        <span class="count-pill" id="libCount">0</span>
+      </button>
+      <button class="h-btn anim-btn" id="modelsBtn" type="button" data-tip-pos="bottom" data-tip-key="tipModels">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span class="label-desktop" data-i18n="modelsBtn">مدل‌ها</span>
+      </button>
+      <button class="h-btn h-btn-icon anim-btn" id="helpBtn" type="button" data-tip-pos="bottom" data-tip-key="tipHelp" aria-label="Help">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+      </button>
+      <button class="h-btn anim-btn" id="langBtn" type="button" data-tip-pos="bottom" data-tip-key="tipLangSwitch">EN</button>
+      <button class="h-btn h-btn-icon anim-btn" id="themeBtn" type="button" data-tip-pos="bottom" data-tip-key="tipTheme" aria-label="Theme">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- slim global model-download progress -->
+<div id="dlBar" aria-live="polite">
+  <div class="fill" id="dlBarFill"></div>
+  <div class="lbl"><span id="dlBarText"></span><button id="dlCancel" type="button" data-i18n="cancel"></button></div>
+</div>
+
+<!-- WORKSPACE -->
+<div class="workspace" id="workspace">
+  <!-- Voice & Transcript Library -->
+  <aside class="library-panel" aria-label="Recordings library">
+    <div class="lib-head">
+      <span class="lib-title" data-i18n="libTitle">ویس‌ها و متن‌ها</span>
+      <button class="lib-new-btn anim-btn" id="newNoteBtn" type="button" data-tip-pos="bottom" data-tip-key="tipNewNote">
+        <span>+</span><span data-i18n="newItem">جدید</span>
+      </button>
+    </div>
+    <div class="lib-search-wrap">
+      <div class="lib-search-box">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="libSearch" type="text" placeholder="جستجو در آرشیو…" />
+      </div>
+    </div>
+    <div class="lib-list" id="libList"></div>
+  </aside>
+
+  <!-- Studio Column -->
+  <main class="studio-col">
+    <!-- Effortless Action Bar -->
+    <section class="control-bar">
+      <button class="btn-record anim-btn" id="recordBtn" type="button" disabled data-tip-pos="bottom" data-tip-key="tipRecord">
+        <span class="rec-dot"></span>
+        <span id="recordBtnLabel" data-i18n="startRec">شروع ضبط</span>
+      </button>
+
+      <button class="btn-tool anim-btn" id="filebtn" type="button" data-tip-pos="bottom" data-tip-key="tipUpload">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+        <span data-i18n="audioFile">افزودن ویس</span>
+      </button>
+      <input type="file" id="audioInput" accept="audio/*,video/*" hidden />
+
+      <div class="combo-wrap" id="comboWrap">
+        <button class="combo-trigger anim-btn" id="comboBtn" type="button" aria-expanded="false" disabled data-tip-pos="bottom" data-tip-key="tipSelectLang">
+          <span class="combo-value">
+            <span class="lang-pill-dot" id="comboStatusDot"></span>
+            <span id="comboSelectedLabel">…</span>
+          </span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="combo-popover" id="comboPopover">
+          <div class="combo-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="combo-search" id="langSearch" type="text" placeholder="جستجوی زبان…" />
+          </div>
+          <div class="combo-list" id="comboList"></div>
+        </div>
+      </div>
+
+      <select class="styled-select" id="subLangSelect" hidden></select>
+      <select class="styled-select" id="micSel" hidden></select>
+
+      <div class="spacer"></div>
+
+      <div class="menu-wrap">
+        <button class="btn-tool btn-tool-icon anim-btn" id="moreBtn" type="button" data-tip-pos="bottom" data-tip-key="tipMore" aria-label="More">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+        <div class="pop-menu" id="moreMenu">
+          <button class="pop-item" id="openModelsMenu" type="button"><span data-i18n="modelsBtn">مدل‌ها</span></button>
+          <button class="pop-item" id="importModelBtn" type="button"><span data-i18n="importModel">واردکردن فایل مدل (TZF)</span></button>
+          <button class="pop-item" id="openHelpMenu" type="button"><span data-i18n="helpModalTitle">درباره و راهنما</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unified Flowing Document Card -->
+    <section class="doc-card">
+      <!-- Inline Audio Player -->
+      <div class="audio-strip hidden" id="audioStrip">
+        <button class="ap-play anim-btn" id="apPlayBtn" type="button" aria-label="Play audio">
+          <svg id="apPlayIcon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+        </button>
+        <span class="ap-name" id="apName"></span>
+        <input class="ap-seek" id="apSeek" type="range" min="0" max="100" value="0" />
+        <span class="ap-time" id="apTime">00:00 / 00:00</span>
+        <button class="ap-speed anim-btn" id="apSpeedBtn" type="button">1x</button>
+        <audio id="audioEl" hidden></audio>
+      </div>
+
+      <!-- Editor Toolbar -->
+      <div class="doc-toolbar">
+        <div class="toolbar-group">
+          <button class="t-btn anim-btn" id="copyBtn" type="button" disabled data-tip-key="tipCopy">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-i18n="copy">کپی</span>
+          </button>
+          <button class="t-btn anim-btn" id="shareBtn" type="button" disabled data-tip-key="tipShare">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+            <span data-i18n="share">اشتراک</span>
+          </button>
+          <div class="menu-wrap">
+            <button class="t-btn anim-btn" id="expBtn" type="button" disabled data-tip-key="tipExport">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              <span data-i18n="export">خروجی</span>
+            </button>
+            <div class="pop-menu" id="expMenu">
+              <button class="pop-item export-item" data-fmt="txt" type="button"><span data-i18n="expTxt"></span><span class="pop-ext">.TXT</span></button>
+              <button class="pop-item export-item" data-fmt="srt" type="button"><span data-i18n="expSrt"></span><span class="pop-ext">.SRT</span></button>
+              <button class="pop-item export-item" data-fmt="vtt" type="button"><span data-i18n="expVtt"></span><span class="pop-ext">.VTT</span></button>
+              <button class="pop-item export-item" data-fmt="json" type="button"><span data-i18n="expJson"></span><span class="pop-ext">.JSON</span></button>
+            </div>
+          </div>
+          <button class="t-btn anim-btn" id="clearBtn" type="button" disabled data-tip-key="tipClear">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-group">
+          <button class="t-btn anim-btn" id="fontDownBtn" type="button" data-tip-key="tipFontDown">A-</button>
+          <button class="t-btn anim-btn" id="fontUpBtn" type="button" data-tip-key="tipFontUp">A+</button>
+          <div class="search-inline">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="text" placeholder="جستجو…" />
+            <span class="cnt" id="qCnt"></span>
+          </div>
+          <button class="t-btn anim-btn" id="focusBtn" type="button" data-tip-key="tipFocus" aria-label="Focus mode">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="doc-body" id="docBody">
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState">
+          <img class="empty-art" src="assets/empty-state.png" alt="" width="320" height="180" />
+          <h2 class="empty-title" data-i18n="emptyTitle">آماده برای تبدیل صدا به متن</h2>
+          <p class="empty-desc" data-i18n="emptyDesc">روی «شروع ضبط» بزنید یا فایل صوتی خود را همین‌جا رها کنید.</p>
+        </div>
+
+        <!-- Unified Seamless Document View -->
+        <div class="doc-inner hidden" id="docInner">
+          <input class="doc-title-input" id="docTitle" type="text" placeholder="عنوان یادداشت یا ویس…" />
+          <div class="doc-meta-row">
+            <span id="docDate"></span>
+            <span>•</span>
+            <span id="docLangBadge"></span>
+            <span class="live-pill hidden" id="livePill"><span class="dot"></span><span id="livePillText"></span></span>
+          </div>
+          <div class="skel-wrap hidden" id="skelWrap">
+            <div class="skel-line" style="width:94%"></div>
+            <div class="skel-line" style="width:86%"></div>
+            <div class="skel-line" style="width:68%"></div>
+          </div>
+          <div class="unified-prose" id="unifiedProse" contenteditable="true" spellcheck="false" data-placeholder="متن شما به‌صورت یکپارچه اینجا نوشته می‌شود…"></div>
+        </div>
+      </div>
+
+      <div class="doc-footer">
+        <span id="wordCount">0</span>
+        <span id="searchMeta"></span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <span data-i18n="footer1"></span>
+</footer>
+
+<!-- FLOATING RECORDING WIDGET -->
+<div class="tw-dock" id="twDock" role="status" aria-live="polite">
+  <div class="tw-widget" id="twWidget" data-state="idle">
+    <div class="tw-status" id="twStatus"><span class="tw-dot"></span></div>
+    <div class="tw-wave-wrap" id="twWaveWrap"><canvas class="tw-canvas" id="twCanvas"></canvas></div>
+    <span class="tw-timer" id="twTimer">00:00</span>
+    <span class="tw-error-text" id="twErrorText" hidden></span>
+    <span class="tw-divider"></span>
+    <div class="tw-controls">
+      <button class="tw-btn anim-btn" id="twPauseBtn" type="button" data-tip-key="tipPause" aria-label="Pause">
+        <svg id="twPauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+      </button>
+      <button class="tw-btn tw-btn-stop anim-btn" id="twStopBtn" type="button" data-tip-key="tipStop" aria-label="Stop">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+      </button>
+      <button class="tw-btn tw-btn-dismiss anim-btn" id="twDismissBtn" type="button" hidden data-i18n="dismiss">بستن</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODEL MANAGER MODAL -->
+<div class="modal-backdrop" id="modelsModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" data-i18n="modelsModalTitle">مدیریت مدل‌های گفتار</h3>
+        <p class="modal-sub" data-i18n="modelsModalSub"></p>
+      </div>
+      <button class="modal-close anim-btn" data-close="modelsModal" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="storage-box">
+        <div class="storage-row"><span data-i18n="storageLabel">حافظهٔ مصرف‌شدهٔ مدل‌ها</span><strong id="storageText"></strong></div>
+        <div class="storage-track"><div class="storage-fill" id="storageFill" style="width:2%"></div></div>
+      </div>
+      <div class="model-grid" id="modelGrid"></div>
+      <h4 style="margin:6px 0 0;font-size:13px;font-weight:700;color:var(--text-muted)" data-i18n="mgrSettings">تنظیمات</h4>
+      <div class="setrow"><span class="lbl"><span data-i18n="mgrBase"></span><small data-i18n="mgrBaseHint"></small></span>
+        <select id="baseMode"><option value="auto"></option><option value="custom"></option></select></div>
+      <div class="setrow" id="baseRow" hidden><span class="lbl" data-i18n="mgrBaseUrl"></span>
+        <input type="text" id="baseUrl" placeholder="https://…/models/" spellcheck="false"><button class="mini" id="baseSave" data-i18n="saveBtn"></button></div>
+      <div class="setrow"><span class="lbl"><span data-i18n="mgrUnload"></span><small data-i18n="mgrUnloadHint"></small></span>
+        <input type="checkbox" id="autoUnload" checked style="width:17px;height:17px;accent-color:var(--accent-1)"></div>
+      <div class="setrow"><span class="lbl" data-i18n="mgrFont"></span>
+        <select id="fontSel"></select></div>
+      <div class="setrow"><span class="lbl" data-i18n="mgrPurge"></span>
+        <span style="display:flex;gap:6px"><button class="mini" id="importBtn2" data-i18n="importModel2"></button><button class="mini" id="unloadAllBtn" data-i18n="unloadAllBtn"></button><button class="mini" id="purgeBtn" data-i18n="purgeBtn"></button></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- HELP MODAL -->
+<div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" data-i18n="helpModalTitle">درباره و راهنمای تاکی</h3>
+        <p class="modal-sub" data-i18n="helpModalSub"></p>
+      </div>
+      <button class="modal-close anim-btn" data-close="helpModal" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <img class="hero-banner" src="assets/og-banner.png" alt="Talky" width="640" height="360" loading="lazy" />
+      <p class="privacy-box" data-i18n="helpBody"></p>
+      <h4 style="margin:6px 0 0;font-size:13px;font-weight:700;color:var(--text-muted)" data-i18n="helpKeys">میان‌برها</h4>
+      <div id="shortcuts"></div>
+      <p class="privacy-box" data-i18n="helpCredits"></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="alert">
+  <span id="toastText"></span>
+  <button class="toast-action" id="toastUndo" type="button" hidden data-i18n="undo">بازگردانی</button>
+</div>
+
+<noscript><p style="text-align:center;padding:30px">این برنامه برای اجرا به جاوااسکریپت نیاز دارد. / This app needs JavaScript.</p></noscript>
+
+<script id="threads-src" type="text/plain">
+// Each engine has its own memory and helpers: live recognition and language ID can run concurrently.
+let MEM, H = 0, ctl, runTask;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+const SPIN = 2000;  // checks before sleeping (the next step usually comes within microseconds)
+function parallel_for(n, task, ctx) {
+  ctl[1] = n; ctl[4] = task; ctl[5] = ctx; Atomics.store(ctl, 2, 0); Atomics.store(ctl, 3, 0);
+  Atomics.add(ctl, 0, 1); Atomics.notify(ctl, 0);
+  for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+  // every helper reports once per step (all of them started before the first): ctx is not used after this returns
+  for (let k = 0, done; (done = Atomics.load(ctl, 3)) < H; k++) if (k > SPIN) Atomics.wait(ctl, 3, done, 1);
+}
+async function instantiate(m, name) {
+  const now = () => performance.now() / 1000;
+  if (m.mt && m.threads > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+    const helpers = [];
+    let src, timeout;
+    try {
+      MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
+      ctl = new Int32Array(new SharedArrayBuffer(64));  // step, n, next task, helpers done, task, ctx
+      const mod = new WebAssembly.Module(m.mt);
+      const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports;
+      runTask = ex[name + "_web_task"];
+      if (!runTask) throw new Error("not a threaded build");
+      const STACK = 1 << 20, alloc = ex[name + "_alloc"];
+      src = URL.createObjectURL(new Blob([m.helper], { type: "text/javascript" }));
+      await new Promise((resolve, reject) => {
+        let up = 0;
+        timeout = setTimeout(() => reject(new Error("helper startup timed out")), 10000);
+        for (let k = 1; k < m.threads; k++) {
+          const w = new Worker(src);
+          helpers.push(w);
+          w.onerror = w.onmessageerror = e => { e.preventDefault(); reject(e); };
+          w.onmessage = () => { if (++up === m.threads - 1) resolve(); };
+          w.postMessage({ mod, name, memory: MEM, ctl, top: alloc(STACK) + STACK, tls: alloc(ex.__tls_size.value), spin: SPIN });
+        }
+      });
+      H = helpers.length;
+      for (const w of helpers) w.onerror = w.onmessageerror = w.onmessage = null;
+      return ex;
+    } catch (err) {
+      helpers.forEach(w => w.terminate());
+      runTask = null;
+      console.warn(name + ": using one thread", err);
+    } finally {
+      clearTimeout(timeout);
+      if (src) URL.revokeObjectURL(src);
+    }
+  }
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  MEM = ex.memory;
+  return ex;
+}
+</script>
+
+<script id="worker-src" type="text/plain">
+// Recognition worker: tinyasr (WebAssembly), one Models per downloaded model, one Session per recording. All the
+// session logic (streaming pass, re-decodes, Silero VAD, end of turn) is in the library; this only moves bytes and JSON.
+let x = null;
+const models = {};  // file -> tinyasr_models pointer
+const BEAM = 1;  // beam width of the full-context pass (0: the library's default, 4; 1: greedy): greedy, beam 4 is ~20% slower in wasm
+let S = 0, M = 0;
+function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function cstr(s) { return put(new TextEncoder().encode(s + "\0")); }
+function free([p, n]) { x.tinyasr_dealloc(p, n); }
+function withPcm(a, f) {
+  const p = x.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+}
+let vad = null, para = null;
+
+function load(file, buf) {
+  if (models[file]) return;
+  const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+  const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); x.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "could not load " + file);
+  if (para) {
+    const pb = put(para), pe = x.tinyasr_alloc(256);
+    x.tinyasr_set_para(m, pb[0], pb[1], pe, 256);
+    free(pb); x.tinyasr_dealloc(pe, 256);
+  }
+  if (H) x.tinyasr_set_parallel_for(m, x.tinyasr_web_parallel_for(), 0, H + 1);
+  models[file] = m;
+}
+// A session / file takes exactly one language (tinylid picks it, below); without one, or with several, the library
+// returns NULL and says why
+function create(make, lang) {
+  const l = cstr(lang || ""), err = x.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const p = make(l[0], err, 512), e = str(err);
+  free(l); x.tinyasr_dealloc(err, 512);
+  if (!p) throw new Error(e || "could not start recognition");
+  return p;
+}
+const newSession = lang => create((l, err, n) => x.tinyasr_session_new(M, l, x.tinyasr_clock(), BEAM, 0, err, n), lang);
+function stop() {
+  if (!S) return;
+  postMessage({ type: "events", ev: JSON.parse(str(x.tinyasr_session_finish(S))) });
+  x.tinyasr_session_free(S); S = 0;
+}
+
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      para = m.para ? new Uint8Array(m.para) : null;
+      x = await instantiate(m, "tinyasr");
+      postMessage({ type: "ready", threads: H + 1 });
+    } else if (m.type === "model") {
+      const t = performance.now();
+      load(m.file, m.buf);
+      postMessage({ type: "loaded", file: m.file, ms: performance.now() - t });
+    } else if (m.type === "start") {
+      stop();
+      M = models[m.file];
+      S = newSession(m.lang);
+    } else if (m.type === "replay") {
+      // auto-detect switched the language: the old session is dropped (no events), a new one hears the recording so far
+      if (S) { x.tinyasr_session_free(S); S = 0; }
+      M = models[m.file];
+      S = newSession(m.lang);
+      const ev = [];
+      for (const c of m.chunks) ev.push(...JSON.parse(str(withPcm(c, p => x.tinyasr_session_push(S, p, c.length)))));
+      postMessage({ type: "events", reset: true, ev });
+      if (m.finish) stop();
+    } else if (m.type === "audio") {
+      if (S) postMessage({ type: "events", ev: JSON.parse(str(withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length)))) });
+    } else if (m.type === "stop") {
+      stop(); postMessage({ type: "stopped" });
+    } else if (m.type === "unload") {
+      // [talky addition] every model except m.keep is freed: the files stay in the browser cache (Cache Storage), a
+      // later use just loads them again — downloaded models don't have to sit in RAM all at once
+      const freed = [];
+      for (const f in models) if (f !== m.keep) { x.tinyasr_free(models[f]); delete models[f]; freed.push(f); }
+      if (freed.length) postMessage({ type: "unloaded", files: freed });
+    } else if (m.type === "file") {
+      stop();
+      const t = performance.now();
+      const totalSec = m.x.length / 16000;
+      const f = create((l, err, n) => x.tinyasr_file_new(models[m.file], l, BEAM, err, n), m.lang);
+      const drain = () => {
+        for (let r; (r = x.tinyasr_file_next(f));) {
+          postMessage({ type: "events", ev: [{ type: "commit", words: JSON.parse(str(r)) }] });
+          postMessage({ type: "progress", done: totalSec > 0 ? Math.min(1, x.tinyasr_file_position(f) / totalSec) : 1, lang: str(x.tinyasr_file_lang(f)) });
+        }
+      };
+      for (let off = 0; off < m.x.length; off += 80000) {
+        const ch = m.x.subarray(off, Math.min(off + 80000, m.x.length));
+        withPcm(ch, p => x.tinyasr_file_push(f, p, ch.length));
+        drain();
+      }
+      x.tinyasr_file_finish(f);
+      drain();
+      const lang = str(x.tinyasr_file_lang(f));
+      x.tinyasr_file_free(f);
+      postMessage({ type: "filedone", rtf: (performance.now() - t) / 1000 / totalSec, lang });
+    }
+  } catch (err) { postMessage({ type: "error", text: String(err && err.stack || err) }); }
+};
+</script>
+
+<script id="helper-src" type="text/plain">
+// A helper thread of either engine: the same module on the shared memory, its own stack and thread-local
+// storage; runs its share of every parallel step (see parallel_for there)
+onmessage = ev => {
+  const w = ev.data;
+  const e = new WebAssembly.Instance(w.mod, { env: { memory: w.memory, now: () => performance.now() / 1000, parallel_for: () => { throw new Error("nested parallel step"); } } }).exports;
+  e.__stack_pointer.value = w.top; e.__wasm_init_tls(w.tls);
+  postMessage("up");
+  const ctl = w.ctl, runTask = e[w.name + "_web_task"]; let seen = 0;
+  for (;;) {
+    for (let k = 0; Atomics.load(ctl, 0) === seen; k++) if (k > w.spin) Atomics.wait(ctl, 0, seen);
+    seen = Atomics.load(ctl, 0);
+    const n = ctl[1], task = ctl[4], ctx = ctl[5];
+    for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+    Atomics.add(ctl, 3, 1); Atomics.notify(ctl, 3);
+  }
+};
+</script>
+
+<script id="lid-src" type="text/plain">
+// tinylid (spoken language ID; in tinyasr's WebAssembly, its own instance and helpers here): {type:"init", wasm,
+// model} -> {type:"ready", langs};
+// {type:"predict", id, x} -> {type:"probs", id, probs} (16 kHz mono, the clip's real length)
+let ex, h, n;
+onmessage = async ev => {
+  const m = ev.data;
+  if (m.type === "init") {
+    ex = await instantiate(m, "tinyasr");
+    const b = new Uint8Array(m.model), p = ex.tinylid_alloc(b.length);
+    mem().set(b, p);
+    h = ex.tinylid_load(p, b.length); ex.tinylid_dealloc(p, b.length);
+    if (H) ex.tinylid_set_parallel_for(h, ex.tinyasr_web_parallel_for(), 0, H + 1);
+    n = ex.tinylid_num_languages(h);
+    const langs = [];
+    for (let i = 0; i < n; i++) langs.push(str(ex.tinylid_language(h, i)));
+    postMessage({ type: "ready", langs, threads: H + 1 });
+  } else if (m.type === "predict") {
+    const a = ex.tinylid_alloc(m.x.length * 4), o = ex.tinylid_alloc(n * 4);
+    new Float32Array(MEM.buffer, a, m.x.length).set(m.x);
+    const predict = H ? ex.tinylid_predict_parallel : ex.tinylid_predict;
+    const rc = predict(h, a, m.x.length, 16000, 0, o);
+    const probs = new Float32Array(MEM.buffer, o, n).slice();
+    ex.tinylid_dealloc(a, m.x.length * 4); ex.tinylid_dealloc(o, n * 4);
+    postMessage({ type: "probs", id: m.id, probs: rc === 0 ? probs : null });
+  }
+};
+</script>
+<script>
+"use strict";
+// =====================================================================
+// تاکی Talky v2 — i18n + centralized model manifest + verified model store
+// =====================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const I18N = {
+  fa: {
+    brandTitle: "تاکی", brandSub: "گفتار به نوشتار خصوصی در مرورگر",
+    libraryBtn: "آرشیو", libTitle: "ویس‌ها و متن‌ها", newItem: "جدید",
+    modelsBtn: "مدل‌ها", startRec: "شروع ضبط", stopRec: "توقف ضبط", audioFile: "افزودن ویس",
+    install: "نصب", cancel: "لغو",
+    searchLang: "جستجوی زبان…", searchLib: "جستجو در آرشیو…", searchText: "جستجو…", autoModel: "تشخیص خودکار زبان",
+    copy: "کپی", share: "اشتراک", export: "خروجی",
+    expTxt: "متن ساده", expSrt: "زیرنویس SubRip", expVtt: "زیرنویس WebVTT", expJson: "دادهٔ JSON",
+    emptyTitle: "آماده برای تبدیل صدا به متن", emptyDesc: "روی «شروع ضبط» بزنید یا فایل صوتی خود را همین‌جا رها کنید.",
+    docTitlePh: "عنوان یادداشت یا ویس…", prosePh: "متن شما به‌صورت یکپارچه اینجا نوشته می‌شود…",
+    modelsModalTitle: "مدیریت مدل‌های گفتار",
+    modelsModalSub: "۷۵ زبان در ۳۷ بستهٔ مدل رسمی TinyASR — با اعتبارسنجی TZF و ذخیرهٔ آفلاین.",
+    storageLabel: "حافظهٔ مصرف‌شدهٔ مدل‌ها", storageTotal: (v) => `کل فضای مرورگر: ${v}`,
+    helpModalTitle: "درباره و راهنمای تاکی", helpModalSub: "تبدیل صدا به متن ۱۰۰٪ خصوصی و آفلاین درون مرورگر.",
+    helpBody: "هیچ فایل صوتی یا متنی از دستگاه شما خارج نمی‌شود؛ پردازش گفتار کاملاً داخل مرورگر (WebAssembly) انجام می‌شود. ویس‌ها و یادداشت‌ها به‌صورت محلی در آرشیو ذخیره می‌شوند و ویجت شناور ضبط از موج صدای واقعی میکروفون (Web Audio API) استفاده می‌کند. مدل‌ها فقط یک‌بار دانلود و اعتبارسنجی می‌شوند و بعد از آن حتی بدون اینترنت کار می‌کنند.",
+    helpKeys: "میان‌برهای کیبورد",
+    helpCredits: "ساخته‌شده بر پایهٔ پروژهٔ متنباز tinyasr اثر dkaraush (Apache-2.0) — اجزا: tinylid، tinypar، Silero VAD؛ داده‌ها: YODAS (CC-BY).",
+    footer1: "تاکی — تبدیل گفتار به نوشتار کاملاً خصوصی؛ میزبانی: Cloudflare Pages. ساخته‌شده بر پایهٔ tinyasr (Apache-2.0).",
+    dismiss: "بستن", saved: "ذخیره‌شده", download: "دانلود", remove: "حذف", retry: "تلاش مجدد", cont: "ادامه",
+    processing: "در حال پردازش صدا…", streaming: "در حال تبدیل لحظه‌ای…", detecting: "در حال تشخیص زبان…",
+    done: "آماده و ذخیره شد", copied: "متن کپی شد", copyFail: "کپی نشد", cleared: "متن پاک شد",
+    undo: "بازگردانی", deleted: "مورد حذف شد", untitled: "یادداشت بدون عنوان",
+    libEmpty: "هنوز ویس یا متنی ذخیره نشده است.",
+    words: (w, c) => `${w} کلمه • ${c} نویسه`, matches: (n) => `${n} تطابق`,
+    exported: (f) => `فایل ${f} ذخیره شد`, exportedNoTs: "فقط TXT از متنِ ویرایششده ساخته می‌شود؛ برای زیرنویس، زمان‌بندی کلمات لازم است.",
+    dlDone: (n) => `مدل ${n} دانلود، اعتبارسنجی و ذخیره شد`, removedModel: (n) => `مدل ${n} حذف شد`,
+    micErr: "میکروفون در دسترس نیست", micDenied: "دسترسی به میکروفون رد شد",
+    stNotDownloaded: "دانلود نشده", stDownloading: "در حال دانلود", stInterrupted: "قطع شد", stFailed: "ناموفق",
+    stVerified: "ذخیره‌شده ✓", stLoading: "در حال بارگذاری", stReady: "در RAM", stUnloading: "در حال تخلیه", stCorrupted: "خراب — دوباره",
+    mgrSettings: "تنظیمات", mgrBase: "آدرس منبع مدل‌ها",
+    mgrBaseHint: "خودکار: HuggingFace و آینهٔ GitHub رسمی — سفارشی: فقط از آدرس شما",
+    mgrBaseUrl: "آدرس پوشهٔ مدل‌ها", saveBtn: "ذخیره",
+    baseAuto: "خودکار (منابع رسمی)", baseCustom: "آدرس سفارشی…",
+    mgrUnload: "تخلیهٔ خودکار مدل‌ها از RAM", mgrUnloadHint: "فقط مدلِ در حال استفاده در حافظه می‌ماند؛ بقیه آزاد می‌شوند و از کش برمی‌گردند.",
+    mgrFont: "فونت رابط و متن", mgrPurge: "مدیریت کش و RAM",
+    purgeBtn: "پاک‌کردن دانلودها", unloadAllBtn: "تخلیهٔ RAM", importModel: "واردکردن فایل مدل (TZF)", importModel2: "واردکردن مدل…",
+    toastPurged: "کش مدل‌ها پاک شد", toastUnloaded: "مدل‌های بلااستفاده از RAM آزاد شدند",
+    toastBaseSaved: "آدرس مدل‌ها ذخیره شد", stopFirst: "اول ضبط/پیاده‌سازی را متوقف کنید",
+    importOk: (n) => `فایل مدل ${n} وارد و ذخیره شد`, importBad: "این فایل یک مدل معتبر TinyASR (TZF) نیست",
+    importHint: "فایل .tzf یا .tzf.gz را انتخاب کنید",
+    dlVerifying: "اعتبارسنجی…", dlMB: (a, b, s) => s ? `${a} / ${b} MB • ${s} MB/s` : `${a} / ${b} MB`,
+    tzfInvalid: "پاسخ منبع، فایل مدل معتبری نبود (TZF1–TZF7) — منبع بعدی امتحان شد",
+    noModelSource: "هیچ‌کدام از منابع مدل قابل استفاده نبودند؛ اتصال اینترنت یا آدرس سفارشی را بررسی کنید",
+    errModel: (m) => `خطای مدل: ${m}`,
+    statusReady: (n) => n > 1 ? `آماده (${n} رشتهٔ پردازش)` : "آماده",
+    listening: "در حال شنیدن…", listeningLang: (l) => `در حال شنیدن… ${l}`, listeningDetect: (l) => `در حال شنیدن… ${l}، در حال تشخیص زبان`,
+    detecting: (l, p) => `در حال شنیدن… ${l} (تشخیص داده شد، ${p}٪)`,
+    switching: (l, p) => `جابه‌جایی به ${l} (${p}٪)…`,
+    noModelLang: (l, p, c) => `این صدای ${l} است (${p}٪) که هنوز مدلی ندارد؛ با ${c} ادامه می‌دهیم`,
+    transcribing: "در حال پیاده‌سازی…", decoding: (n) => `در حال رمزگشایی ${n}…`,
+    detectedFile: (l, p) => `زبان تشخیص داده شد: ${l} (${p}٪)`,
+    unsureFile: (l, p) => `زبان قطعی نبود؛ محتمل‌ترین: ${l} (${p}٪)`,
+    unsureFileCur: (l) => `زبان قطعی نبود؛ ${l} استفاده می‌شود…`,
+    soundsLikeNoModel: (l, c) => `به ${l} شبیه است که مدلی ندارد؛ از ${c} استفاده می‌شود…`,
+    noSoundMic: (n, r, p) => `از میکروفون «${n}» صدایی نمی‌آید (${r} هرتز، پیک ${p})`,
+    micFail: (m) => `میکروفون: ${m}`, fileFail: (m) => `فایل قابل رمزگشایی نبود: ${m}`,
+    fileBig: "حجم فایل بیشتر از حد مجاز است (۲ گیگابایت)",
+    doneRtf: (l, x) => `تمام شد (${l}): ${x}× سریع‌تر از زمان واقعی`,
+    whatDetected: (l, p) => `${l} (تشخیص داده شد، ${p}٪)`, whatLikeliest: (l, p) => `${l} (محتمل‌ترین، ${p}٪)`,
+    stDur: "مدت", stLang: "زبان", micDefault: "میکروفون پیش‌فرض سیستم", micN: (n) => `میکروفون ${n}`,
+    tipInstall: "نصب برنامه روی دستگاه", tipLibrary: "باز/بستن آرشیو ویس‌ها و متن‌ها", tipNewNote: "ایجاد یادداشت جدید",
+    tipModels: "مدیریت مدل‌های گفتار", tipHelp: "راهنما و حریم خصوصی",
+    tipLangSwitch: "تغییر زبان رابط", tipTheme: "تم روشن / تاریک",
+    tipRecord: "شروع / توقف ضبط زنده (R)", tipUpload: "بارگذاری فایل صوتی",
+    tipSelectLang: "انتخاب زبان یا مدل", tipMore: "گزینه‌های بیشتر",
+    tipCopy: "کپی متن", tipShare: "اشتراک‌گذاری متن", tipExport: "خروجی TXT/SRT/VTT/JSON",
+    tipClear: "پاک‌کردن متن", tipFocus: "حالت تمرکز", tipFontDown: "کوچک‌ترکردن قلم", tipFontUp: "بزرگ‌ترکردن قلم",
+    tipPause: "توقف موقت / ادامه (P)", tipStop: "پایان ضبط",
+    kRecord: "شروع / توقف ضبط", kPause: "توقف موقت / ادامه", kSearch: "جستجو در متن", kTheme: "روشن / تاریک", kLang: "زبان رابط", kEsc: "بستن پنجره‌ها / خروج از تمرکز",
+    fa: "فارسی", en: "انگلیسی",
+  },
+  en: {
+    brandTitle: "Talky", brandSub: "Private in-browser speech to text",
+    libraryBtn: "Library", libTitle: "Voices & Notes", newItem: "New",
+    modelsBtn: "Models", startRec: "Start Recording", stopRec: "Stop Recording", audioFile: "Add Audio",
+    install: "Install", cancel: "Cancel",
+    searchLang: "Search languages…", searchLib: "Search library…", searchText: "Search…", autoModel: "Auto-detect language",
+    copy: "Copy", share: "Share", export: "Export",
+    expTxt: "Plain Text", expSrt: "SubRip Subtitle", expVtt: "WebVTT", expJson: "JSON",
+    emptyTitle: "Ready to transcribe audio", emptyDesc: "Click Start Recording or drop an audio file here.",
+    docTitlePh: "Note or recording title…", prosePh: "Your transcript flows here as one clean unified document…",
+    modelsModalTitle: "Manage Speech Models",
+    modelsModalSub: "75 languages across 37 official TinyASR packs — TZF-verified, cached for offline use.",
+    storageLabel: "Model storage used", storageTotal: (v) => `Total browser storage: ${v}`,
+    helpModalTitle: "About & Help", helpModalSub: "100% private, offline in-browser speech-to-text.",
+    helpBody: "No audio or text ever leaves your device — speech recognition runs entirely in your browser (WebAssembly). Recordings and notes are stored locally in your Library, and the floating recorder reacts to your real microphone stream via the Web Audio API. Models are downloaded and verified once, then work fully offline.",
+    helpKeys: "Keyboard shortcuts",
+    helpCredits: "Built on the open-source tinyasr project by dkaraush (Apache-2.0) — components: tinylid, tinypar, Silero VAD; data: YODAS (CC-BY).",
+    footer1: "Talky — fully private speech-to-text; hosted on Cloudflare Pages. Built on tinyasr (Apache-2.0).",
+    dismiss: "Dismiss", saved: "Saved", download: "Download", remove: "Remove", retry: "Retry", cont: "Resume",
+    processing: "Analyzing audio…", streaming: "Transcribing live…", detecting: "Detecting language…",
+    done: "Saved locally", copied: "Copied to clipboard", copyFail: "Could not copy", cleared: "Cleared",
+    undo: "Undo", deleted: "Item deleted", untitled: "Untitled note",
+    libEmpty: "No saved recordings or notes yet.",
+    words: (w, c) => `${w} words • ${c} chars`, matches: (n) => `${n} matches`,
+    exported: (f) => `Exported ${f}`, exportedNoTs: "Only TXT can be built from edited text; subtitles need the word timeline.",
+    dlDone: (n) => `${n} model downloaded, verified and saved`, removedModel: (n) => `${n} model removed`,
+    micErr: "Microphone unavailable", micDenied: "Microphone permission denied",
+    stNotDownloaded: "not downloaded", stDownloading: "downloading", stInterrupted: "interrupted", stFailed: "failed",
+    stVerified: "saved ✓", stLoading: "loading", stReady: "in RAM", stUnloading: "unloading", stCorrupted: "corrupted — retry",
+    mgrSettings: "Settings", mgrBase: "Model source address",
+    mgrBaseHint: "Auto: official HuggingFace + GitHub mirror — Custom: only your address",
+    mgrBaseUrl: "Models folder URL", saveBtn: "Save",
+    baseAuto: "Automatic (official sources)", baseCustom: "Custom address…",
+    mgrUnload: "Auto-unload models from RAM", mgrUnloadHint: "Only the model in use stays in memory; the rest are freed and reload from the cache.",
+    mgrFont: "Interface & transcript font", mgrPurge: "Cache & RAM management",
+    purgeBtn: "Clear downloads", unloadAllBtn: "Free RAM", importModel: "Import model file (TZF)", importModel2: "Import model…",
+    toastPurged: "Model cache cleared", toastUnloaded: "Unused models freed from RAM",
+    toastBaseSaved: "Model source saved", stopFirst: "Stop the recording/transcription first",
+    importOk: (n) => `Model file ${n} imported and saved`, importBad: "This file is not a valid TinyASR (TZF) model",
+    importHint: "Choose a .tzf or .tzf.gz file",
+    dlVerifying: "Verifying…", dlMB: (a, b, s) => s ? `${a} / ${b} MB • ${s} MB/s` : `${a} / ${b} MB`,
+    tzfInvalid: "The source did not return a valid model file (TZF1–TZF7) — trying the next source",
+    noModelSource: "No usable model source; check your connection or the custom address",
+    errModel: (m) => `Model error: ${m}`,
+    statusReady: (n) => n > 1 ? `Ready (${n} threads)` : "Ready",
+    listening: "Listening…", listeningLang: (l) => `Listening… ${l}`, listeningDetect: (l) => `Listening… ${l}, detecting the language`,
+    detecting: (l, p) => `Listening… ${l} (detected, ${p}%)`,
+    switching: (l, p) => `Switching to ${l} (${p}%)…`,
+    noModelLang: (l, p, c) => `This sounds like ${l} (${p}%), which no model recognizes yet; staying with ${c}`,
+    transcribing: "Transcribing…", decoding: (n) => `Decoding ${n}…`,
+    detectedFile: (l, p) => `Detected ${l} (${p}%)`,
+    unsureFile: (l, p) => `Language not clear; likeliest: ${l} (${p}%)`,
+    unsureFileCur: (l) => `Language not clear; using ${l}…`,
+    soundsLikeNoModel: (l, c) => `Sounds like ${l}, which no model recognizes; using ${c}…`,
+    noSoundMic: (n, r, p) => `No sound from the microphone "${n}" (${r} Hz, peak ${p})`,
+    micFail: (m) => `Microphone: ${m}`, fileFail: (m) => `Could not decode the file: ${m}`,
+    fileBig: "File exceeds the size limit (2 GB)",
+    doneRtf: (l, x) => `Done (${l}): ${x}× faster than real time`,
+    whatDetected: (l, p) => `${l} (detected, ${p}%)`, whatLikeliest: (l, p) => `${l} (likeliest, ${p}%)`,
+    stDur: "Duration", stLang: "Language", micDefault: "System default microphone", micN: (n) => `Microphone ${n}`,
+    tipInstall: "Install the app", tipLibrary: "Toggle recordings & notes library", tipNewNote: "Create a new note",
+    tipModels: "Manage speech models", tipHelp: "Help & privacy",
+    tipLangSwitch: "Switch UI language", tipTheme: "Light / dark theme",
+    tipRecord: "Start / stop live recording (R)", tipUpload: "Upload an audio file",
+    tipSelectLang: "Choose language or model", tipMore: "More options",
+    tipCopy: "Copy transcript", tipShare: "Share transcript", tipExport: "Export TXT/SRT/VTT/JSON",
+    tipClear: "Clear text", tipFocus: "Focus mode", tipFontDown: "Decrease font size", tipFontUp: "Increase font size",
+    tipPause: "Pause / resume (P)", tipStop: "Stop recording",
+    kRecord: "Start / stop recording", kPause: "Pause / resume", kSearch: "Search in transcript", kTheme: "Light / dark", kLang: "UI language", kEsc: "Close dialogs / leave focus mode",
+    fa: "Persian", en: "English",
+  },
+};
+
+let UI = document.documentElement.lang === "fa" ? "fa" : "en";
+let uiLang = UI;
+const t = (k, ...a) => {
+  const d = I18N[UI] || I18N.en;
+  let s = d[k] != null ? d[k] : (I18N.en[k] != null ? I18N.en[k] : k);
+  if (typeof s === "function") s = s(...a);
+  return s;
+};
+const nf = n => new Intl.NumberFormat(UI === "fa" ? "fa-IR" : "en-US", { maximumFractionDigits: 1 }).format(n);
+const nfi = n => new Intl.NumberFormat(UI === "fa" ? "fa-IR" : "en-US").format(n);
+const pct = UI === "fa" ? "٪" : "%";
+
+// ---- toast (top-center, never overlaps footer) ----
+let toastTimer = null;
+function showToast(msg, undoFn = null, kind = "") {
+  $("toastText").textContent = msg;
+  $("toast").classList.toggle("err", kind === "err");
+  const ub = $("toastUndo");
+  if (undoFn) { ub.hidden = false; ub.onclick = () => { undoFn(); $("toast").classList.remove("show"); }; }
+  else { ub.hidden = true; ub.onclick = null; }
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), undoFn ? 4600 : 2800);
+}
+
+// =====================================================================
+// Centralized model manifest (single source of truth)
+// =====================================================================
+// fa/en: localized pack names; langs: recognition codes of the pack (upstream web demo);
+// mb: official gzip download size; MODEL_OF maps tinylid languages -> pack index.
+const MODELS = [
+  { file: "en-ru-uk.tzf", fa: "انگلیسی، روسی، اوکراینی", en: "English, Russian, Ukrainian", langs: ["en", "ru", "uk"], mb: 33.4 },
+  { file: "en-es-it-pt.tzf", fa: "اسپانیایی، ایتالیایی، پرتغالی", en: "Spanish, Italian, Portuguese", langs: ["es", "it", "pt"], mb: 32.2 },
+  { file: "uz.tzf", fa: "ازبکی", en: "Uzbek", langs: ["uz-Latn", "uz-Latin-Russian", "uz-Cyrl"], mb: 34.2 },
+  { file: "fa.tzf", fa: "فارسی", en: "Persian", langs: ["fa"], mb: 35.8 },
+  { file: "en-km.tzf", fa: "خمر", en: "Khmer", langs: ["km"], mb: 30.1 },
+  { file: "ar.tzf", fa: "عربی (معیار + ۱۱ لهجه)", en: "Arabic (standard + 11 dialects)", langs: ["ar", "ar-EG", "ar-Levantine", "ar-Gulf", "ar-IQ", "ar-MA", "ar-DZ", "ar-TN", "ar-LY", "ar-SD", "ar-YE", "ar-MR"], mb: 31.3 },
+  { file: "id-ms.tzf", fa: "اندونزیایی، مالزیایی", en: "Indonesian, Malay", langs: ["id", "ms"], mb: 31.3 },
+  { file: "fr-de.tzf", fa: "فرانسوی، آلمانی", en: "French, German", langs: ["fr", "de"], mb: 32.3 },
+  { file: "zh.tzf", fa: "چینی (ساده‌شده، سنتی)", en: "Chinese (Simplified, Traditional)", langs: ["zh-Hans", "zh-Hant"], mb: 37.2 },
+  { file: "tr-az.tzf", fa: "ترکی، آذربایجانی", en: "Turkish, Azerbaijani", langs: ["tr", "az"], mb: 31.3 },
+  { file: "hi-mr-ur.tzf", fa: "هندی، مراتی، اردو", en: "Hindi, Marathi, Urdu", langs: ["hi", "hi-Deva", "mr", "mr-Deva", "ur"], mb: 31.8 },
+  { file: "pl-cs-sk.tzf", fa: "لهستانی، چکی، اسلواکی", en: "Polish, Czech, Slovak", langs: ["pl", "cs", "sk"], mb: 31.8 },
+  { file: "bg-sr-hr-bs-sl-mk.tzf", fa: "بلغاری، صربی، کرواتی، بوسنیایی، اسلوونیایی، مقدونی", en: "Bulgarian, Serbian, Croatian, Bosnian, Slovenian, Macedonian", langs: ["bg", "sr", "sr_latn", "hr", "bs", "sl", "mk"], mb: 35.8 },
+  { file: "ko.tzf", fa: "کره‌ای", en: "Korean", langs: ["ko"], mb: 36.0 },
+  { file: "vi.tzf", fa: "ویتنامی", en: "Vietnamese", langs: ["vi"], mb: 35.1 },
+  { file: "nl-sv-no-da-is-af.tzf", fa: "هلندی، سوئدی، نروژی، دانمارکی، ایسلندی، آفریکانس", en: "Dutch, Swedish, Norwegian, Danish, Icelandic, Afrikaans", langs: ["nl", "sv", "no-Bokmål", "no-Nynorsk", "da", "is", "af"], mb: 36.5 },
+  { file: "ja.tzf", fa: "ژاپنی (استاندارد، هیراگانا، کاتاکانا)", en: "Japanese (Standard, Hiragana, Katakana)", langs: ["ja", "ja-Hira", "ja-Kana"], mb: 37.0 },
+  { file: "he.tzf", fa: "عبری", en: "Hebrew", langs: ["he"], mb: 36.1 },
+  { file: "kk-ky.tzf", fa: "قزاقی، قرقیزی", en: "Kazakh, Kyrgyz", langs: ["kk", "ky"], mb: 36.0 },
+  { file: "th-lo.tzf", fa: "تایلندی، لائویی", en: "Thai, Lao", langs: ["th", "lo"], mb: 35.1 },
+  { file: "my.tzf", fa: "برمه‌ای", en: "Burmese", langs: ["my"], mb: 34.2 },
+  { file: "gu-bn-pa-si-or-as.tzf", fa: "گجراتی، بنگالی، پنجابی، سینهالی، اوریا، آسامی", en: "Gujarati, Bengali, Punjabi, Sinhala, Odia, Assamese", langs: ["gu", "bn", "pa", "si", "or", "as"], mb: 36.5 },
+  { file: "ta-te-kn-ml.tzf", fa: "تامیل، تلوگو، کانارا، مالایالام", en: "Tamil, Telugu, Kannada, Malayalam", langs: ["ta", "te", "kn", "ml"], mb: 37.0 },
+  { file: "hu-fi-et.tzf", fa: "مجاری، فنلاندی، استونیایی", en: "Hungarian, Finnish, Estonian", langs: ["hu", "fi", "et"], mb: 36.2 },
+  { file: "ro-sq.tzf", fa: "رومانیایی، آلبانیایی", en: "Romanian, Albanian", langs: ["ro", "sq"], mb: 35.1 },
+  { file: "el.tzf", fa: "یونانی", en: "Greek", langs: ["el"], mb: 34.2 },
+  { file: "ka-hy.tzf", fa: "گرجی، ارمنی", en: "Georgian, Armenian", langs: ["ka", "hy"], mb: 35.1 },
+  { file: "yue.tzf", fa: "کانتونی", en: "Cantonese", langs: ["yue"], mb: 37.9 },
+  { file: "lt-lv.tzf", fa: "لیتوانی، لتونی", en: "Lithuanian, Latvian", langs: ["lt", "lv"], mb: 35.1 },
+  { file: "ku.tzf", fa: "کردی (کرمانجی، سورانی)", en: "Kurdish (Kurmanji, Sorani)", langs: ["ku-Kurmanji", "ku-Sorani"], mb: 35.1 },
+  { file: "tt-ba.tzf", fa: "تاتاری، باشقیری", en: "Tatar, Bashkir", langs: ["tt", "ba"], mb: 36.0 },
+  { file: "mn.tzf", fa: "مغولی", en: "Mongolian", langs: ["mn"], mb: 35.0 },
+  { file: "tg.tzf", fa: "تاجیکی", en: "Tajik", langs: ["tg"], mb: 35.0 },
+  { file: "tk.tzf", fa: "ترکمنی", en: "Turkmen", langs: ["tk"], mb: 35.0 },
+  { file: "am.tzf", fa: "امهری", en: "Amharic", langs: ["am"], mb: 35.0 },
+  { file: "be.tzf", fa: "بلاروسی", en: "Belarusian", langs: ["be"], mb: 35.1 },
+  { file: "bn.tzf", fa: "بنگالی (اختصاصی)", en: "Bengali (dedicated)", langs: ["bn"], mb: 34.2 },
+];
+// auxiliary files downloaded with the first model (same official sources)
+const AUX = { "tinylid.bin": 3.9, "silero_vad.onnx": 1.9, "tinypar.tpar": 0.72 };
+const LANG_COUNT = 75;
+
+const NAMES = { en: "English", ru: "Русский", uk: "Українська", es: "Español", it: "Italiano", pt: "Português", uz: "Oʻzbekcha", fa: "فارسی", km: "ខ្មែរ", ar: "العربية", id: "Bahasa Indonesia", ms: "Bahasa Melayu", fr: "Français", de: "Deutsch", zh: "中文", tr: "Türkçe", az: "Azərbaycan dili", hi: "हिन्दी", mr: "मराठी", ur: "اردو", pl: "Polski", cs: "Čeština", sk: "Slovenčina", bg: "Български", sr: "Српски", sr_latn: "Srpski (Latinica)", hr: "Hrvatski", bs: "Bosanski", sl: "Slovenščina", mk: "Македонски", gu: "ગુજરાતી", bn: "বাংলা", pa: "ਪੰਜਾਬੀ", si: "සිංහල", or: "ଓଡ଼ିଆ", as: "অসমীয়া", ta: "தமிழ்", te: "తెలుగు", kn: "ಕನ್ನಡ", ml: "മലയാളം", hu: "Magyar", fi: "Suomi", et: "Eesti", ro: "Română", sq: "Shqip", el: "Ελληνικά", ka: "ქართული", hy: "Հայերեն", yue: "廣東話", lt: "Lietuvių", lv: "Latviešu", ku: "Kurdî", kmr: "Kurmancî", ckb: "کوردیی ناوەندی", tt: "Татарча", ba: "Башҡортса", mn: "Монгол", tg: "Тоҷикӣ", tk: "Türkmençe", am: "አማርኛ", be: "Беларуская" };
+// tinylid language -> the pack that recognizes it (upstream web demo mapping)
+const MODEL_OF = { en: 0, ru: 0, uk: 0, es: 1, it: 1, pt: 1, uz: 2, fa: 3, km: 4,
+  id: MODELS.findIndex(m => m.file === "id-ms.tzf"), ms: MODELS.findIndex(m => m.file === "id-ms.tzf"),
+  fr: MODELS.findIndex(m => m.file === "fr-de.tzf"), de: MODELS.findIndex(m => m.file === "fr-de.tzf"),
+  zh: MODELS.findIndex(m => m.file === "zh.tzf"),
+  tr: MODELS.findIndex(m => m.file === "tr-az.tzf"), az: MODELS.findIndex(m => m.file === "tr-az.tzf"),
+  hi: MODELS.findIndex(m => m.file === "hi-mr-ur.tzf"), mr: MODELS.findIndex(m => m.file === "hi-mr-ur.tzf"), ur: MODELS.findIndex(m => m.file === "hi-mr-ur.tzf"),
+  pl: MODELS.findIndex(m => m.file === "pl-cs-sk.tzf"), cs: MODELS.findIndex(m => m.file === "pl-cs-sk.tzf"), sk: MODELS.findIndex(m => m.file === "pl-cs-sk.tzf"),
+  bg: MODELS.findIndex(m => m.file === "bg-sr-hr-bs-sl-mk.tzf"), sr: MODELS.findIndex(m => m.file === "bg-sr-hr-bs-sl-mk.tzf"), hr: MODELS.findIndex(m => m.file === "bg-sr-hr-bs-sl-mk.tzf"),
+  bs: MODELS.findIndex(m => m.file === "bg-sr-hr-bs-sl-mk.tzf"), sl: MODELS.findIndex(m => m.file === "bg-sr-hr-bs-sl-mk.tzf"), mk: MODELS.findIndex(m => m.file === "bg-sr-hr-bs-sl-mk.tzf"),
+  ko: MODELS.findIndex(m => m.file === "ko.tzf"), vi: MODELS.findIndex(m => m.file === "vi.tzf"),
+  nl: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"), sv: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"),
+  no: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"), nn: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"),
+  da: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"), is: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"),
+  af: MODELS.findIndex(m => m.file === "nl-sv-no-da-is-af.tzf"),
+  ja: MODELS.findIndex(m => m.file === "ja.tzf"), he: MODELS.findIndex(m => m.file === "he.tzf"),
+  kk: MODELS.findIndex(m => m.file === "kk-ky.tzf"), ky: MODELS.findIndex(m => m.file === "kk-ky.tzf"),
+  gu: MODELS.findIndex(m => m.file === "gu-bn-pa-si-or-as.tzf"), bn: MODELS.findIndex(m => m.file === "gu-bn-pa-si-or-as.tzf"),
+  pa: MODELS.findIndex(m => m.file === "gu-bn-pa-si-or-as.tzf"), si: MODELS.findIndex(m => m.file === "gu-bn-pa-si-or-as.tzf"),
+  or: MODELS.findIndex(m => m.file === "gu-bn-pa-si-or-as.tzf"), as: MODELS.findIndex(m => m.file === "gu-bn-pa-si-or-as.tzf"),
+  ta: MODELS.findIndex(m => m.file === "ta-te-kn-ml.tzf"), te: MODELS.findIndex(m => m.file === "ta-te-kn-ml.tzf"),
+  kn: MODELS.findIndex(m => m.file === "ta-te-kn-ml.tzf"), ml: MODELS.findIndex(m => m.file === "ta-te-kn-ml.tzf"),
+  hu: MODELS.findIndex(m => m.file === "hu-fi-et.tzf"), fi: MODELS.findIndex(m => m.file === "hu-fi-et.tzf"), et: MODELS.findIndex(m => m.file === "hu-fi-et.tzf"),
+  ro: MODELS.findIndex(m => m.file === "ro-sq.tzf"), sq: MODELS.findIndex(m => m.file === "ro-sq.tzf"),
+  el: MODELS.findIndex(m => m.file === "el.tzf"),
+  ka: MODELS.findIndex(m => m.file === "ka-hy.tzf"), hy: MODELS.findIndex(m => m.file === "ka-hy.tzf"),
+  lt: MODELS.findIndex(m => m.file === "lt-lv.tzf"), lv: MODELS.findIndex(m => m.file === "lt-lv.tzf"),
+  kmr: MODELS.findIndex(m => m.file === "ku.tzf"), ckb: MODELS.findIndex(m => m.file === "ku.tzf"), ku: MODELS.findIndex(m => m.file === "ku.tzf"),
+  tt: MODELS.findIndex(m => m.file === "tt-ba.tzf"), ba: MODELS.findIndex(m => m.file === "tt-ba.tzf"),
+  mn: MODELS.findIndex(m => m.file === "mn.tzf"), tg: MODELS.findIndex(m => m.file === "tg.tzf"), tk: MODELS.findIndex(m => m.file === "tk.tzf") };
+const LID_AT = [[1, 0.85], [2, 0.75], [5, 0.6], [10, 0.6], [20, 0.6]];
+const LID_MOVE = 0.4;
+
+const base = tg => tg.split("-")[0].toLowerCase();
+function variantName(tag) {
+  const p = tag.split("-").slice(1);
+  if (!p.length) return null;
+  const ui = navigator.language || "en";
+  const dn = type => { try { return new Intl.DisplayNames([ui], { type, fallback: "none" }); } catch { return null; } };
+  const known = p.map(s => { try { return /^[A-Za-z]{4}$/.test(s) ? dn("script")?.of(s) : /^([A-Za-z]{2}|\d{3})$/.test(s) ? dn("region")?.of(s) : undefined; } catch { return undefined; } });
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  return (known.every(Boolean) ? known.map(s => s.charAt(0).toUpperCase() + s.slice(1)) : p.map(cap)).join(", ");
+}
+const langName = l => {
+  const b = base(l), v = variantName(l);
+  const name = NAMES[b] || (() => { try { return new Intl.DisplayNames(["en"], { type: "language" }).of(b); } catch { return b; } })();
+  return v ? `${name} (${v})` : name;
+};
+const CODES = { nn: "no-Nynorsk", kmr: "ku-Kurmanji", ckb: "ku-Sorani" };
+const code = (file, l) => {
+  const M = MODELS.find(m => m.file === file);
+  l = CODES[l] || l;
+  return M.langs.includes(l) ? l : variantOf(M, l);
+};
+function variantOf(M, l) {
+  const v = M.langs.filter(t2 => base(t2) === l);
+  let picked = null;
+  try { picked = localStorage.getItem("tinyasr.variant." + l); } catch {}
+  return v.includes(picked) ? picked : v[0] || l;
+}
+function savedLang() { let l = null; try { l = localStorage.getItem("tinyasr.lang"); } catch {} return l in MODEL_OF ? l : null; }
+function lastLang() { const l = savedLang(); const ui = (navigator.language || "en").slice(0, 2); return l || (ui in MODEL_OF ? ui : "en"); }
+function saveLang(l) { try { localStorage.setItem("tinyasr.lang", l); } catch {} }
+
+// =====================================================================
+// Verified model store — the reliability overhaul
+// =====================================================================
+// What went wrong before (root cause, live-reproduced): Cloudflare Pages answers
+// /models/<file>.gz with the SPA index.html + HTTP 200 when the file is missing, so a
+// "successful" download stored an HTML page, and TinyASR then failed with
+// "not a tinyasr model file (TZF1..TZF7)". This store never trusts an HTTP 200:
+// every download is content-type checked, size checked, decompressed and MAGIC-VERIFIED
+// (TZF1–TZF7) BEFORE it is cached, and every cache hit is re-validated on read.
+const SRC = {
+  hf: "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/",
+  gh: "https://dkaraush.github.io/tinyasr/models/",
+};
+const MCACHE = "talky-models-v2";  // v1 (from the buggy deployment) is dropped once on boot
+const mkey = name => "https://cache.talky/" + name;
+const modelBase = () => { try { return localStorage.getItem("talky.base") || ""; } catch { return ""; } };
+
+// per-file state machine: not_downloaded | downloading | interrupted | failed | verified | loading | ready | unloading | corrupted
+const mstate = {};  // file -> { state, got, total, error }
+for (const M of MODELS) mstate[M.file] = { state: "not_downloaded", got: 0, total: 0, error: "" };
+for (const a in AUX) mstate[a] = { state: "not_downloaded", got: 0, total: 0, error: "" };
+
+let sameOriginDead = false;  // this host serves index.html (HTTP 200) for missing files — CF Pages SPA fallback
+const MIN_BYTES = { tzf: 8e6, bin: 5e5, onnx: 5e5, tpar: 5e4 };  // a real pack is >= ~30 MB; aux files >= their sizes
+
+function magicOk(name, bytes) {
+  const b = new Uint8Array(bytes, 0, Math.min(8, bytes.byteLength));
+  const head = String.fromCharCode(...b);
+  if (head.startsWith("<") || head.startsWith("{")) return false;  // HTML/JSON page (the SPA-fallback trap)
+  if (name.endsWith(".tzf")) return /^TZF[1-7]$/.test(head.slice(0, 4));
+  if (name.endsWith(".bin")) return head.startsWith("TLID");        // tinylid
+  if (name.endsWith(".tpar")) return head.startsWith("TPAR");      // tinypar
+  if (name.endsWith(".onnx")) return b[0] === 0x08;                 // ONNX protobuf
+  return true;
+}
+function minBytesFor(name) {
+  if (name.endsWith(".tzf")) return MIN_BYTES.tzf;
+  if (name.endsWith(".bin")) return MIN_BYTES.bin;
+  if (name.endsWith(".onnx")) return MIN_BYTES.onnx;
+  if (name.endsWith(".tpar")) return MIN_BYTES.tpar;
+  return 1e4;
+}
+// gzip data unpacked; anything else as it is (a plain file, or one the server already unpacked: Content-Encoding)
+async function gunzip(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+let currentDl = null;  // { file, ctrl } — for the global progress bar's cancel button
+function dlBarShow(file, got, total, label) {
+  const bar = $("dlBar");
+  if (!file) { bar.classList.remove("show"); currentDl = null; return; }
+  bar.classList.add("show");
+  $("dlBarFill").style.width = (total ? Math.min(100, got / total * 100) : 8) + "%";
+  $("dlBarText").textContent = label;
+  currentDl = { file };
+}
+$("dlCancel")?.addEventListener("click", () => { if (currentDl?.ctrl) currentDl.ctrl.abort("user"); });
+
+// one candidate source fetch: stream + stall-watchdog + content-type/size checks. Throws on anything suspicious.
+// Bogus      = this source's answer is unusable (SPA-200 HTML page, wrong type, too small, bad magic) -> next source
+// Transient  = network/5xx/429 hiccups -> retry the same source with exponential backoff
+class Bogus extends Error { constructor(m) { super(m); this.bogus = true; } }
+class Transient extends Error { constructor(retryable) { super("transient"); this.retryable = retryable !== false; } }
+
+async function fetchCandidate(url, name, mb, st, onProg) {
+  const ctrl = new AbortController();
+  currentDl = { file: name, ctrl };
+  let lastTick = performance.now();
+  const watchdog = setInterval(() => { if (performance.now() - lastTick > 45000) ctrl.abort("stalled"); }, 5000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    const ct = (r.headers.get("content-type") || "").toLowerCase();
+    if (!r.ok) throw new Transient(r.status >= 500 || r.status === 429);
+    if (ct.includes("text/html") || ct.includes("application/json") || ct.includes("text/plain"))
+      throw new Bogus(`content-type ${ct || "?"}`);
+    const cl = +r.headers.get("content-length") || 0;
+    if (cl && cl < minBytesFor(name)) throw new Bogus(`content-length ${cl}`);
+    if (!r.body) {  // no streaming: read whole
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength < minBytesFor(name)) throw new Bogus(`size ${buf.byteLength}`);
+      return buf;
+    }
+    const rd = r.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      lastTick = performance.now();
+      parts.push(value); got += value.length;
+      st.got = got; st.total = cl || mb * 1e6;
+      onProg && onProg(got, st.total);
+    }
+    if (got < minBytesFor(name)) throw new Bogus(`size ${got}`);
+    return await new Blob(parts).arrayBuffer();
+  } catch (err) {
+    if (err?.name === "AbortError") { if (ctrl.signal.reason === "user") throw new Error("interrupted"); throw new Transient(false); }
+    throw err;
+  } finally {
+    clearInterval(watchdog);
+    if (currentDl?.ctrl === ctrl) currentDl.ctrl = null;
+  }
+}
+
+async function downloadVerified(name, mb, onProg) {
+  const st = mstate[name];
+  const bases = modelBase() ? [modelBase()] : ["models/", SRC.hf, SRC.gh].filter(b => !(b === "models/" && sameOriginDead));
+  let lastErr = null;
+  for (const b of bases) {
+    const u = b.endsWith("/") ? b + name : b + "/" + name;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        let raw;
+        try { raw = await fetchCandidate(u + ".gz", name, mb, st, onProg); }
+        catch (e) { if (!e.bogus || !/content-type/.test(e.message)) throw e; raw = await fetchCandidate(u, name, mb, st, onProg); }  // no .gz here: try the plain file
+        const bytes = await gunzip(raw);
+        if (!magicOk(name, bytes)) {
+          if (b === "models/") sameOriginDead = true;  // SPA-fallback host: its "models" folder is fake
+          throw new Bogus("invalid magic header");
+        }
+        return bytes;  // caller persists atomically after full verification
+      } catch (err) {
+        if (err.message === "interrupted") { st.state = "interrupted"; throw err; }
+        lastErr = err;
+        if (err.bogus) { if (b === "models/") sameOriginDead = true; break; }  // this source's answers are unusable
+        if (attempt < 2 && err.retryable !== false) await new Promise(r => setTimeout(r, 600 * Math.pow(3, attempt)));
+      }
+    }
+  }
+  throw lastErr || new Error("no source");
+}
+
+// downloads, verifies, and atomically persists one model file; resolves with its bytes
+async function getModelBytes(name, mb, onProg) {
+  const st = mstate[name];
+  const c = await caches.open(MCACHE);
+  const hit = await c.match(mkey(name));
+  if (hit) {
+    const raw = await hit.arrayBuffer();
+    if (magicOk(name, raw)) { st.state = "verified"; return gunzip(raw); }
+    // corrupted cache entry (never trust it again): drop and re-download
+    st.state = "corrupted";
+    await c.delete(mkey(name));
+    try { const meta = metaAll(); delete meta[name]; localStorage.setItem("talky.models.meta", JSON.stringify(meta)); } catch {}
+  }
+  st.state = "downloading"; st.error = ""; st.got = 0; st.total = mb * 1e6;
+  syncModelUI();
+  try {
+    const bytes = await downloadVerified(name, mb, onProg);
+    try { await c.put(mkey(name), new Response(bytes.slice ? bytes.slice(0) : bytes)); } catch {}
+    try { const meta = metaAll(); meta[name] = { bytes: bytes.byteLength, ts: Date.now() }; localStorage.setItem("talky.models.meta", JSON.stringify(meta)); } catch {}
+    try { navigator.storage?.persist?.(); } catch {}
+    st.state = "verified"; st.got = st.total; syncModelUI();
+    return bytes;
+  } catch (err) {
+    if (st.state !== "interrupted") st.state = "failed";
+    st.error = String(err.message || err);
+    dlBarShow(null);
+    syncModelUI();
+    throw err;
+  }
+}
+// import a user-provided .tzf / .tzf.gz (e.g. a local Telegram TinyASR file): same verification, then cache
+async function importModelFile(f) {
+  if (!f) return null;
+  const name = f.name.replace(/\.gz$/i, "");
+  try {
+    let bytes = await f.arrayBuffer();
+    bytes = await gunzip(bytes);
+    if (!name.endsWith(".tzf") || !magicOk(name, bytes)) throw new Error(t("importBad"));
+    if (bytes.byteLength < minBytesFor(name)) throw new Error(t("importBad"));
+    const c = await caches.open(MCACHE);
+    await c.put(mkey(name), new Response(bytes.slice(0)));
+    try { const meta = metaAll(); meta[name] = { bytes: bytes.byteLength, ts: Date.now(), imported: true }; localStorage.setItem("talky.models.meta", JSON.stringify(meta)); } catch {}
+    mstate[name] = mstate[name] || { state: "verified", got: 0, total: 0, error: "" };
+    mstate[name].state = "verified";
+    syncModelUI();
+    return name;
+  } catch (e) { showToast(e.message || t("importBad"), null, "err"); return null; }
+}
+function metaAll() { try { return JSON.parse(localStorage.getItem("talky.models.meta")) || {}; } catch { return {}; } }
+async function cachedModelBytes() {  // actual stored bytes per cached model (honest storage reporting)
+  const meta = metaAll(), out = {};
+  const c = await caches.open(MCACHE);
+  for (const M of [...MODELS.map(m => m.file), ...Object.keys(AUX)]) {
+    if (meta[M]?.bytes) out[M] = meta[M].bytes;
+    else if (await c.match(mkey(M))) out[M] = M.endsWith(".tzf") ? 33e6 : 5e5;
+  }
+  return out;
+}
+
+// =====================================================================
+// Notes library (localStorage) + audio persistence (IndexedDB)
+// =====================================================================
+const NKEY = "talky.notes.v1";
+let notes = [], activeNoteId = null, editingNoteId = null, lastDeleted = null;
+try { notes = JSON.parse(localStorage.getItem(NKEY)) || []; } catch { notes = []; }
+function saveNotes() { try { localStorage.setItem(NKEY, JSON.stringify(notes)); } catch { notes = notes.slice(0, Math.max(1, Math.ceil(notes.length / 2))); try { localStorage.setItem(NKEY, JSON.stringify(notes)); } catch {} } }
+const getActiveNote = () => notes.find(n => n.id === activeNoteId) || notes[0];
+function newNoteId() { return "n-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6); }
+function createNewNote(silent) {
+  const note = { id: newNoteId(), title: "", text: "", file: modelSel === "auto" ? null : MODELS[+modelSel].file, lang: null, date: new Date().toISOString(), durSec: 0, words: [], durs: [] };
+  notes.unshift(note); activeNoteId = note.id; saveNotes(); renderLibrary(); loadNoteIntoEditor();
+  if (!silent) { $("docTitle").focus(); }
+  return note;
+}
+function deleteNote(id) {
+  const idx = notes.findIndex(n => n.id === id);
+  if (idx === -1) return;
+  const removed = notes.splice(idx, 1)[0];
+  lastDeleted = { item: removed, idx };
+  if (!notes.length) createNewNote(true);
+  if (activeNoteId === id) activeNoteId = notes[0].id;
+  idbDel(id); saveNotes(); renderLibrary(); loadNoteIntoEditor();
+  showToast(t("deleted"), () => {
+    if (!lastDeleted) return;
+    notes.splice(Math.min(lastDeleted.idx, notes.length), 0, lastDeleted.item);
+    activeNoteId = lastDeleted.item.id; lastDeleted = null;
+    saveNotes(); renderLibrary(); loadNoteIntoEditor();
+  });
+}
+const fmtDate = ts => { try { return new Intl.DateTimeFormat(UI === "fa" ? "fa-IR" : "en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+
+function renderLibrary() {
+  const q = $("libSearch").value.trim().toLowerCase(), list = $("libList");
+  $("libCount").textContent = String(notes.length);
+  const filtered = notes.filter(n => (n.title || "").toLowerCase().includes(q) || (n.text || "").toLowerCase().includes(q));
+  if (!filtered.length) { list.innerHTML = `<div class="lib-empty">${esc(t("libEmpty"))}</div>`; return; }
+  list.innerHTML = "";
+  for (const n of filtered) {
+    const el = document.createElement("div");
+    el.className = `lib-item${n.id === activeNoteId ? " active" : ""}`;
+    el.dataset.id = n.id;
+    const wc = n.text?.trim() ? n.text.trim().split(/\s+/).length : 0;
+    el.innerHTML = `
+      <div class="lib-item-top">
+        <span class="lib-item-title">${n.id === editingNoteId
+          ? `<input value="${esc(n.title || "")}" data-rename="${n.id}" maxlength="80">`
+          : esc(n.title || t("untitled"))}</span>
+        <div class="lib-item-actions">
+          <button class="lib-mini-btn" data-play="${n.id}" type="button" aria-label="Play" title="${esc(UI === "fa" ? "پخش" : "Play")}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg></button>
+          <button class="lib-mini-btn danger" data-del="${n.id}" type="button" aria-label="Delete" title="${esc(t("remove"))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+        </div>
+      </div>
+      <div class="lib-item-preview">${esc((n.text || "").slice(0, 140)) || esc(t("emptyTitle"))}</div>
+      <div class="lib-item-meta"><span>${esc(fmtDate(n.date))}</span>${n.durSec ? `<span>• ${fmtDur(n.durSec)}</span>` : ""}${wc ? `<span>• ${nfi(wc)}</span>` : ""}${n.audio ? `<span>• ♪</span>` : ""}</div>`;
+    list.appendChild(el);
+  }
+  const inp = list.querySelector("[data-rename]");
+  if (inp) { inp.focus(); inp.select(); }
+}
+$("libList").addEventListener("click", async ev => {
+  const del = ev.target.closest("[data-del]");
+  if (del) { ev.stopPropagation(); deleteNote(del.dataset.del); return; }
+  const play = ev.target.closest("[data-play]");
+  if (play) { ev.stopPropagation(); await restoreNote(play.dataset.play, true); return; }
+  if (ev.target.closest("[data-rename]")) return;
+  const item = ev.target.closest(".lib-item");
+  if (!item) return;
+  if (recording || fileBusy) return showToast(t("stopFirst"), null, "err");
+  await restoreNote(item.dataset.id);
+});
+$("libList").addEventListener("keydown", ev => {
+  const inp = ev.target.closest("[data-rename]");
+  if (!inp) return;
+  if (ev.key === "Enter") { inp.blur(); }
+  ev.stopPropagation();
+});
+$("libList").addEventListener("focusout", ev => {
+  const inp = ev.target.closest?.("[data-rename]");
+  if (!inp) return;
+  const n = notes.find(x => x.id === inp.dataset.rename);
+  if (n) { n.title = inp.value.trim(); saveNotes(); }
+  editingNoteId = null; renderLibrary();
+});
+$("newNoteBtn").addEventListener("click", () => { if (recording || fileBusy) return showToast(t("stopFirst"), null, "err"); createNewNote(); });
+$("libSearch").addEventListener("input", renderLibrary);
+// dblclick a title -> inline rename
+$("libList").addEventListener("dblclick", ev => {
+  const item = ev.target.closest(".lib-item");
+  if (!item) return;
+  editingNoteId = item.dataset.id; renderLibrary();
+});
+
+// ---- IndexedDB audio store (tiny helper; no libraries) ----
+function idb() {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open("talky-audio", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("a");
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+  });
+}
+async function idbPut(id, blob) {
+  try {
+    const db = await idb();
+    await new Promise((res, rej) => { const tx = db.transaction("a", "readwrite"); tx.objectStore("a").put(blob, id); tx.oncomplete = res; tx.onerror = rej; });
+    // keep at most 12 recordings (~35MB at most), oldest first
+    const keys = await new Promise((res, rej) => { const rq = db.transaction("a").objectStore("a").getAllKeys(); rq.onsuccess = () => res(rq.result); rq.onerror = rej; });
+    const order = notes.map(n => n.id);
+    const stale = keys.filter(k => !order.includes(k)).concat(order.filter(k => keys.includes(k)).slice(12));
+    for (const k of stale) await new Promise((res, rej) => { const tx = db.transaction("a", "readwrite"); tx.objectStore("a").delete(k); tx.oncomplete = res; tx.onerror = rej; });
+  } catch {}
+}
+async function idbGet(id) {
+  try {
+    const db = await idb();
+    return await new Promise((res, rej) => { const rq = db.transaction("a").objectStore("a").get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = rej; });
+  } catch { return null; }
+}
+async function idbDel(id) {
+  try {
+    const db = await idb();
+    await new Promise((res, rej) => { const tx = db.transaction("a", "readwrite"); tx.objectStore("a").delete(id); tx.oncomplete = res; tx.onerror = rej; });
+  } catch {}
+}
+
+// ---- active note -> editor ----
+let audioObjectUrl = null, proseSuppress = false, proseUserEdited = false;
+async function restoreNote(id, playAudio = false) {
+  if (recording || fileBusy) return showToast(t("stopFirst"), null, "err");
+  activeNoteId = id;
+  await loadNoteIntoEditor();
+  if (playAudio) { await noteAudioToPlayer(); playAudioEl(); }
+}
+async function loadNoteIntoEditor() {
+  const note = getActiveNote(); if (!note) return;
+  $("docTitle").value = note.title || "";
+  $("docDate").textContent = fmtDate(note.date);
+  $("docLangBadge").textContent = note.lang ? langName(note.lang) : (note.file ? packTitle(MODELS.find(m => m.file === note.file) || MODELS[0]) : "—");
+  setLivePill(null);
+  proseSuppress = true;
+  setProseText(note.text || "");
+  proseSuppress = false; proseUserEdited = false;
+  $("skelWrap").classList.add("hidden");
+  const has = !!(note.text || "").trim() || (note.words || []).length;
+  $("emptyState").classList.toggle("hidden", has);
+  $("docInner").classList.toggle("hidden", !has);
+  await noteAudioToPlayer();
+  syncEditorStats(); renderLibrary();
+}
+async function noteAudioToPlayer() {
+  const note = getActiveNote();
+  if (audioObjectUrl) { URL.revokeObjectURL(audioObjectUrl); audioObjectUrl = null; }
+  const blob = note?.audio ? await idbGet(note.id) : null;
+  if (blob) {
+    audioObjectUrl = URL.createObjectURL(blob);
+    audioEl.src = audioObjectUrl;
+    $("apName").textContent = note.title || t("untitled");
+    $("audioStrip").classList.remove("hidden");
+  } else if (!recAudio.length) {
+    $("audioStrip").classList.add("hidden");
+  }
+}
+function setProseText(txt) {
+  const p = $("unifiedProse");
+  p.innerHTML = "";
+  p.appendChild(document.createTextNode(txt));
+}
+function setLivePill(kind, text) {
+  const pill = $("livePill");
+  if (!kind) { pill.classList.add("hidden"); return; }
+  pill.classList.remove("hidden");
+  pill.classList.toggle("done", kind === "done");
+  pill.classList.toggle("err", kind === "err");
+  $("livePillText").textContent = text;
+}
+function syncEditorStats() {
+  const note = getActiveNote();
+  const text = ($("unifiedProse").innerText || "").replace(/\u200b/g, "");
+  const trimmed = text.trim();
+  const has = trimmed.length > 0;
+  ["copyBtn", "shareBtn", "expBtn", "clearBtn"].forEach(id => { $(id).disabled = !has; });
+  const words = has ? trimmed.split(/\s+/).length : 0;
+  const extra = [];
+  if (note?.durSec) extra.push(`${t("stDur")} ${fmtDur(note.durSec)}`);
+  extra.push(t("words", nfi(words), nfi(trimmed.length)));
+  $("wordCount").textContent = extra.join(" • ");
+  const q = $("q").value.trim().toLowerCase();
+  $("searchMeta").textContent = (q && has) ? t("matches", nfi(text.toLowerCase().split(q).length - 1)) : "";
+}
+
+// doc title / prose editing
+$("docTitle").addEventListener("input", () => { const n = getActiveNote(); if (!n) return; n.title = $("docTitle").value; saveDebounced(); renderLibrary(); });
+let saveT = null;
+function saveDebounced() { clearTimeout(saveT); saveT = setTimeout(() => { saveNotes(); renderLibrary(); }, 400); }
+$("unifiedProse").addEventListener("input", () => {
+  if (proseSuppress) return;
+  proseUserEdited = true;
+  const n = getActiveNote(); if (!n) return;
+  n.text = $("unifiedProse").innerText;
+  saveDebounced(); syncEditorStats();
+});
+function ensureNoteForRecording() {
+  const n = getActiveNote();
+  if (!n || (n.text || "").trim() || n.audio) return createNewNote(true);  // fresh note for a fresh recording
+  return n;
+}
+
+// ---- inline audio player ----
+const audioEl = $("audioEl");
+function playAudioEl() { audioEl.play().catch(() => {}); }
+audioEl.addEventListener("timeupdate", () => {
+  if (audioEl.duration && isFinite(audioEl.duration)) {
+    $("apSeek").value = String(audioEl.currentTime / audioEl.duration * 100);
+    $("apTime").textContent = `${fmtDur(audioEl.currentTime)} / ${fmtDur(audioEl.duration)}`;
+  }
+});
+audioEl.addEventListener("ended", () => { $("apPlayIcon").innerHTML = `<polygon points="6,4 20,12 6,20"/>`; });
+$("apPlayBtn").addEventListener("click", () => {
+  if (audioEl.paused) { playAudioEl(); $("apPlayIcon").innerHTML = `<rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>`; }
+  else { audioEl.pause(); $("apPlayIcon").innerHTML = `<polygon points="6,4 20,12 6,20"/>`; }
+});
+$("apSeek").addEventListener("input", () => { if (audioEl.duration) audioEl.currentTime = (+$("apSeek").value / 100) * audioEl.duration; });
+const SPEEDS = [1, 1.25, 1.5, 2];
+let speedIdx = 0;
+$("apSpeedBtn").addEventListener("click", () => {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  audioEl.playbackRate = SPEEDS[speedIdx];
+  $("apSpeedBtn").textContent = `${SPEEDS[speedIdx]}x`;
+});
+
+// =====================================================================
+// Model / language picker + states
+// =====================================================================
+let modelSel = "auto";  // "auto" | pack index
+const packTitle = M => UI === "fa" ? M.fa : M.en;
+const stateOf = f => mstate[f]?.state || "not_downloaded";
+function comboDotClass() {
+  if (modelSel === "auto") {
+    const l = lastLang(), f = MODELS[MODEL_OF[l]]?.file;
+    const s = stateOf(f);
+    return s === "verified" || s === "ready" || s === "loading" ? "saved" : s === "downloading" ? "busy" : (s === "failed" || s === "corrupted" ? "err" : "");
+  }
+  const s = stateOf(MODELS[+modelSel].file);
+  return s === "verified" || s === "ready" || s === "loading" ? "saved" : s === "downloading" ? "busy" : (s === "failed" || s === "corrupted" ? "err" : "");
+}
+function renderComboLabel() {
+  $("comboSelectedLabel").textContent = modelSel === "auto" ? t("autoModel") : packTitle(MODELS[+modelSel]);
+  $("comboStatusDot").className = "lang-pill-dot " + comboDotClass();
+  fillSubLang();
+}
+function fillSubLang() {
+  const sel = $("subLangSelect");
+  if (modelSel === "auto" || MODELS[+modelSel].langs.length <= 1) { sel.hidden = true; return; }  // audit 1.2: hide for single-language packs
+  const M = MODELS[+modelSel], keep = sel.value;
+  sel.innerHTML = M.langs.map(l => `<option value="${l}">${esc(langName(l))}</option>`).join("");
+  const ui = (navigator.language || "en").slice(0, 2);
+  const v = variantOf(M, ui);
+  sel.value = M.langs.includes(keep) ? keep : M.langs.includes(v) ? v : M.langs[0];
+  sel.hidden = false;
+}
+$("subLangSelect").addEventListener("change", () => {
+  const tv = $("subLangSelect").value;
+  if (tv.includes("-")) try { localStorage.setItem("tinyasr.variant." + base(tv), tv); } catch {}
+});
+function dlBtnFor(file) {
+  const s = stateOf(file), M = MODELS.find(m => m.file === file);
+  if (s === "downloading") {
+    const p = mstate[file].total ? Math.round(mstate[file].got / mstate[file].total * 100) : 0;
+    return `<button class="combo-dl-btn" disabled>${nfi(p)}${pct}</button>`;
+  }
+  if (s === "verified" || s === "ready" || s === "loading") return `<button class="combo-dl-btn saved" disabled>✓ ${esc(t("saved"))}</button>`;
+  if (s === "interrupted") return `<button class="combo-dl-btn" data-dl="${esc(file)}">${esc(t("cont"))}</button>`;
+  if (s === "failed" || s === "corrupted") return `<button class="combo-dl-btn failed" data-dl="${esc(file)}">${esc(t("retry"))}</button>`;
+  return `<button class="combo-dl-btn" data-dl="${esc(file)}">${esc(t("download"))} <bdi dir="ltr">~${M ? M.mb.toFixed(1) : "?"} MB</bdi></button>`;
+}
+function renderComboList() {
+  const q = $("langSearch").value.trim().toLowerCase(), list = $("comboList");
+  let html = `<div class="combo-item${modelSel === "auto" ? " selected" : ""}" data-v="auto">
+      <div class="combo-item-info"><span class="combo-item-name">${esc(t("autoModel"))}</span>
+      <span class="combo-item-sub">${esc(UI === "fa" ? "زبان گفتار به‌طور خودکار تشخیص داده می‌شود (tinylid)" : "the spoken language is detected automatically (tinylid)")}</span></div></div>`;
+  for (const [i, M] of MODELS.entries()) {
+    const subs = M.langs.slice(0, 6).map(langName).join(" · ") + (M.langs.length > 6 ? " …" : "");
+    if (q && !(packTitle(M) + " " + M.en + " " + subs + " " + M.file).toLowerCase().includes(q)) continue;
+    html += `<div class="combo-item${String(i) === modelSel ? " selected" : ""}" data-v="${i}">
+      <div class="combo-item-info"><span class="combo-item-name">${esc(packTitle(M))}</span>
+      <span class="combo-item-sub"><bdi dir="ltr">~${M.mb.toFixed(1)} MB</bdi> • ${esc(subs)}</span></div>
+      ${dlBtnFor(M.file)}</div>`;
+  }
+  list.innerHTML = html;
+}
+$("comboBtn").addEventListener("click", ev => {
+  ev.stopPropagation();
+  const open = $("comboPopover").classList.toggle("open");
+  $("comboBtn").setAttribute("aria-expanded", String(open));
+  if (open) { renderComboList(); $("langSearch").focus(); $("langSearch").select(); }
+});
+$("langSearch").addEventListener("input", renderComboList);
+$("langSearch").addEventListener("keydown", ev => {
+  const items = [...$("comboList").querySelectorAll(".combo-item")];
+  const at = items.findIndex(x => x.classList.contains("active"));
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    const n2 = ev.key === "ArrowDown" ? Math.min(items.length - 1, at + 1) : Math.max(0, at - 1);
+    items.forEach(x => x.classList.remove("active")); items[n2]?.classList.add("active"); items[n2]?.scrollIntoView({ block: "nearest" });
+  } else if (ev.key === "Enter") { ev.preventDefault(); (items[at >= 0 ? at : 0])?.click(); }
+  else if (ev.key === "Escape") $("comboPopover").classList.remove("open");
+});
+$("comboList").addEventListener("click", ev => {
+  const dl = ev.target.closest("[data-dl]");
+  if (dl) { ev.stopPropagation(); queuePreload(dl.dataset.dl); return; }
+  const it = ev.target.closest(".combo-item");
+  if (!it) return;
+  modelSel = it.dataset.v;
+  renderComboLabel();
+  $("comboPopover").classList.remove("open");
+  $("comboBtn").setAttribute("aria-expanded", "false");
+});
+// preload queue: one model at a time, with the global progress bar
+let preloadChain = Promise.resolve();
+function queuePreload(file) {
+  const M = MODELS.find(m => m.file === file);
+  if (!M) return;
+  preloadChain = preloadChain.then(async () => {
+    if (stateOf(file) === "downloading") return;
+    const t0 = performance.now();
+    try {
+      await getModelBytes(file, M.mb, (got, total) => {
+        const spd = performance.now() - t0 > 800 ? (got / 1e6 / ((performance.now() - t0) / 1000)).toFixed(1) : "";
+        dlBarShow(file, got, total, `${packTitle(M)} — ${t("dlMB", nf((got / 1e6).toFixed(1)), nf((total / 1e6).toFixed(1)), spd)}`);
+      });
+      dlBarShow(null);
+      showToast(t("dlDone", packTitle(M)));
+      if ($("modelsModal").classList.contains("open")) renderManager();
+    } catch (e) {
+      dlBarShow(null);
+      if (e.message !== "interrupted") showToast(t("errModel", e.message || "?"), null, "err");
+    }
+  });
+}
+
+// refresh persisted states at boot
+async function refreshModelStates() {
+  const c = await caches.open(MCACHE);
+  for (const f in mstate) {
+    if (mstate[f].state === "downloading" || mstate[f].state === "loading") continue;
+    mstate[f].state = (await c.match(mkey(f))) ? "verified" : "not_downloaded";
+  }
+  syncModelUI();
+}
+// one call updates every model-status surface (dropdown, manager, storage meter)
+function syncModelUI() {
+  renderComboLabel();
+  if ($("comboPopover").classList.contains("open")) renderComboList();
+  if ($("modelsModal").classList.contains("open")) renderManager();
+}
+
+// =====================================================================
+// Model manager modal
+// =====================================================================
+const stateLabelKey = s => ({ not_downloaded: "stNotDownloaded", downloading: "stDownloading", interrupted: "stInterrupted", failed: "stFailed", verified: "stVerified", loading: "stLoading", ready: "stReady", unloading: "stUnloading", corrupted: "stCorrupted" }[s] || "stNotDownloaded");
+const badgeFor = s => `<span class="badge-state${["downloading","failed","corrupted","interrupted","ready"].includes(s) ? " " + s : ""}">${esc(t(stateLabelKey(s)))}</span>`;
+async function renderManager() {
+  const cached = await cachedModelBytes();
+  let used = 0; for (const f in cached) used += cached[f];
+  let total = 0;
+  try { total = (await navigator.storage.estimate()).quota || 0; } catch {}
+  $("storageText").innerHTML = `<bdi dir="ltr">${nf((used / 1e6).toFixed(1))} MB</bdi> — ${t("storageTotal", `<bdi dir="ltr">${nf((total / 1e6).toFixed(0))} MB</bdi>`)}`;
+  $("storageFill").style.width = Math.min(100, Math.max(1.5, total ? used / total * 100 : 1.5)) + "%";
+  const grid = $("modelGrid");
+  grid.innerHTML = MODELS.map(M => {
+    const s = stateOf(M.file);
+    const act = s === "verified" || s === "loading" || s === "ready"
+      ? `<button class="t-btn anim-btn" data-mrm="${esc(M.file)}">${esc(t("remove"))}</button>`
+      : s === "downloading"
+        ? `<div class="mtrack"><div class="fill" style="width:${mstate[M.file].total ? Math.min(100, mstate[M.file].got / mstate[M.file].total * 100) : 3}%"></div></div>`
+        : `<button class="t-btn anim-btn" data-mdl="${esc(M.file)}">${esc(s === "interrupted" || s === "failed" || s === "corrupted" ? t("retry") : t("download"))}</button>`;
+    return `<div class="model-card" data-f="${esc(M.file)}">
+      <div><div class="model-card-head"><span class="model-name">${esc(packTitle(M))}</span><span class="model-size"><bdi dir="ltr">~${M.mb.toFixed(1)} MB</bdi></span></div>
+      <div class="model-langs">${esc(M.langs.slice(0, 8).map(langName).join(" · "))}${M.langs.length > 8 ? " …" : ""}</div></div>
+      <div class="model-actions">${badgeFor(s)}${act}</div></div>`;
+  }).join("");
+}
+$("modelGrid").addEventListener("click", ev => {
+  const get = ev.target.closest("[data-mdl]");
+  if (get) { queuePreload(get.dataset.mdl); return; }
+  const rm = ev.target.closest("[data-mrm]");
+  if (!rm) return;
+  const file = rm.dataset.mrm;
+  (async () => {
+    if (stateOf(file) === "ready" && (recording || fileBusy)) return showToast(t("stopFirst"), null, "err");
+    try { await caches.delete(mkey(file)); } catch {}
+    const meta = metaAll(); delete meta[file];
+    try { localStorage.setItem("talky.models.meta", JSON.stringify(meta)); } catch {}
+    if (mstate[file]) mstate[file] = { state: "not_downloaded", got: 0, total: 0, error: "" };
+    if (loaded[file]) { delete loaded[file]; }
+    syncModelUI();
+    showToast(t("removedModel", file));
+  })();
+});
+$("purgeBtn").addEventListener("click", async () => {
+  if (recording || fileBusy) return showToast(t("stopFirst"), null, "err");
+  try { await caches.delete(MCACHE); } catch {}
+  try { localStorage.removeItem("talky.models.meta"); } catch {}
+  for (const f in mstate) mstate[f] = { state: "not_downloaded", got: 0, total: 0, error: "" };
+  for (const f in loaded) delete loaded[f];
+  syncModelUI(); showToast(t("toastPurged"));
+});
+$("unloadAllBtn").addEventListener("click", () => {
+  if (recording || fileBusy) return showToast(t("stopFirst"), null, "err");
+  worker?.postMessage({ type: "unload", keep: "" });
+  for (const f in loaded) { mstate[f].state = "verified"; delete loaded[f]; }
+  syncModelUI(); showToast(t("toastUnloaded"));
+});
+$("baseMode").addEventListener("change", () => { $("baseRow").hidden = $("baseMode").value !== "custom"; });
+$("baseSave").addEventListener("click", () => {
+  let u = $("baseUrl").value.trim();
+  if (u && !u.endsWith("/")) u += "/";
+  try { localStorage.setItem("talky.base", u); } catch {}
+  sameOriginDead = false;
+  showToast(t("toastBaseSaved"));
+});
+const autoUnloadOn = () => { try { return localStorage.getItem("talky.unload") !== "0"; } catch { return true; } };
+$("autoUnload").addEventListener("change", () => { try { localStorage.setItem("talky.unload", $("autoUnload").checked ? "1" : "0"); } catch {} });
+function unloadOthers(keep) { if (autoUnloadOn() && worker) try { worker.postMessage({ type: "unload", keep: keep || "" }); } catch {} }
+
+// TG model file import (explicit user file picker — never touches private app data)
+const importPicker = document.createElement("input");
+importPicker.type = "file"; importPicker.accept = ".tzf,.gz,.tzf.gz"; importPicker.hidden = true;
+document.body.append(importPicker);
+importPicker.addEventListener("change", async () => {
+  const f = importPicker.files[0]; importPicker.value = "";
+  if (!f) return;
+  const name = await importModelFile(f);
+  if (name) showToast(t("importOk", name));
+});
+$("importModelBtn").addEventListener("click", () => { $("moreMenu").classList.remove("open"); importPicker.click(); });
+$("importBtn2").addEventListener("click", () => importPicker.click());
+
+// =====================================================================
+// Floating recording widget — real Web Audio analyser on the SHARED stream
+// =====================================================================
+class TalkyWidget {
+  constructor() {
+    this.canvas = $("twCanvas"); this.ctx2 = this.canvas.getContext("2d");
+    this.dock = $("twDock"); this.widget = $("twWidget"); this.status = $("twStatus");
+    this.waveWrap = $("twWaveWrap"); this.timer = $("twTimer"); this.errorText = $("twErrorText");
+    this.pauseBtn = $("twPauseBtn"); this.pauseIcon = $("twPauseIcon");
+    this.stopBtn = $("twStopBtn"); this.dismissBtn = $("twDismissBtn");
+    this.barCount = 28; this.barLevels = new Float32Array(this.barCount);
+    this.state = "idle"; this.rafId = null; this.timerId = null; this.elapsedMs = 0; this.startedAt = 0;
+    this._render = this._render.bind(this); this._resize = this._resize.bind(this);
+    this.pauseBtn.addEventListener("click", () => this.state === "recording" ? pauseRec() : resumeRec());
+    this.stopBtn.addEventListener("click", () => stopMic());
+    this.dismissBtn.addEventListener("click", () => this.hide());
+    window.addEventListener("resize", this._resize);
+  }
+  // attach to the SAME MediaStream + AudioContext the recognizer uses — never a second getUserMedia
+  attach(stream, audioCtx) {
+    this._teardown();
+    try {
+      this.audioCtx = audioCtx;
+      this.sourceNode = audioCtx.createMediaStreamSource(stream);
+      this.analyser = audioCtx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.analyser.minDecibels = -85; this.analyser.maxDecibels = -18;
+      this.analyser.smoothingTimeConstant = 0.72;
+      this.sourceNode.connect(this.analyser);
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.timeData = new Uint8Array(this.analyser.fftSize);
+    } catch (e) { this.showError(t("micErr")); return false; }
+    this.elapsedMs = 0; this.barLevels.fill(0); this.state = "recording";
+    this._syncUI(); this._startTimer(); this._resize();
+    cancelAnimationFrame(this.rafId); this.rafId = requestAnimationFrame(this._render);
+    return true;
+  }
+  pause() { if (this.state !== "recording") return; this.elapsedMs += Date.now() - this.startedAt; clearInterval(this.timerId); cancelAnimationFrame(this.rafId); this.state = "paused"; this._syncUI(); this._drawBars(true); }
+  resume() { if (this.state !== "paused") return; this.state = "recording"; this._syncUI(); this._startTimer(); this.rafId = requestAnimationFrame(this._render); }
+  stop() { const was = this.state !== "idle"; cancelAnimationFrame(this.rafId); clearInterval(this.timerId); this._teardown(); this.barLevels.fill(0); this.elapsedMs = 0; this.state = "idle"; this._syncUI(); return was; }
+  hide() { this.state = "idle"; this._syncUI(); }
+  showError(msg) { cancelAnimationFrame(this.rafId); clearInterval(this.timerId); this._teardown(); this.state = "error"; this.errorText.textContent = msg; this._syncUI(); }
+  _teardown() {
+    try { this.sourceNode && this.sourceNode.disconnect(); } catch {}
+    try { this.analyser && this.analyser.disconnect(); } catch {}
+    this.sourceNode = this.analyser = null;  // the shared AudioContext itself belongs to the recognizer
+  }
+  _startTimer() {
+    this.startedAt = Date.now();
+    const tick = () => {
+      const ms = this.state === "recording" ? this.elapsedMs + (Date.now() - this.startedAt) : this.elapsedMs;
+      const s = Math.floor(ms / 1000);
+      this.timer.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    tick(); this.timerId = setInterval(tick, 250);
+  }
+  _resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), r = this.waveWrap.getBoundingClientRect();
+    this.w = Math.max(86, Math.round(r.width || 158)); this.h = Math.max(24, Math.round(r.height || 30));
+    this.canvas.width = this.w * dpr; this.canvas.height = this.h * dpr;
+    this.ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this._drawBars(this.state === "paused");
+  }
+  _render() {
+    if (this.state !== "recording" || !this.analyser) return;
+    this.analyser.getByteFrequencyData(this.freqData);
+    this.analyser.getByteTimeDomainData(this.timeData);
+    let sumSq = 0;
+    for (let i = 0; i < this.timeData.length; i++) { const v = (this.timeData[i] - 128) / 128; sumSq += v * v; }
+    const rms = Math.min(1, Math.sqrt(sumSq / this.timeData.length) * 3.2);
+    const sr = this.audioCtx?.sampleRate || 48000, binHz = sr / this.analyser.fftSize;
+    const minB = Math.max(1, Math.floor(85 / binHz)), maxB = Math.min(this.freqData.length - 1, Math.ceil(3800 / binHz));
+    const span = Math.max(1, maxB - minB), half = this.barCount / 2;
+    for (let i = 0; i < this.barCount; i++) {
+      const dC = Math.abs(i - (half - .5)) / half;
+      const b0 = Math.floor(minB + dC * span * .78), b1 = Math.min(maxB, b0 + Math.max(1, Math.floor(span / 12)));
+      let avg = 0; for (let b = b0; b <= b1; b++) avg += this.freqData[b];
+      avg /= (b1 - b0 + 1) * 255;
+      const target = Math.min(1, Math.pow(avg * .72 + rms * .45, .92));
+      this.barLevels[i] += (target - this.barLevels[i]) * (target > this.barLevels[i] ? .42 : .14);  // fast attack, gentle release
+    }
+    this._drawBars(false);
+    this.rafId = requestAnimationFrame(this._render);
+  }
+  _drawBars(isPaused) {
+    const ctx = this.ctx2, w = this.w || 158, h = this.h || 30;
+    ctx.clearRect(0, 0, w, h);
+    const cs = getComputedStyle(document.documentElement);
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, cs.getPropertyValue("--accent-1").trim() || "#6366f1");
+    grad.addColorStop(1, cs.getPropertyValue("--accent-2").trim() || "#22d3ee");
+    const idleC = cs.getPropertyValue("--bar-idle").trim(), pauseC = cs.getPropertyValue("--bar-paused").trim();
+    const gap = 2.5, barW = Math.max(2, (w - gap * (this.barCount - 1)) / this.barCount);
+    for (let i = 0; i < this.barCount; i++) {
+      const lv = this.barLevels[i], bh = Math.max(2.5, 2.5 + lv * (h - 6.5));
+      ctx.fillStyle = isPaused ? pauseC : (lv < .04 ? idleC : grad);
+      ctx.beginPath(); ctx.roundRect(i * (barW + gap), (h - bh) / 2, barW, bh, barW / 2); ctx.fill();
+    }
+  }
+  _syncUI() {
+    this.dock.classList.toggle("is-visible", this.state !== "idle");
+    this.widget.dataset.state = this.state;
+    const isErr = this.state === "error", isPaused = this.state === "paused";
+    this.waveWrap.hidden = isErr; this.timer.hidden = isErr; this.errorText.hidden = !isErr;
+    this.pauseBtn.hidden = isErr; this.stopBtn.hidden = isErr; this.dismissBtn.hidden = !isErr;
+    this.status.innerHTML = isErr
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>`
+      : `<span class="tw-dot"></span>`;
+    this.pauseBtn.classList.toggle("tw-btn-resume", isPaused);
+    this.pauseIcon.innerHTML = isPaused
+      ? `<polygon points="7,4 20,12 7,20"/>`
+      : `<rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>`;
+    if (this.state === "recording") this._resize();
+  }
+}
+const widget = new TalkyWidget();
+
+// =====================================================================
+// Engine boot (upstream tinyasr, WebAssembly)
+// =====================================================================
+const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function" ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+const get = f => fetch("wasm/" + f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
+function engineWorker(id) {
+  const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
+  const w = new Worker(src);
+  const release = () => URL.revokeObjectURL(src);
+  w.addEventListener("message", release, { once: true });
+  w.addEventListener("error", release, { once: true });
+  return w;
+}
+const pick = name => get(name + "-relaxed.wasm").catch(() => null).then(b => b && WebAssembly.validate(b) ? b : get(name + ".wasm"));
+const auto = () => modelSel === "auto";
+const theLang = () => auto() ? lastLang() : ($("subLangSelect").value || MODELS[+modelSel]?.langs[0] || "");
+
+let worker, recording = null, recAudio = [], fileMode = false, fileBusy = false, ready = false, startingRec = false;
+let paras = [[]], paraDur = [null], paraSrc = [null], frozen = [], openW = [], tail = [];
+const loaded = {}, loading = {};
+let curLang = null, curModelFile = null, lastRtf = null, dirty = false;
+
+function getModel(i) {
+  const M = MODELS[i];
+  if (loaded[M.file]) return Promise.resolve();
+  if (loading[M.file]) return loading[M.file].p;
+  let done; const p = new Promise(r => done = r); loading[M.file] = { p, done };
+  (async () => {
+    const t0 = performance.now();
+    try {
+      const buf = await getModelBytes(M.file, M.mb, (got, total) => {
+        const spd = performance.now() - t0 > 800 ? (got / 1e6 / ((performance.now() - t0) / 1000)).toFixed(1) : "";
+        dlBarShow(M.file, got, total, `${packTitle(M)} — ${t("dlMB", nf((got / 1e6).toFixed(1)), nf((total / 1e6).toFixed(1)), spd)}`);
+      });
+      dlBarShow(null);
+      mstate[M.file].state = "loading"; syncModelUI();
+      worker.postMessage({ type: "model", file: M.file, buf }, [buf]);
+    } catch (err) {
+      dlBarShow(null);
+      loading[M.file]?.done(); delete loading[M.file];
+      showToast(t("errModel", err.message || "?"), null, "err");
+    }
+  })();
+  return p;
+}
+async function boot() {
+  renderComboLabel();
+  refreshMicList().catch(() => {});
+  lidBoot().catch(err => console.warn("tinylid:", err));
+  const [wasm, vad, para, mt] = await Promise.all([
+    pick("tinyasr"),
+    getModelBytes("silero_vad.onnx", AUX["silero_vad.onnx"]),
+    getModelBytes("tinypar.tpar", AUX["tinypar.tpar"]).catch(() => null),
+    threads > 1 ? pick("tinyasr-mt").catch(() => null) : null,
+  ]);
+  worker = engineWorker("worker-src");
+  worker.onmessage = onWorker;
+  worker.postMessage({ type: "init", wasm, vad, para, mt, threads, helper: $("helper-src").textContent }, [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : []));
+  refreshModelStates();
+}
+
+function onWorker(ev) {
+  const m = ev.data;
+  if (m.type === "ready") {
+    ready = true;
+    ["recordBtn", "comboBtn", "subLangSelect", "filebtn"].forEach(id => $(id).disabled = false);
+    fillSubLang(); renderComboLabel();
+    showToast(t("statusReady", nfi(m.threads)));
+  } else if (m.type === "loaded") {
+    loaded[m.file] = true; mstate[m.file].state = "ready";
+    loading[m.file]?.done(); syncModelUI();
+  } else if (m.type === "unloaded") {
+    m.files.forEach(f => { delete loaded[f]; if (mstate[f]?.state === "ready") mstate[f].state = "verified"; });
+    syncModelUI();
+  } else if (m.type === "error") {
+    showToast(t("errModel", m.text), null, "err");
+    setLivePill("err", m.text?.slice(0, 80));
+  } else if (m.type === "events") {
+    dirty = true;
+    if (m.reset) { paras[paras.length - 1].length = 0; openW = []; tail = []; }
+    for (const e of m.ev) {
+      if (e.type === "commit") { paras[paras.length - 1].push(...e.words); openW = []; tail = []; }
+      else if (e.type === "replace") { const cur = paras[paras.length - 1]; cur.splice(0, cur.length, ...e.words); openW = []; tail = []; }
+      else if (e.type === "partial") { openW = e.open; tail = e.tail; }
+    }
+    streamToProse();
+  } else if (m.type === "progress") {
+    setLivePill("", `${t("transcribing")} ${nfi(Math.round(m.done * 100))}${pct}`);
+  } else if (m.type === "filedone") {
+    lastRtf = 1 / m.rtf; curLang = m.lang;
+    const note = getActiveNote();
+    if (note) { note.lang = m.lang; note.words = paras.map(p => p.slice()); note.durs = paraDur.map(d => d != null ? +d.toFixed(2) : null); saveNotes(); }
+    setLivePill("done", t("done"));
+    showToast(t("doneRtf", langName(m.lang), (1 / m.rtf).toFixed(1)));
+    fileBusy = false; fileMode = false;
+    updateBusy(); renderLibrary(); saveSettle();
+  }
+}
+function updateBusy() {
+  const busy = recording || fileBusy || startingRec;
+  $("recordBtn").disabled = !ready || busy;
+  $("recordBtn").classList.toggle("is-recording", !!recording);
+  $("recordBtnLabel").textContent = recording ? t("stopRec") : t("startRec");
+  $("comboBtn").disabled = !ready || busy;
+  $("subLangSelect").disabled = !ready || busy;
+  $("filebtn").disabled = !ready || busy;
+  $("micSel").disabled = busy;
+}
+
+// ---- live transcript -> one seamless flowing document ----
+const plain = ws => ws.map((w, i) => (w.text === "\n" || w.text === "\n\n") ? w.text : (i && !w.join ? " " : "") + w.text).join("");
+let lastRenderedLen = 0;
+function streamToProse() {
+  const p = $("unifiedProse");
+  $("emptyState").classList.add("hidden");
+  $("docInner").classList.remove("hidden");
+  $("skelWrap").classList.add("hidden");
+  const committed = paras.map(x => x.length ? plain(x) : null).filter(x => x !== null).join("\n\n");
+  const tailTxt = [...openW, ...tail].map(w => w.text).join(" ");
+  proseSuppress = true;
+  if (!proseUserEdited) {
+    p.innerHTML = "";
+    p.appendChild(document.createTextNode(committed));
+    if (tailTxt) { const s = document.createElement("span"); s.className = "tail"; s.textContent = " " + tailTxt; p.appendChild(s); }
+    const caret = document.createElement("span"); caret.className = "stream-caret"; p.appendChild(caret);
+    p.scrollTop = p.scrollHeight;
+  } else if (committed.length > lastRenderedLen) {
+    // the user edited the document — only append the new words, never overwrite their text
+    const add = committed.slice(lastRenderedLen);
+    const caret = p.querySelector(".stream-caret");
+    if (caret) caret.insertAdjacentText("beforebegin", add); else p.appendChild(document.createTextNode(add));
+    p.scrollTop = p.scrollHeight;
+  }
+  proseSuppress = false;
+  lastRenderedLen = committed.length;
+  const note = getActiveNote();
+  if (note && !proseUserEdited) note.text = committed;
+  syncEditorStats();
+}
+
+// ---- microphone ----
+async function refreshMicList() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    const sel = $("micSel");
+    if (devs.length < 2) { sel.hidden = true; return; }
+    const saved = (() => { try { return localStorage.getItem("talky.mic") || ""; } catch { return ""; } })();
+    sel.innerHTML = `<option value="">${esc(t("micDefault"))}</option>` +
+      devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t("micN", nfi(i + 1)))}</option>`).join("");
+    sel.hidden = false;
+    if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+  } catch {}
+}
+$("micSel").addEventListener("change", () => { try { localStorage.setItem("talky.mic", $("micSel").value); } catch {} });
+
+$("recordBtn").addEventListener("click", async () => {
+  if (recording) { stopMic(); return; }
+  if (!ready || fileBusy || startingRec) return;
+  startingRec = true; updateBusy();
+  fileMode = false;
+  const startLang = auto() ? lastLang() : null;
+  const mi = auto() ? MODEL_OF[startLang] : +modelSel;
+  try {
+    await getModel(mi);
+    recAudio = [];
+    paras = [[]]; paraDur = [null]; paraSrc = [null]; frozen = []; openW = []; tail = [];
+    lastRenderedLen = 0; proseUserEdited = false;
+    const note = ensureNoteForRecording();
+    note.lang = startLang || theLang(); note.date = new Date().toISOString(); note.durSec = 0; note.words = []; note.durs = [];
+    $("docTitle").value = note.title = note.title || "";
+    const rec = { lang: startLang, file: MODELS[mi].file, step: 0, busy: false, done: false };
+    let peak = 0, heard = 0, raw = true;
+    const onChunk = x => {
+      for (const v of x) peak = Math.max(peak, Math.abs(v));
+      heard += x.length;
+      // 2 s of (near) zeros from the raw microphone: some setups only deliver sound with the
+      // browser's own processing (gain control etc.); reopen it that way and keep recording.
+      if (!recording?.paused && heard >= 2 * 16000 && peak < 0.001 && recording?.rec === rec) {
+        if (raw) {
+          raw = false; heard = 0;
+          closeMic(recording);
+          openMic(false, onChunk, $("micSel").value).then(mm => { if (recording?.rec === rec) Object.assign(recording, mm); else closeMic(mm); })
+            .catch(err => { showToast(t("micFail", err.message), null, "err"); widget.showError(t("micErr")); });
+        } else if (heard < 2 * 16000 + x.length) {
+          const tr2 = recording.stream.getAudioTracks()[0], st = tr2?.getSettings?.() || {};
+          widget.showError(t("noSoundMic", tr2?.label || "default", nfi(st.sampleRate || recording.ctx.sampleRate), peak ? (20 * Math.log10(peak)).toFixed(0) + " dBFS" : "0"));
+        }
+      }
+      recAudio.push(x.slice()); worker.postMessage({ type: "audio", x }, [x.buffer]);
+      if (auto()) autoStep(rec);
+    };
+    const deviceId = $("micSel").value || "";
+    const { stream, ctx } = await openMic(true, onChunk, deviceId);
+    refreshMicList().catch(() => {});
+    widget.attach(stream, ctx);
+    worker.postMessage({ type: "start", file: MODELS[mi].file, lang: code(MODELS[mi].file, startLang || theLang()) });
+    unloadOthers(MODELS[mi].file);
+    recording = { stream, ctx, rec, paused: false };
+    startingRec = false;
+    curModelFile = MODELS[mi].file;
+    setLivePill("", auto() ? t("listeningDetect", langName(startLang)) : t("listeningLang", langName(theLang())));
+    updateBusy();
+    document.title = (UI === "fa" ? "● در حال ضبط" : "● Recording") + " — " + (UI === "fa" ? "تاکی Talky" : "Talky");
+  } catch (err) {
+    recording = null; startingRec = false; updateBusy();
+    if (err?.name === "NotAllowedError") { widget.showError(t("micDenied")); return; }
+    widget.showError(t("micErr"));
+    showToast(t("micFail", err.message || "?"), null, "err");
+  }
+});
+function pauseRec() {
+  const r = recording; if (!r) return;
+  const track = r.stream.getAudioTracks()[0]; if (!track) return;
+  track.enabled = !track.enabled;
+  r.paused = !track.enabled;
+  widget.pause();
+}
+function resumeRec() {
+  const r = recording; if (!r) return;
+  const track = r.stream.getAudioTracks()[0]; if (!track) return;
+  track.enabled = true;
+  r.paused = false;
+  widget.resume();
+}
+function autoStep(rec) {
+  if (rec.busy || rec.done || rec.step >= LID_AT.length) return;
+  const [sec, minP] = LID_AT[rec.step], n = recAudio.reduce((a, c) => a + c.length, 0);
+  if (n < sec * 16000) return;
+  rec.busy = true;
+  const x = new Float32Array(n); let k = 0; for (const c of recAudio) { x.set(c, k); k += c.length; }
+  verdict(x, sec, minP).then(r => {
+    rec.busy = false;
+    if (r !== undefined) rec.step++;
+    if (!r || !r.sure) return;
+    if (!(r.lang in MODEL_OF)) { if (recording?.rec === rec) setLivePill("", t("noModelLang", langName(r.lang), nfi(Math.round(100 * r.p)), langName(rec.lang))); return; }
+    if (r.lang === rec.lang) { rec.confirmed = true; saveLang(r.lang); curLang = r.lang; if (recording?.rec === rec) setLivePill("", t("detecting", langName(r.lang), nfi(Math.round(100 * r.p)))); return; }
+    if (rec.confirmed && r.p < 0.8) return;
+    saveLang(r.lang); rec.confirmed = true;
+    switchTo(rec, r);
+  });
+}
+async function finalCheck(rec) {
+  if (rec.confirmed || !recAudio.length) return;
+  const n = recAudio.reduce((a, c) => a + c.length, 0), x = new Float32Array(n);
+  let k = 0; for (const c of recAudio) { x.set(c, k); k += c.length; }
+  const sec = speechOnly(x).length / 16000;
+  if (sec < 0.5 || sec > 30) return;
+  const r = await verdict(x, sec, 0.6);
+  if (!r) return;
+  if (r.sure) { if (!(r.lang in MODEL_OF)) return; saveLang(r.lang); if (r.lang !== rec.lang) switchTo(rec, r); return; }
+  const lk = likeliest(r);
+  if (lk && lk.p >= LID_MOVE && lk.lang !== rec.lang) switchTo(rec, lk, false);
+}
+async function switchTo(rec, r, sure = true) {
+  const mi = MODEL_OF[r.lang];
+  if (recording?.rec === rec) setLivePill("", t("switching", langName(r.lang), nfi(Math.round(100 * r.p))));
+  await getModel(mi);
+  if ((recording && recording.rec !== rec) || fileMode || rec.cleared || (rec.done && !recording)) return;
+  rec.lang = r.lang; rec.file = MODELS[mi].file;
+  const live = recording?.rec === rec;
+  worker.postMessage({ type: "replay", file: rec.file, lang: code(rec.file, r.lang), chunks: recAudio.map(c => c.slice()), finish: !live });
+  unloadOthers(rec.file);
+  const what = sure ? t("whatDetected", langName(r.lang), nfi(Math.round(100 * r.p))) : t("whatLikeliest", langName(r.lang), nfi(Math.round(100 * r.p)));
+  if (live) setLivePill("", what);
+}
+async function openMic(raw, onChunk, deviceId = "") {
+  let audio = raw ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true;
+  if (deviceId) audio = raw ? Object.assign(audio, { deviceId: { exact: deviceId } }) : { deviceId: { exact: deviceId } };
+  const stream = await navigator.mediaDevices.getUserMedia({ audio });  // ONE MediaStream for ASR + waveform
+  const ctx = new AudioContext();
+  const proc = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}
+process(i){const c=i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);
+for(let j=0;j<n;j++){const a=j>0?c[j-1]:this.p,b=c[j],d=j+1<n?c[j+1]:c[j];x[j]=r>=2?(a+b+d)/3:b}
+let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.push(a+(x[k+1]-a)*f);t+=r}
+this.t=t-n;this.p=c[n-1];this.q=x[n-1];
+if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}
+registerProcessor("p",P)`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([proc], { type: "text/javascript" })));
+  const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "p");
+  node.port.onmessage = ev => onChunk(ev.data);
+  src.connect(node);
+  if (ctx.state === "suspended") await ctx.resume();
+  return { stream, ctx };
+}
+function closeMic(m) { m.stream.getTracks().forEach(t => t.stop()); m.ctx.close().catch?.(() => {}); }
+function stopMic() {
+  const r = recording; recording = null;
+  if (r?.rec) r.rec.done = true;
+  widget.stop();
+  if (auto() && r?.rec && !r.rec.cleared) finalCheck(r.rec);
+  worker.postMessage({ type: "stop" });
+  document.title = UI === "fa" ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
+  const pi = paras.length - 1;
+  paraDur[pi] = recAudio.reduce((a, c) => a + c.length, 0) / 16000;
+  const note = getActiveNote();
+  if (note && recAudio.length) {
+    note.audio = true;
+    note.words = paras.map(p => p.slice());
+    note.durs = paraDur.map(d => d != null ? +d.toFixed(2) : null);
+    note.durSec = recAudio.reduce((a, c) => a + c.length, 0) / 16000;
+    if (!note.title) { note.title = fmtDate(Date.now()); $("docTitle").value = note.title; }
+    saveNotes();
+    idbPut(note.id, wav(recAudio)).then(() => noteAudioToPlayer());
+  }
+  proseUserEdited = false;
+  updateBusy(); renderLibrary(); saveSettle();
+  setLivePill("done", t("done"));
+}
+function wav(chunks) {
+  const n = chunks.reduce((a, c) => a + c.length, 0), b = new DataView(new ArrayBuffer(44 + 2 * n));
+  const str = (o, t2) => [...t2].forEach((ch, i) => b.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, "RIFF"); b.setUint32(4, 36 + 2 * n, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true);
+  b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, "data"); b.setUint32(40, 2 * n, true);
+  let o = 44;
+  for (const c of chunks) for (const v of c) { b.setInt16(o, Math.max(-1, Math.min(1, v)) * 32767, true); o += 2; }
+  return new Blob([b], { type: "audio/wav" });
+}
+
+// ---- file transcription ----
+async function transcribeFile(f) {
+  if (!ready || recording || fileBusy) return;
+  if (f.size > 2 * 1024 * 1024 * 1024) return showToast(t("fileBig"), null, "err");
+  fileMode = true; fileBusy = true;
+  const note = ensureNoteForRecording();
+  note.title = f.name.replace(/\.[^.]+$/, "") || note.title;
+  $("docTitle").value = note.title;
+  note.date = new Date().toISOString();
+  paras = [[]]; paraDur = [null]; paraSrc = [null]; openW = []; tail = []; lastRenderedLen = 0; proseUserEdited = false;
+  if (audioObjectUrl) { URL.revokeObjectURL(audioObjectUrl); audioObjectUrl = null; }
+  audioObjectUrl = URL.createObjectURL(f);
+  audioEl.src = audioObjectUrl;
+  $("apName").textContent = f.name;
+  $("audioStrip").classList.remove("hidden");
+  $("emptyState").classList.add("hidden"); $("docInner").classList.remove("hidden");
+  $("skelWrap").classList.remove("hidden");
+  setLivePill("", t("decoding", f.name));
+  updateBusy();
+  try {
+    const mi = +modelSel;
+    const tmp = new AudioContext(), dec = await tmp.decodeAudioData(await f.arrayBuffer()); tmp.close();
+    const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
+    const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
+    const x = (await off.startRendering()).getChannelData(0).slice();
+    paraDur[0] = dec.duration;
+    let L = auto() ? null : theLang(), file = MODELS[mi]?.file;
+    if (auto()) {
+      let r = null;
+      const sp = speechOnly(x).length / 16000;
+      let first = null;
+      for (const [sec, minP] of [[Math.min(30, sp), 0.6], ...[...LID_AT].reverse()]) {
+        if (sec < 0.5) continue;
+        r = await verdict(x, sec, minP);
+        first = first || r;
+        if (r?.sure) break;
+      }
+      let mi2;
+      if (r?.sure && r.lang in MODEL_OF) { L = r.lang; mi2 = MODEL_OF[L]; saveLang(L); setLivePill("", t("detectedFile", langName(L), nfi(Math.round(100 * r.p)))); }
+      else {
+        const lk = first && !first.sure ? likeliest(first) : null;
+        if (lk && (lk.p >= LID_MOVE || !savedLang())) { L = lk.lang; mi2 = MODEL_OF[L]; setLivePill("", t("unsureFile", langName(L), nfi(Math.round(100 * lk.p)))); }
+        else { L = lastLang(); mi2 = MODEL_OF[L]; setLivePill("", r?.sure ? t("soundsLikeNoModel", langName(r.lang), langName(L)) : t("unsureFileCur", langName(L))); }
+      }
+      file = MODELS[mi2].file;
+      await getModel(mi2);
+    } else await getModel(mi);
+    setLivePill("", t("transcribing"));
+    curModelFile = file;
+    worker.postMessage({ type: "file", file, x, lang: code(file, L) }, [x.buffer]);
+    unloadOthers(file);
+  } catch (err) {
+    fileBusy = false; fileMode = false;
+    setLivePill("err", t("fileFail", err.message || "?"));
+    $("skelWrap").classList.add("hidden");
+    updateBusy();
+  }
+}
+$("filebtn").addEventListener("click", () => $("audioInput").click());
+$("audioInput").addEventListener("change", () => { const f = $("audioInput").files[0]; $("audioInput").value = ""; if (f) transcribeFile(f); });
+// drag & drop on the empty state / page
+let dragDepth = 0;
+document.addEventListener("dragover", ev => ev.preventDefault());
+document.addEventListener("dragenter", ev => { ev.preventDefault(); if (++dragDepth === 1) $("emptyState").classList.add("dragover"); });
+document.addEventListener("dragleave", ev => { ev.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; $("emptyState").classList.remove("dragover"); } });
+document.addEventListener("drop", ev => {
+  ev.preventDefault(); dragDepth = 0; $("emptyState").classList.remove("dragover");
+  if (ev.dataTransfer.files[0]) transcribeFile(ev.dataTransfer.files[0]);
+});
+
+// ---- tinylid (upstream) ----
+let lid = null, lidLangs = null, lidSeq = 0;
+const lidWait = {};
+async function lidBoot() {
+  const [wasm, model, mt] = await Promise.all([
+    pick("tinyasr"),
+    getModelBytes("tinylid.bin", AUX["tinylid.bin"]),
+    threads > 1 ? pick("tinyasr-mt").catch(() => null) : null,
+  ]);
+  lid = engineWorker("lid-src");
+  lid.onmessage = ev => {
+    const m = ev.data;
+    if (m.type === "ready") lidLangs = m.langs;
+    else if (m.type === "probs") { lidWait[m.id]?.(m.probs); delete lidWait[m.id]; }
+  };
+  lid.postMessage({ type: "init", wasm, model, mt, threads, helper: $("helper-src").textContent }, [wasm, model].concat(mt ? [mt] : []));
+}
+function detect(x) {
+  if (!lid || !lidLangs) return Promise.resolve(null);
+  const id = ++lidSeq;
+  return new Promise(res => {
+    lidWait[id] = probs => {
+      if (!probs) return res(null);
+      const top = [...probs].map((p, i) => ({ lang: lidLangs[i], p })).sort((a, b) => b.p - a.p).slice(0, 5);
+      res({ lang: top[0].lang, p: top[0].p, top });
+    };
+    lid.postMessage({ type: "predict", id, x }, [x.buffer]);
+  });
+}
+function speechOnly(a) {
+  const hop = 480, nf = Math.floor(a.length / hop);
+  if (!nf) return a.subarray(0, 0);
+  const db = new Float32Array(nf);
+  for (let f = 0; f < nf; f++) { let e = 0; for (let i = f * hop; i < (f + 1) * hop; i++) e += a[i] * a[i]; db[f] = 10 * Math.log10(e / hop + 1e-12); }
+  const floor = [...db].sort((x, y) => x - y)[Math.floor(nf * 0.1)];
+  const thr = Math.max(floor + 12, -55), pad = Math.round(0.2 / 0.03);
+  const keep = new Uint8Array(nf);
+  for (let f = 0; f < nf; f++) if (db[f] > thr) for (let g = Math.max(0, f - pad); g <= Math.min(nf - 1, f + pad); g++) keep[g] = 1;
+  const out = new Float32Array(keep.reduce((s, k) => s + k, 0) * hop);
+  let o = 0;
+  for (let f = 0; f < nf; f++) if (keep[f]) { out.set(a.subarray(f * hop, (f + 1) * hop), o); o += hop; }
+  return out;
+}
+async function verdict(x, sec, minP) {
+  const sp = speechOnly(x);
+  if (sp.length < sec * 16000) return undefined;
+  const r = await detect(sp.slice(0, sec * 16000));
+  if (r) r.sure = r.p >= minP && r.lang !== "other";
+  return r;
+}
+const likeliest = r => r.top.find(x => x.lang in MODEL_OF && x.p >= 0.1) || null;
+
+// =====================================================================
+// Exports — TXT from the edited document; SRT/VTT/JSON from the word timeline
+// =====================================================================
+function buildText() { return ($("unifiedProse").innerText || "").replace(/\u200b/g, "").trim(); }
+function noteWordsFlat(note) {
+  const off = []; let cur = 0;
+  (note?.words || []).forEach((p, i) => {
+    off.push(cur);
+    const last = p[p.length - 1];
+    cur += ((note?.durs || [])[i] != null ? note.durs[i] : (last ? (last.end ?? last.start + 0.6) : 0)) + 0.4;
+  });
+  const cues = [];
+  (note?.words || []).forEach((p, pi) => {
+    let cur2 = null;
+    for (const w of p) {
+      if (w.text === "\n" || w.text === "\n\n") continue;
+      const st = (w.start ?? 0) + off[pi], en = (w.end ?? st + 0.3) + off[pi];
+      if (!cur2) cur2 = { start: st, end: en, words: [w.text] };
+      else if (cur2.words.length >= 8 || st - cur2.end > 0.9 || st - cur2.start > 5) { cues.push(cur2); cur2 = { start: st, end: en, words: [w.text] }; }
+      else { cur2.words.push(w.text); cur2.end = en; }
+    }
+    if (cur2) cues.push(cur2);
+  });
+  return cues.filter(c => c.words.length);
+}
+const pad2 = n => String(Math.floor(n)).padStart(2, "0");
+const subT = (s, sep) => { const ms = Math.round((s % 1) * 1000), tot = Math.floor(s); return `${pad2(tot / 3600)}:${pad2(tot % 3600 / 60)}:${pad2(tot % 60)}${sep}${String(ms).padStart(3, "0")}`; };
+const buildSrt = cues => cues.map((c, i) => `${i + 1}\n${subT(c.start, ",")} --> ${subT(Math.max(c.end, c.start + 0.4), ",")}\n${c.words.join(" ")}\n`).join("\n");
+const buildVtt = cues => "WEBVTT\n\n" + cues.map(c => `${subT(c.start, ".")} --> ${subT(Math.max(c.end, c.start + 0.4), ".")}\n${c.words.join(" ")}\n`).join("\n");
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
+function dlText(name, text, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.querySelectorAll(".export-item").forEach(btn => btn.addEventListener("click", () => {
+  $("expMenu").classList.remove("open");
+  const fmt = btn.dataset.fmt, note = getActiveNote();
+  if (fmt === "txt") { if (buildText()) dlText(`talky-${stamp()}.txt`, buildText(), "text/plain;charset=utf-8"); return; }
+  const cues = noteWordsFlat(note);
+  if (!cues.length) return showToast(t("exportedNoTs"), null, "err");
+  if (fmt === "srt") dlText(`talky-${stamp()}.srt`, buildSrt(cues), "application/x-subrip");
+  if (fmt === "vtt") dlText(`talky-${stamp()}.vtt`, buildVtt(cues), "text/vtt");
+  if (fmt === "json") dlText(`talky-${stamp()}.json`, JSON.stringify({
+    app: "Talky", version: 2, date: new Date().toISOString(), title: note.title || "", language: note.lang || null,
+    model: note.file || null, durationSec: Math.round(note.durSec || 0),
+    text: buildText(),
+    paragraphs: (note.words || []).map((p, i) => ({ durationSec: (note.durs || [])[i] ?? null, words: p.map(w => ({ text: w.text, start: w.start, end: w.end ?? null, join: !!w.join })) })),
+  }, null, 1), "application/json");
+}));
+$("copyBtn").addEventListener("click", async () => {
+  const tx = buildText(); if (!tx) return;
+  try { await navigator.clipboard.writeText(tx); showToast(t("copied")); }
+  catch { const ta = document.createElement("textarea"); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); showToast(t("copied")); }
+});
+$("shareBtn").addEventListener("click", async () => {
+  const tx = buildText(); if (!tx) return;
+  try { if (navigator.share && navigator.canShare?.({ text: tx })) { await navigator.share({ title: $("docTitle").value || "Talky", text: tx }); } else { await navigator.clipboard.writeText(tx); showToast(t("copied")); } } catch {}
+});
+$("clearBtn").addEventListener("click", () => {
+  const prev = $("unifiedProse").innerText, note = getActiveNote();
+  proseSuppress = true; setProseText(""); proseSuppress = false; proseUserEdited = false;
+  if (note) { note.text = ""; note.words = []; note.durs = []; note.durSec = 0; saveNotes(); }
+  syncEditorStats(); renderLibrary();
+  showToast(t("cleared"), () => {
+    proseSuppress = true; setProseText(prev); proseSuppress = false;
+    if (note) { note.text = prev; saveNotes(); }
+    syncEditorStats(); renderLibrary();
+  });
+});
+$("emptyState").addEventListener("click", () => $("audioInput").click());
+
+// ---- search in the document (count + Enter-to-jump) ----
+$("q").addEventListener("input", syncEditorStats);
+$("q").addEventListener("keydown", ev => {
+  if (ev.key !== "Enter") return;
+  const p = $("unifiedProse"), q = $("q").value.trim().toLowerCase();
+  if (!q) return;
+  const text = p.innerText.toLowerCase();
+  const from = (p._searchFrom || 0), idx = text.indexOf(q, from);
+  const at = idx >= 0 ? idx : text.indexOf(q, 0);
+  if (at < 0) return;
+  p._searchFrom = at + q.length;
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  const range = document.createRange();
+  let pos = 0;
+  for (const node of p.childNodes) {
+    const len = node.textContent.length;
+    if (node.nodeType === 3 && pos + len > at) {
+      range.setStart(node, at - pos); range.setEnd(node, at - pos + q.length);
+      break;
+    }
+    pos += len;
+  }
+  sel.addRange(range);
+  const r2 = range.getBoundingClientRect();
+  p.scrollTop += r2.top - p.getBoundingClientRect().top - p.clientHeight / 2 + r2.height / 2;
+});
+
+// =====================================================================
+// i18n / theme / font / focus / shortcuts / PWA
+// =====================================================================
+function applyI18n() {
+  UI = uiLang;
+  const d = I18N[UI];
+  document.documentElement.lang = UI;
+  document.documentElement.dir = UI === "fa" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
+  document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) n.setAttribute("data-tip", d[n.dataset.tipKey]); });
+  $("langBtn").textContent = UI === "fa" ? "EN" : "فا";
+  $("langSearch").placeholder = t("searchLang");
+  $("libSearch").placeholder = t("searchLib");
+  $("q").placeholder = t("searchText");
+  $("docTitle").placeholder = t("docTitlePh");
+  $("unifiedProse").setAttribute("data-placeholder", t("prosePh"));
+  $("baseMode").options[0].textContent = t("baseAuto");
+  $("baseMode").options[1].textContent = t("baseCustom");
+  const fontSel = $("fontSel");
+  fontSel.innerHTML = `<option value="">وزیرمتن / Vazirmatn</option><option value="estedad">استعداد / Estedad</option><option value="shabnam">شبنم / Shabnam</option><option value="system">${UI === "fa" ? "فونت سیستم" : "System font"}</option>`;
+  fontSel.value = document.documentElement.dataset.font || "";
+  $("recordBtnLabel").textContent = recording ? t("stopRec") : t("startRec");
+  document.title = UI === "fa" ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
+  renderShortcuts();
+  renderComboLabel(); renderLibrary(); syncEditorStats(); syncModelUI();
+}
+function renderShortcuts() {
+  $("shortcuts").innerHTML = [["kRecord", "R"], ["kPause", "P"], ["kSearch", "/"], ["kTheme", "T"], ["kLang", "L"], ["kEsc", "Esc"]]
+    .map(([k, key]) => `<div class="shcut"><span>${esc(t(k))}</span><span class="k"><kbd>${key}</kbd></span></div>`).join("");
+}
+$("langBtn").addEventListener("click", () => { uiLang = uiLang === "fa" ? "en" : "fa"; try { localStorage.setItem("talky.ui", uiLang); } catch {} applyI18n(); });
+$("themeBtn").addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  try { localStorage.setItem("talky.theme", dark ? "dark" : "light"); } catch {}
+  widget._drawBars(widget.state === "paused");
+});
+$("fontSel").addEventListener("change", () => {
+  const v = fontSelValue();
+  if (v) document.documentElement.dataset.font = v; else delete document.documentElement.dataset.font;
+  try { localStorage.setItem("talky.font", v); } catch {}
+});
+function fontSelValue() { return $("fontSel").value || ""; }
+function fsStep(dd) {
+  const cur = parseFloat(getComputedStyle($("unifiedProse")).fontSize) || 16;
+  const v = Math.min(24, Math.max(13, cur + dd));
+  document.documentElement.style.setProperty("--doc-font-size", v + "px");
+  try { localStorage.setItem("talky.fs", String(v)); } catch {}
+}
+$("fontDownBtn").addEventListener("click", () => fsStep(-1));
+$("fontUpBtn").addEventListener("click", () => fsStep(1));
+$("focusBtn").addEventListener("click", () => { document.body.classList.toggle("focus-mode"); $("focusBtn").classList.toggle("active"); });
+
+$("libraryToggleBtn").addEventListener("click", () => {
+  const closed = $("workspace").classList.toggle("library-closed");
+  $("libraryToggleBtn").classList.toggle("active", !closed);
+});
+$("modelsBtn").addEventListener("click", () => { renderManager(); $("modelsModal").classList.add("open"); });
+$("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); $("modelsModal").classList.add("open"); });
+$("openHelpMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); $("helpModal").classList.add("open"); });
+$("helpBtn").addEventListener("click", () => $("helpModal").classList.add("open"));
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $(b.dataset.close).classList.remove("open")));
+document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); }));
+$("moreBtn").addEventListener("click", e => { e.stopPropagation(); $("moreMenu").classList.toggle("open"); });
+$("expBtn").addEventListener("click", e => { e.stopPropagation(); $("expMenu").classList.toggle("open"); });
+document.addEventListener("click", e => {
+  if (!e.target.closest("#comboWrap")) { $("comboPopover").classList.remove("open"); $("comboBtn").setAttribute("aria-expanded", "false"); }
+  if (!e.target.closest(".menu-wrap")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
+});
+
+// premium click ripple on every .anim-btn
+document.addEventListener("pointerdown", e => {
+  const btn = e.target.closest(".anim-btn");
+  if (!btn || btn.disabled) return;
+  const rect = btn.getBoundingClientRect(), size = Math.max(rect.width, rect.height);
+  const r = document.createElement("span");
+  r.className = "btn-ripple";
+  r.style.width = r.style.height = `${size}px`;
+  r.style.left = `${e.clientX - rect.left - size / 2}px`;
+  r.style.top = `${e.clientY - rect.top - size / 2}px`;
+  btn.appendChild(r);
+  r.addEventListener("animationend", () => r.remove());
+});
+
+// keyboard shortcuts
+document.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.target.matches?.("input, select, textarea") || ev.target.isContentEditable) {
+    if (ev.key === "Escape") ev.target.blur();
+    return;
+  }
+  const k = ev.key.toLowerCase();
+  if (k === "r") { if (!$("recordBtn").disabled) { ev.preventDefault(); $("recordBtn").click(); } }
+  else if (k === "p") { if (recording) (recording.paused ? resumeRec() : pauseRec()); }
+  else if (k === "/") { ev.preventDefault(); $("q").focus(); }
+  else if (k === "t") $("themeBtn").click();
+  else if (k === "l") $("langBtn").click();
+  else if (ev.key === "Escape") {
+    const open = document.querySelector(".modal-backdrop.open");
+    if (open) open.classList.remove("open");
+    else if ($("comboPopover").classList.contains("open")) $("comboPopover").classList.remove("open");
+    else if ($("expMenu").classList.contains("open") || $("moreMenu").classList.contains("open")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
+    else if (document.body.classList.contains("focus-mode")) { document.body.classList.remove("focus-mode"); $("focusBtn").classList.remove("active"); }
+  }
+});
+
+// PWA install
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").classList.remove("hidden"); });
+$("installBtn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); installEvt = null; $("installBtn").classList.add("hidden"); });
+window.addEventListener("appinstalled", () => { $("installBtn").classList.add("hidden"); showToast(t("install") + " ✓"); });
+
+// auto-save (settle debounce) — one note per sitting
+let saveTimer2 = null;
+function saveSettle() { if (recording || fileBusy) return; clearTimeout(saveTimer2); saveTimer2 = setTimeout(saveNow, 1800); }
+function saveNow() {
+  clearTimeout(saveTimer2);
+  if (recording || fileBusy || !dirty) return;
+  dirty = false;
+  const note = getActiveNote(); if (!note) return;
+  if (!$("unifiedProse").innerText.trim()) return;
+  saveNotes(); renderLibrary();
+}
+window.addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
+
+// service worker: PWA shell cache + COOP/COEP fallback for hosts without headers
+if (window.isSecureContext && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    if (self.crossOriginIsolated) return;
+    let tried = false;
+    try { tried = sessionStorage.getItem("tinyasr.coi") === "1"; sessionStorage.setItem("tinyasr.coi", "1"); } catch {}
+    if (!tried) location.reload();
+  }).catch(err => console.warn("sw.js:", err));
+}
+
+// ---- init ----
+(async () => {
+  try { await caches.delete("talky-models-v1"); } catch {}  // drop the possibly-corrupted v1 cache once
+  $("baseMode").value = modelBase() ? "custom" : "auto";
+  $("baseUrl").value = modelBase();
+  $("baseRow").hidden = modelBase() !== "custom";
+  $("autoUnload").checked = autoUnloadOn();
+  if (!notes.length) notes.push({ id: newNoteId(), title: "", text: "", file: null, lang: null, date: new Date().toISOString(), durSec: 0, words: [], durs: [] });
+  activeNoteId = notes[0].id;
+  applyI18n();
+  await loadNoteIntoEditor();
+  updateBusy();
+  refreshModelStates();
+  boot().catch(err => { showToast(t("errModel", err.message || "?"), null, "err"); setLivePill("err", String(err.message || err)); });
+})();
+</script>
+</body>
+</html>
