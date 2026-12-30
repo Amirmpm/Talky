@@ -116,8 +116,72 @@ downloads and verifies them (magic, size, SHA-256, as the web app's model store 
 directory and points `Engine::new` at it; packs are loaded by path when first needed and unloaded when memory is
 wanted. Nothing leaves the device: the core makes no network calls.
 
-## 6. Status
+## 6. Verification of the core (local run)
+
+**Status of CI.** `core-ci.yml` is in place (Linux, macOS, Windows: test, build, C smoke test, artifacts; Android:
+static libraries for `aarch64-linux-android` and `x86_64-linux-android`), but during this work GitHub Actions did
+not dispatch any job for this repository: the runs stayed in `queued` with no runner assigned for over 50 minutes,
+through a cancel/re-run and a fresh push, while GitHub's status was operational and the account's other repositories
+run Actions; a self-hosted runner registered meanwhile received no job either. So the three-platform and Android CI
+evidence is **pending** (the jobs will run when the queue clears), and the evidence below is a local run of the same
+commands on Linux. Nothing in this section comes from CI.
+
+**Environment.** Linux x86_64 (2 cores), rustc 1.101.0 stable, cc 14.2.0. The models are the ones CI downloads
+(`en-ru-uk.tzf`, `silero_vad.onnx`, `tinylid.bin`, `tinypar.tpar` from the engine's site, the copies shipped in
+`models/*.gz`), and the clip is Whisper's `tests/jfk.flac` converted with
+`ffmpeg -ac 1 -ar 16000 -f f32le -acodec pcm_f32le` (176,000 samples, 11 s).
+
+**`cargo test --release`** with `TALKY_TEST_MODEL_DIR` and `TALKY_TEST_PCM` set: 17 unit tests, 4 integration tests
+and the doc test pass, no warnings; `cargo clippy --release --all-targets` is clean.
+
+What the core produced for the clip, beam 1 (the exact test output):
+
+| call | result |
+|---|---|
+| `tc_transcribe_file` (C ABI) | 22 words in 0.34 s (32x real time): **"And so my fellow Americans. Ask not what your country can do for you. Ask what you can do for your country."** |
+| `tc_session_push` in 0.4 s chunks + `tc_session_finish` (C ABI) | 3 `commit`, 28 `partial`, 6 `eou` events; the committed words: the same 22 words, the same text |
+| Rust API `Session::push` / `finish` | the same text |
+| `tc_lid_detect` with candidates `en,ru,uk` | `1`, language `en`, p = 0.875 (sure: at least 0.8) |
+| `tc_lid_detect` with only `ru,uk` listed | `0` (not sure): the likeliest listed is `ru`, p = 0.001 |
+| `tc_lid_detect` on 3 s of silence | `0`, no language (no speech heard) |
+
+The transcript is the reference the task named (Whisper's own transcript of the clip, "And so my fellow Americans ask
+not what your country can do for you ask what you can do for your country") word for word, and what the Talky web
+harness recorded on the WebAssembly build of the same engine (11 of 11 runs). The words with their times (seconds):
+
+```
+And 0.48–0.52  so 0.80–0.84  my 1.12–1.28  fellow 1.28–1.48  Americans. 1.68–2.20  Ask 3.48–3.80  not 4.28–4.32
+what 5.40–5.44  your 5.72–5.76  country 6.04–6.24  can 6.68–6.84  do 6.84–6.88  for 7.32–7.48  you. 7.48–7.52
+Ask 8.28–8.60  what 8.76–8.80  you 9.08–9.24  can 9.24–9.40  do 9.40–9.44  for 9.72–9.88  your 9.88–10.04
+country. 10.04–10.52
+```
+
+The resampler (unit tests): a 1 kHz sine of amplitude 0.5 comes out of 48, 44.1, 22.05 and 96 kHz input at
+1000.00 Hz and amplitude 0.5000 (16 kHz input: a copy); tones of 10, 12 and 20 kHz at 48 kHz input leave a residual
+of 1.3e-6 to 2.7e-6 (about -106 dB) instead of aliasing; the streaming resampler gives the one-shot result on the same
+input.
+
+The C header against the built library, from C (`examples/c_api_smoke.c`, run by CI too): every check passes on the
+same models and clip (load, language identification, file transcription with progress, a live session, the
+resampler, NULL handling).
+
+**Built libraries** (`cargo build --release` for the host; `cargo rustc --release --target <t> --lib --crate-type
+staticlib` for Android; the Android archives were checked to be ARM aarch64 and x86-64 ELF with all 26 `tc_`
+functions):
+
+| target | file | size | sha256 (first 16) |
+|---|---|---|---|
+| x86_64-unknown-linux-gnu | `libtalky_core.so` | 1,880,984 B | `dafa90f2cf357cdd` |
+| x86_64-unknown-linux-gnu | `libtalky_core.a` | 30,312,150 B | `e492c3635b750692` |
+| aarch64-linux-android | `libtalky_core.a` | 12,758,074 B | `4acf2bf044f96ba0` |
+| x86_64-linux-android | `libtalky_core.a` | 12,242,392 B | `e8885dddab25594c` |
+
+Not verified here: the macOS and Windows builds, and linking the Android archive into an app (that needs the NDK,
+which this sandbox does not have; the JNI bridge crate is not written yet).
+
+## 7. Status
 
 - `core/talky-core`: the engine wrapper (Rust API and C ABI), audio conversion, the event JSON, tests on the real
-  model; `core-ci.yml` builds and tests it on Linux, macOS and Windows and cross-compiles it for Android.
+  model (verified locally, section 6); `core-ci.yml` for the three desktop platforms and Android (waiting for
+  GitHub's runner queue).
 - Not yet built: the Tauri app (`apps/desktop`), the JNI bridge crate (`core/talky-jni`), and the Kotlin app.

@@ -137,11 +137,11 @@ pub fn resample_16k(input: &[f32], frames: usize, channels: u32, src_rate: f64, 
         let row = &rs.table[((r * phases / up) as usize) * taps..][..taps];
         let start = c as i64 + 1 - half;
         let (mut acc, mut norm) = (0.0f32, 0.0f32);
-        for j in 0..taps {
+        for (j, w) in row.iter().enumerate() {
             let idx = start + j as i64;
             if idx >= 0 && (idx as usize) < frames {
-                acc += row[j] * mono[idx as usize];
-                norm += row[j];
+                acc += w * mono[idx as usize];
+                norm += w;
             }
         }
         out[o as usize] = if norm > 1e-9 { acc / norm } else { 0.0 };
@@ -284,10 +284,10 @@ impl Resampler {
             let row = &self.table[(r as u128 * phases / up) as usize * taps..][..taps];
             let start = c as i64 + 1 - half as i64 - self.base as i64; // buf index of the first tap (negative: before the start)
             let mut acc = 0.0f32;
-            for j in 0..taps {
+            for (j, w) in row.iter().enumerate() {
                 let idx = start + j as i64;
                 if idx >= 0 {
-                    acc += row[j] * buf[idx as usize];
+                    acc += w * buf[idx as usize];
                 }
             }
             out[written] = acc;
@@ -348,7 +348,8 @@ mod tests {
         let ts: Vec<f64> = x
             .windows(2)
             .enumerate()
-            .filter_map(|(i, w)| (w[0] < 0.0 && w[1] >= 0.0).then(|| i as f64 + (w[0].abs() / (w[0].abs() + w[1])) as f64))
+            .filter(|&(_, w)| w[0] < 0.0 && w[1] >= 0.0)
+            .map(|(i, w)| i as f64 + (w[0].abs() / (w[0].abs() + w[1])) as f64)
             .collect();
         assert!(ts.len() > 2, "too few zero crossings");
         let n = ts.len() as f64;
@@ -509,7 +510,7 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(bytes.len(), 44 + 10);
         assert_eq!(&bytes[..44], &wav_header(5));
-        let samples: Vec<i16> = bytes[44..].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+        let samples: Vec<i16> = bytes[44..].as_chunks::<2>().0.iter().map(|c| i16::from_le_bytes(*c)).collect();
         assert_eq!(samples, [-32767, 0, 32767, 16384, 0]);
         // an empty file is a valid WAV with no samples
         wav_write_16k_mono(&path, &[]).unwrap();

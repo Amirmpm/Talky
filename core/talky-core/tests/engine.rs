@@ -37,7 +37,7 @@ fn test_audio() -> Option<TestAudio> {
     let path = std::env::var_os("TALKY_TEST_PCM")?;
     let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", PathBuf::from(&path).display()));
     assert_eq!(bytes.len() % 4, 0, "TALKY_TEST_PCM must hold raw f32 samples");
-    let pcm: Vec<f32> = bytes.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let pcm: Vec<f32> = bytes.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect();
     Some(TestAudio { dir: PathBuf::from(dir), pcm })
 }
 

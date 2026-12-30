@@ -129,18 +129,12 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 /// Settings of a live session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SessionOptions {
     /// Beam width of the full-context passes: 0 the default (4), 1 greedy (fastest; streaming text is always greedy).
     pub beam: u32,
     /// Save CPU on low / mid-range devices: a shorter window for the end-of-turn head, fewer re-decodes.
     pub low_cpu: bool,
-}
-
-impl Default for SessionOptions {
-    fn default() -> SessionOptions {
-        SessionOptions { beam: 0, low_cpu: false }
-    }
 }
 
 /// The last error of an engine and its sessions, shared between them.
@@ -392,15 +386,11 @@ impl Engine {
         let mut last_done = 0.0f32;
         for chunk in pcm.chunks(audio::FILE_CHUNK) {
             t.push(chunk);
-            while let Some(ws) = t.next() {
-                words.extend(ws);
-            }
+            words.extend(t.by_ref().flatten());
             report(&t, total, &mut last_done, &mut progress);
         }
         t.finish();
-        while let Some(ws) = t.next() {
-            words.extend(ws);
-        }
+        words.extend(t.by_ref().flatten());
         report(&t, total, &mut last_done, &mut progress);
         if last_done < 1.0 {
             progress(1.0);
@@ -441,9 +431,7 @@ impl Session {
         // SAFETY: `models` is kept alive in the returned Session for `inner`'s whole life; on error nothing refers
         // to it after this function.
         let m: &'static Models = unsafe { &*Arc::as_ptr(&models) };
-        let mut opt = Options::default();
-        opt.beam = beam_width(options.beam);
-        opt.low_cpu = options.low_cpu;
+        let opt = Options { beam: beam_width(options.beam), low_cpu: options.low_cpu, ..Options::default() };
         let inner = AsrSession::new(m, lang, opt).map_err(Error::Lang)?;
         let lang = CString::new(inner.lang()).map_err(|_| Error::Lang("language code with a NUL".into()))?;
         Ok(Session { inner, models, lang, out: Vec::new(), last_error })

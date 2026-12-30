@@ -119,23 +119,20 @@ jobs:
           key: android-${{ matrix.target }}
           cache-on-failure: true
 
-      # The Rust target, the NDK and its linker for the Android target.
-      - name: Cross toolchain
-        uses: taiki-e/setup-cross-toolchain-action@v1
-        with:
-          target: ${{ matrix.target }}
+      - name: Rust target
+        run: rustup target add ${{ matrix.target }}
 
-      - name: Build
-        run: cargo build --release --manifest-path core/talky-core/Cargo.toml --target ${{ matrix.target }}
+      # The static library is what an Android app links into its own JNI library (with the NDK, in the app's build).
+      # The core has no C code, so building it needs only the Rust target: the crate type is restricted to the
+      # static library for this build, which skips linking the shared library (that would need the NDK's linker).
+      - name: Build the static library
+        run: cargo rustc --release --manifest-path core/talky-core/Cargo.toml --target ${{ matrix.target }} --lib --crate-type staticlib
 
-      # The static library is what an Android app links into its own JNI library; the shared one is ready for
-      # jniLibs as it is.
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: talky-core-android-${{ matrix.target }}
           path: |
             core/target/${{ matrix.target }}/release/libtalky_core.a
-            core/target/${{ matrix.target }}/release/libtalky_core.so
             core/talky-core/include/talky_core.h
           if-no-files-found: error

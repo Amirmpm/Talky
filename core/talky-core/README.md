@@ -62,9 +62,12 @@ ffmpeg -i jfk.flac -ac 1 -ar 16000 -f f32le -acodec pcm_f32le jfk.f32
 ```
 
 [`.github/workflows/core-ci.yml`](../../.github/workflows/core-ci.yml) does all of this on every push to `core/rust`
-and `main`: it tests and builds on ubuntu, macOS and Windows, cross-compiles the static library for Android
-(`aarch64-linux-android`, `x86_64-linux-android`), and uploads the libraries as artifacts (`talky-core-<os>`,
-`talky-core-android-<target>`).
+and `main`: it tests and builds on ubuntu, macOS and Windows, builds the static library for Android
+(`aarch64-linux-android`, `x86_64-linux-android`), runs the C example against the built library, and uploads the
+libraries as artifacts (`talky-core-<os>`, `talky-core-android-<target>`). When the core was written, GitHub Actions
+had not yet dispatched these jobs for this repository, so the evidence of the first run is a local one:
+`docs/engineering/DESKTOP_ARCHITECTURE.md`, section 6, records it (the exact transcript, the measurements, the library
+sizes).
 
 ## The models directory
 
