@@ -117,3 +117,8 @@ Branch `v3`. The single 178 KB `index.html` became a 31 KB page + ES modules (`j
 - **Android:** `core/talky-jni` (21 JNI functions; 11 unit + 6 integration tests green on the real models) and the Kotlin app (`android/`) merged from PR #10; Kotlin compiled with `kotlinc` 1.9.24 against `android.jar` 34 with 0 errors; no Gradle/NDK build or device run was possible here.
 - Sandbox notes: `/tmp` was cleaned twice (models, toolchain caches, the runner, test homes); disk filled during debug builds (debug target dir, model files inside cargo's git checkout); each was resolved and noted where it happened.
 
+## 14. Android in CI, release tag (2026-12-31)
+- `android.yml` is green on `c1093b4` after fixing the NDK linker wrapper name (`<triple><api>-clang`): Rust tests on the host and Android cross-checks, then `gradlew assembleRelease` → unsigned release APK (plus the debug APK). The APK has not been run on a device or emulator.
+- All CI workflows of the repository are now green on GitHub-hosted runners (`ci-web`, `core-ci`, `desktop`, `android`). Per the owner's decision ("full release after the CI tests"), the tag `v3.0.0` triggers `release.yml`: core tests on the real models → web checks + smoke → Linux self-test and the three installers, Android APK → publication with `SHA256SUMS.txt`. The result is recorded in `FINAL_REPORT.fa.md` §14.
+- Build marker of the web app raised to `v3.0.0` (`index.html`), verified on the live site after the Cloudflare Pages deploy.
+
