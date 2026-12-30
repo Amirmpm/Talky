@@ -1,0 +1,183 @@
+name: Benchmark sample sources (FLEURS / MUSAN)
+
+# Fetches the raw audio for the 20-sample benchmark set:
+#   * FLEURS (Conneau et al. 2022, CC BY 4.0) - Persian and English test-split
+#     rows with their transcripts. Default loader "gcs" streams the official
+#     release tarballs from storage.googleapis.com; loader "hf" uses
+#     google/fleurs on Hugging Face (Hugging Face answers HTTP 429 to the
+#     development sandbox, so anything HF-hosted must come from a runner).
+#   * MUSAN noise subset (OpenSLR 17, CC BY 4.0) - background noise for the
+#     "hard" variants (the archive is ~11 GB and is streamed, never stored).
+#
+# Stages:
+#   catalog  - annotations + acoustic statistics of every FLEURS test row and
+#              per-file statistics of every MUSAN noise file (no audio). Used to
+#              pick clips; the pick is recorded in test-results/samples/selection.json.
+#   extract  - exports exactly the clips named in selection.json
+#              (artifacts "fleurs-clips" and "musan-noise").
+# A push that changes this workflow, the scripts or selection.json runs the
+# extract stage.
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "catalog = statistics only (no audio); extract = export the clips listed in test-results/samples/selection.json"
+        type: choice
+        options: ["extract", "catalog"]
+        default: "extract"
+      sources:
+        description: "which sources to process"
+        type: choice
+        options: ["all", "fleurs", "musan"]
+        default: "all"
+      fleurs_loader:
+        description: "FLEURS loader"
+        type: choice
+        options: ["gcs", "hf"]
+        default: "gcs"
+  push:
+    branches:
+      - bench/samples
+    paths:
+      - .github/workflows/datasets.yml
+      - tools/ci/fleurs_export.py
+      - tools/ci/musan_catalog.py
+      - test-results/samples/selection.json
+
+permissions:
+  contents: read
+
+env:
+  SELECTION: test-results/samples/selection.json
+  FLEURS_CONFIGS: fa_ir en_us
+  # "extract" on push or when chosen; "catalog" otherwise
+  STAGE: ${{ github.event_name == 'push' && 'extract' || inputs.stage || 'extract' }}
+  FLEURS_LOADER: ${{ inputs.fleurs_loader || 'gcs' }}
+
+jobs:
+  fleurs:
+    name: FLEURS
+    if: github.event_name == 'push' || inputs.sources != 'musan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check soundfile numpy
+          if [ "$FLEURS_LOADER" = "hf" ]; then python3 -m pip install --disable-pip-version-check "datasets>=2.19" pyarrow; fi
+
+      - name: Read selection
+        if: env.STAGE == 'extract'
+        id: sel
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          p = os.environ["SELECTION"]
+          if not os.path.exists(p):
+              print("has_fleurs=false"); print("n_files=0"); raise SystemExit
+          s = json.load(open(p, encoding="utf-8"))
+          if "fleurs" in s:
+              s = s["fleurs"]
+          n = sum(len(v["files"]) for v in s.values())
+          print("has_fleurs=" + ("true" if n else "false"))
+          print("n_files=%d" % n)
+          EOF
+
+      - name: Catalog (annotations + acoustic statistics, no audio)
+        if: env.STAGE == 'catalog'
+        run: |
+          python3 tools/ci/fleurs_export.py catalog --loader "$FLEURS_LOADER" \
+            --configs $FLEURS_CONFIGS \
+            --split test --out fleurs-catalog.json
+
+      - name: Extract the selected clips
+        if: env.STAGE == 'extract' && steps.sel.outputs.has_fleurs == 'true'
+        run: |
+          python3 tools/ci/fleurs_export.py extract --loader "$FLEURS_LOADER" \
+            --selection "$SELECTION" --out-dir fleurs-clips
+          ls -la fleurs-clips
+
+      - name: Upload catalog
+        if: env.STAGE == 'catalog'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleurs-catalog
+          path: fleurs-catalog.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload clips
+        if: env.STAGE == 'extract' && steps.sel.outputs.has_fleurs == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleurs-clips
+          path: fleurs-clips/
+          if-no-files-found: error
+          retention-days: 30
+
+  musan:
+    name: MUSAN noise
+    if: github.event_name == 'push' || inputs.sources != 'fleurs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install numpy / soundfile
+        run: python3 -m pip install --disable-pip-version-check soundfile numpy
+
+      - name: Read selection
+        if: env.STAGE == 'extract'
+        id: sel
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          p = os.environ["SELECTION"]
+          if not os.path.exists(p):
+              print("has_musan=false"); print("n_files=0"); raise SystemExit
+          s = json.load(open(p, encoding="utf-8"))
+          if isinstance(s, dict) and "musan" in s:
+              s = s["musan"]
+          print("has_musan=" + ("true" if s else "false"))
+          print("n_files=%d" % len(s))
+          EOF
+
+      - name: Catalog (statistics of every noise file, no audio)
+        if: env.STAGE == 'catalog'
+        run: python3 tools/ci/musan_catalog.py catalog --out musan-noise-catalog.json
+
+      - name: Extract the selected noise files
+        if: env.STAGE == 'extract' && steps.sel.outputs.has_musan == 'true'
+        run: |
+          python3 tools/ci/musan_catalog.py extract \
+            --selection "$SELECTION" --out-dir musan-noise --max-sec 60
+          ls -la musan-noise
+
+      - name: Upload catalog
+        if: env.STAGE == 'catalog'
+        uses: actions/upload-artifact@v4
+        with:
+          name: musan-noise-catalog
+          path: musan-noise-catalog.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload noise files
+        if: env.STAGE == 'extract' && steps.sel.outputs.has_musan == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: musan-noise
+          path: musan-noise/
+          if-no-files-found: error
+          retention-days: 30

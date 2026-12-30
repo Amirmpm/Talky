@@ -1,0 +1,45 @@
+{
+  "_about": [
+    "Clip selection for the 20-sample benchmark set (see test-results/samples/README.md).",
+    "fleurs: files of the FLEURS test split (official release, config/split/file name) exported by",
+    "  `python3 tools/ci/fleurs_export.py extract --selection test-results/samples/selection.json --out-dir <sources>/fleurs-clips`",
+    "musan: noise files of the MUSAN noise subset (OpenSLR 17) exported by",
+    "  `python3 tools/ci/musan_catalog.py extract --selection test-results/samples/selection.json --out-dir <sources>/musan-noise`",
+    "Both commands also run in the GitHub Actions workflow .github/workflows/datasets.yml (extract stage).",
+    "The catalogue used to pick the FLEURS rows is produced by `tools/ci/fleurs_export.py catalog` (annotations +",
+    "acoustic statistics of every test row). FLEURS publishes no speaker ids; rows are identified by file name and",
+    "FLEURS text id. The F0 median (a crude proxy for a different voice) is given in the notes below."
+  ],
+  "fleurs": {
+    "fa_ir": {
+      "split": "test",
+      "files": [
+        "17342611941501474641.wav",
+        "3868803746415015485.wav",
+        "9190629676692668058.wav",
+        "3489438708598302564.wav",
+        "13460042915233419043.wav",
+        "2026006993333182018.wav",
+        "11182929400495354002.wav",
+        "14890906748085497354.wav"
+      ]
+    },
+    "en_us": {
+      "split": "test",
+      "files": [
+        "6923678949967639873.wav"
+      ]
+    }
+  },
+  "fleurs_roles": {
+    "fa-natural-1": {"file": "17342611941501474641.wav", "why": "11.0 s, 5.6 chars/s, no internal pause; F0 median 124 Hz"},
+    "fa-natural-2": {"file": "3868803746415015485.wav", "why": "16.9 s, 6.7 chars/s, no internal pause; F0 median 135 Hz"},
+    "fa-natural-3": {"file": "9190629676692668058.wav", "why": "11.4 s, 6.4 chars/s, no internal pause; F0 median 137 Hz"},
+    "fa-natural-4": {"file": "3489438708598302564.wav", "why": "10.6 s, 6.7 chars/s, no internal pause; F0 median 188 Hz (higher voice, probably another speaker)"},
+    "fa-hard-1": {"file": "13460042915233419043.wav", "why": "15.6 s, 6.5 chars/s; mixed with MUSAN noise at 8 dB SNR"},
+    "fa-hard-2": {"file": "2026006993333182018.wav", "why": "17.2 s, 6.1 chars/s; simulated room reverberation"},
+    "fa-hard-3": {"file": "11182929400495354002.wav", "why": "fastest test row of fa_ir: 11.9 s, 10.5 chars/s (median 6.3); named entities"},
+    "fa-hard-4": {"file": "14890906748085497354.wav", "why": "31.6 s with 7 internal pauses >= 0.5 s (5.9 s of pause), quiet recording (-38 dBFS RMS), names and numbers in the text"}
+  },
+  "musan": []
+}
