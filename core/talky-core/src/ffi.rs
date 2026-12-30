@@ -23,7 +23,9 @@ thread_local! {
     static FILE_OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// SAFETY: `p` is NULL or a NUL-terminated string.
+/// # Safety
+///
+/// `p` is NULL or a NUL-terminated string.
 unsafe fn text<'a>(p: *const c_char) -> &'a str {
     if p.is_null() {
         ""
@@ -32,7 +34,9 @@ unsafe fn text<'a>(p: *const c_char) -> &'a str {
     }
 }
 
-/// SAFETY: `p` is NULL or points to `n` floats.
+/// # Safety
+///
+/// `p` is NULL or points to `n` floats.
 unsafe fn samples<'a>(p: *const f32, n: usize) -> &'a [f32] {
     if p.is_null() || n == 0 {
         &[]
@@ -43,7 +47,9 @@ unsafe fn samples<'a>(p: *const f32, n: usize) -> &'a [f32] {
 
 /// `msg` NUL-terminated into `err` (`err_len` bytes), cut at a character's start.
 ///
-/// SAFETY: `err` is NULL or has `err_len` bytes.
+/// # Safety
+///
+/// `err` is NULL or has `err_len` bytes.
 unsafe fn put_err(msg: &str, err: *mut c_char, err_len: usize) {
     if err.is_null() || err_len == 0 {
         return;
@@ -53,14 +59,16 @@ unsafe fn put_err(msg: &str, err: *mut c_char, err_len: usize) {
         n -= 1;
     }
     unsafe {
-        ptr::copy_nonoverlapping(msg.as_ptr(), err as *mut u8, n);
+        ptr::copy_nonoverlapping(msg.as_ptr(), err.cast::<u8>(), n);
         *err.add(n) = 0;
     }
 }
 
 /// `text` NUL-terminated into `out` (`out_len` bytes): 0, or the bytes needed when `out` is NULL or too small.
 ///
-/// SAFETY: `out` is NULL or has `out_len` bytes.
+/// # Safety
+///
+/// `out` is NULL or has `out_len` bytes.
 unsafe fn put_text(text: &str, out: *mut c_char, out_len: usize) -> i32 {
     let bytes = text.as_bytes();
     let need = bytes.len() + 1;
@@ -68,13 +76,15 @@ unsafe fn put_text(text: &str, out: *mut c_char, out_len: usize) -> i32 {
         return need as i32;
     }
     unsafe {
-        ptr::copy_nonoverlapping(bytes.as_ptr(), out as *mut u8, bytes.len());
+        ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len());
         *out.add(bytes.len()) = 0;
     }
     TC_OK
 }
 
-/// SAFETY: `out` is NULL or has `cap` floats.
+/// # Safety
+///
+/// `out` is NULL or has `cap` floats.
 unsafe fn out_slice<'a>(out: *mut f32, cap: usize) -> &'a mut [f32] {
     if out.is_null() || cap == 0 {
         &mut []
@@ -138,7 +148,9 @@ pub extern "C" fn tc_engine_version() -> u32 {
     crate::engine_version()
 }
 
-/// SAFETY: `models_dir` is NULL or NUL-terminated UTF-8; `err` is NULL or has `err_len` bytes.
+/// # Safety
+///
+/// `models_dir` is NULL or NUL-terminated UTF-8; `err` is NULL or has `err_len` bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_engine_new(models_dir: *const c_char, err: *mut c_char, err_len: usize) -> *mut Engine {
     let dir = unsafe { text(models_dir) };
@@ -151,7 +163,9 @@ pub unsafe extern "C" fn tc_engine_new(models_dir: *const c_char, err: *mut c_ch
     }
 }
 
-/// SAFETY: `engine` is NULL or came from `tc_engine_new` and is not used afterwards.
+/// # Safety
+///
+/// `engine` is NULL or came from `tc_engine_new` and is not used afterwards.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_engine_free(engine: *mut Engine) {
     if !engine.is_null() {
@@ -159,7 +173,9 @@ pub unsafe extern "C" fn tc_engine_free(engine: *mut Engine) {
     }
 }
 
-/// SAFETY: `engine` is NULL or live; `tzf_path` is NULL or NUL-terminated; `err` is NULL or has `err_len` bytes.
+/// # Safety
+///
+/// `engine` is NULL or live; `tzf_path` is NULL or NUL-terminated; `err` is NULL or has `err_len` bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_engine_load_model(
     engine: *const Engine,
@@ -181,7 +197,9 @@ pub unsafe extern "C" fn tc_engine_load_model(
     }
 }
 
-/// SAFETY: `engine` is NULL or live; no session or transcription runs on the pack (the host's contract).
+/// # Safety
+///
+/// `engine` is NULL or live; no session or transcription runs on the pack (the host's contract).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_engine_unload_model(engine: *const Engine, model_id: i32) -> i32 {
     let Some(engine) = (unsafe { engine.as_ref() }) else {
@@ -190,7 +208,9 @@ pub unsafe extern "C" fn tc_engine_unload_model(engine: *const Engine, model_id:
     ok_code(guard(&engine.last_error, || engine.unload_model(model_id)))
 }
 
-/// SAFETY: `engine` is NULL or live; `out_json` is NULL or has `out_len` bytes.
+/// # Safety
+///
+/// `engine` is NULL or live; `out_json` is NULL or has `out_len` bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_engine_model_langs(
     engine: *const Engine,
@@ -208,7 +228,9 @@ pub unsafe extern "C" fn tc_engine_model_langs(
     unsafe { put_text(&json::strings_json(&langs), out_json, out_len) }
 }
 
-/// SAFETY: `engine` is NULL or live; no session or transcription runs (the host's contract).
+/// # Safety
+///
+/// `engine` is NULL or live; no session or transcription runs (the host's contract).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_engine_set_threads(engine: *const Engine, threads: u32) -> i32 {
     let Some(engine) = (unsafe { engine.as_ref() }) else {
@@ -219,7 +241,9 @@ pub unsafe extern "C" fn tc_engine_set_threads(engine: *const Engine, threads: u
 
 /// The text of the last failed call on the engine or one of its sessions (valid until its next failed call).
 ///
-/// SAFETY: `engine` is NULL or live.
+/// # Safety
+///
+/// `engine` is NULL or live.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_last_error(engine: *const Engine) -> *const c_char {
     match unsafe { engine.as_ref() } {
@@ -228,7 +252,9 @@ pub unsafe extern "C" fn tc_last_error(engine: *const Engine) -> *const c_char {
     }
 }
 
-/// SAFETY: `engine` is NULL or live and outlives the session; `lang` is NULL or NUL-terminated; `err` is NULL or
+/// # Safety
+///
+/// `engine` is NULL or live and outlives the session; `lang` is NULL or NUL-terminated; `err` is NULL or
 /// has `err_len` bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_session_start(
@@ -253,7 +279,9 @@ pub unsafe extern "C" fn tc_session_start(
     }
 }
 
-/// SAFETY: `session` is NULL or live; `pcm` is NULL or points to `n` floats.
+/// # Safety
+///
+/// `session` is NULL or live; `pcm` is NULL or points to `n` floats.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_session_push(session: *mut Session, pcm: *const f32, n: usize) -> *const c_char {
     let Some(s) = (unsafe { session.as_mut() }) else {
@@ -267,7 +295,9 @@ pub unsafe extern "C" fn tc_session_push(session: *mut Session, pcm: *const f32,
     }
 }
 
-/// SAFETY: `session` is NULL or live.
+/// # Safety
+///
+/// `session` is NULL or live.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_session_finish(session: *mut Session) -> *const c_char {
     let Some(s) = (unsafe { session.as_mut() }) else {
@@ -280,7 +310,9 @@ pub unsafe extern "C" fn tc_session_finish(session: *mut Session) -> *const c_ch
     }
 }
 
-/// SAFETY: `session` is NULL or live.
+/// # Safety
+///
+/// `session` is NULL or live.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_session_lang(session: *const Session) -> *const c_char {
     match unsafe { session.as_ref() } {
@@ -289,7 +321,9 @@ pub unsafe extern "C" fn tc_session_lang(session: *const Session) -> *const c_ch
     }
 }
 
-/// SAFETY: `session` is NULL or live; the strings are NULL or NUL-terminated.
+/// # Safety
+///
+/// `session` is NULL or live; the strings are NULL or NUL-terminated.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_session_set_context(
     session: *mut Session,
@@ -309,7 +343,9 @@ pub unsafe extern "C" fn tc_session_set_context(
     });
 }
 
-/// SAFETY: `session` is NULL or came from `tc_session_start` and is not used afterwards.
+/// # Safety
+///
+/// `session` is NULL or came from `tc_session_start` and is not used afterwards.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_session_free(session: *mut Session) {
     if !session.is_null() {
@@ -317,7 +353,9 @@ pub unsafe extern "C" fn tc_session_free(session: *mut Session) {
     }
 }
 
-/// SAFETY: `engine` is NULL or live; `lang` is NULL or NUL-terminated; `pcm` is NULL or points to `n` floats;
+/// # Safety
+///
+/// `engine` is NULL or live; `lang` is NULL or NUL-terminated; `pcm` is NULL or points to `n` floats;
 /// `progress` is NULL or a function that does not call the engine; the result is read before the thread's next
 /// `tc_transcribe_file`.
 #[unsafe(no_mangle)]
@@ -362,7 +400,9 @@ pub unsafe extern "C" fn tc_transcribe_file(
     }
 }
 
-/// SAFETY: `engine` is NULL or live; `pcm` is NULL or points to `n` floats; `langs_csv` is NULL or NUL-terminated;
+/// # Safety
+///
+/// `engine` is NULL or live; `pcm` is NULL or points to `n` floats; `langs_csv` is NULL or NUL-terminated;
 /// `lang_out` is NULL or has `lang_len` bytes; `p_out` is NULL or points to a float.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_lid_detect(
@@ -379,7 +419,9 @@ pub unsafe extern "C" fn tc_lid_detect(
 
 /// [`tc_lid_detect`] with the caller's bar: sure when the probability is at least `min_p`.
 ///
-/// SAFETY: as `tc_lid_detect`.
+/// # Safety
+///
+/// as `tc_lid_detect`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_lid_detect_ex(
     engine: *const Engine,
@@ -429,7 +471,9 @@ pub unsafe extern "C" fn tc_lid_detect_ex(
     i32::from(p >= min_p && lang != "other")
 }
 
-/// SAFETY: `interleaved` is NULL or points to `frames × channels` floats; `out16k` is NULL or has `out_cap` floats.
+/// # Safety
+///
+/// `interleaved` is NULL or points to `frames × channels` floats; `out16k` is NULL or has `out_cap` floats.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_resample_16k(
     interleaved: *const f32,
@@ -451,7 +495,9 @@ pub unsafe extern "C" fn tc_resample_16k(
     }
 }
 
-/// SAFETY: `src` and `dst` are NULL or point to `n` values.
+/// # Safety
+///
+/// `src` and `dst` are NULL or point to `n` values.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_pcm16_to_float(src: *const i16, n: usize, dst: *mut f32) -> i32 {
     if n == 0 {
@@ -467,7 +513,9 @@ pub unsafe extern "C" fn tc_pcm16_to_float(src: *const i16, n: usize, dst: *mut 
     }
 }
 
-/// SAFETY: `path` is NULL or NUL-terminated; `pcm` is NULL or points to `n` floats; `err` is NULL or has `err_len` bytes.
+/// # Safety
+///
+/// `path` is NULL or NUL-terminated; `pcm` is NULL or points to `n` floats; `err` is NULL or has `err_len` bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_wav_write_16k_mono(
     path: *const c_char,
@@ -491,7 +539,9 @@ pub unsafe extern "C" fn tc_wav_write_16k_mono(
     }
 }
 
-/// SAFETY: the result is passed only to the `tc_resampler_*` functions.
+/// # Safety
+///
+/// the result is passed only to the `tc_resampler_*` functions.
 #[unsafe(no_mangle)]
 pub extern "C" fn tc_resampler_new(src_rate: f64, channels: u32) -> *mut Resampler {
     match Resampler::new(src_rate, channels) {
@@ -500,7 +550,9 @@ pub extern "C" fn tc_resampler_new(src_rate: f64, channels: u32) -> *mut Resampl
     }
 }
 
-/// SAFETY: `rs` is NULL or live.
+/// # Safety
+///
+/// `rs` is NULL or live.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_resampler_expected(rs: *const Resampler, frames: usize) -> usize {
     match unsafe { rs.as_ref() } {
@@ -509,7 +561,9 @@ pub unsafe extern "C" fn tc_resampler_expected(rs: *const Resampler, frames: usi
     }
 }
 
-/// SAFETY: `rs` is NULL or live; `input` is NULL or points to `frames × channels` floats; `out16k` is NULL or has
+/// # Safety
+///
+/// `rs` is NULL or live; `input` is NULL or points to `frames × channels` floats; `out16k` is NULL or has
 /// `out_cap` floats.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_resampler_process(
@@ -534,7 +588,9 @@ pub unsafe extern "C" fn tc_resampler_process(
     }
 }
 
-/// SAFETY: `rs` is NULL or live; `out16k` is NULL or has `out_cap` floats.
+/// # Safety
+///
+/// `rs` is NULL or live; `out16k` is NULL or has `out_cap` floats.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_resampler_flush(rs: *mut Resampler, out16k: *mut f32, out_cap: usize) -> isize {
     let Some(r) = (unsafe { rs.as_mut() }) else {
@@ -548,7 +604,9 @@ pub unsafe extern "C" fn tc_resampler_flush(rs: *mut Resampler, out16k: *mut f32
     }
 }
 
-/// SAFETY: `rs` is NULL or came from `tc_resampler_new` and is not used afterwards.
+/// # Safety
+///
+/// `rs` is NULL or came from `tc_resampler_new` and is not used afterwards.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tc_resampler_free(rs: *mut Resampler) {
     if !rs.is_null() {

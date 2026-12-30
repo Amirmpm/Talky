@@ -1,0 +1,22 @@
+[package]
+name = "talky-jni"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "JNI bridge for the Talky Android app: talky-core behind a small native API (libtalky_jni.so)"
+repository = "https://github.com/Amirmpm/Talky"
+publish = false
+
+[lib]
+name = "talky_jni"
+# cdylib: libtalky_jni.so, loaded by the Kotlin app with System.loadLibrary("talky_jni");
+# rlib: the bridge without the JVM (bridge.rs) for the unit and integration tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+talky-core = { path = "../talky-core" }
+# the JNI types and the JNIEnv wrapper; the library itself is loaded by the JVM (no "invocation" feature)
+jni = "0.21"
+
+# The workspace's release profile (opt-level 3, thin LTO) applies; panics stay "unwind": the JNI boundary
+# catches them (catch_unwind) and turns them into a Java exception.
