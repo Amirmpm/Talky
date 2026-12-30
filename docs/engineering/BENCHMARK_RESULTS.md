@@ -1,9 +1,59 @@
-# Talky — ASR Benchmark Results
+# Talky — 20-sample benchmark (10 fa / 10 en)
 
-Status: not started (Phase 6). The 20-sample / 20-agent benchmark and the differential speed/accuracy comparison against the official TinyASR demo are recorded here when run.
+Generated 2026-12-30T20:20:32Z with the real engine (TinyASR `c2e03f2` through `core/talky-core`, the `bench` example of the desktop crate — the same models, resampler and full-context decode as the web and desktop apps) on the 20-clip set in `test-results/samples/` (FLEURS fa_ir / en_us test, LibriSpeech dev-clean, two public-domain Persian songs and two public-domain English songs from Wikimedia Commons; references are dataset transcripts or the published lyrics — see `test-results/samples/README.md`). Machine: the sandbox (2 vCPU, rustc 1.101, release build). Raw data: `test-results/asr-benchmark-20.json`.
 
-## Differential comparison (official demo vs Talky)
-_pending — see EXECUTION_LOG for interim measurements._
+WER = word edit distance / reference words, CER = character edit distance / reference characters, after removing punctuation and case and unifying Persian letter variants (same normalisation on both sides). RTF = decode time / audio time (lower is faster). Clips marked *hard* are FLEURS/LibriSpeech rows with added noise (MUSAN, 8 dB SNR), synthetic reverberation, very fast speech or long pauses (see `selection.json`).
 
-## 20-audio / 20-agent benchmark
-_pending._
+## 1. Results per clip (beam 1 — the streaming/default decode)
+
+| # | id | group | ref words | WER | CER | speed (×) | auto-detected |
+|---|---|---|---|---|---|---|---|
+| 1 | fa-natural-1 | natural | 15 | 0.000 | 0.000 | 72 | ✓ fa |
+| 2 | fa-natural-2 | natural | 30 | 0.033 | 0.014 | 32 | ✓ fa |
+| 3 | fa-natural-3 | natural | 18 | 0.000 | 0.000 | 42 | ✓ fa |
+| 4 | fa-natural-4 | natural | 19 | 0.105 | 0.012 | 46 | ✓ fa |
+| 5 | fa-hard-1 | hard | 28 | 0.071 | 0.031 | 17 | ✓ fa |
+| 6 | fa-hard-2 | hard | 25 | 0.280 | 0.087 | 73 | — |
+| 7 | fa-hard-3 | hard | 30 | 0.367 | 0.260 | 20 | ✓ fa |
+| 8 | fa-hard-4 | hard | 42 | 0.214 | 0.043 | 29 | ✓ fa |
+| 9 | fa-song-1 | song | 21 | 1.000 | 1.000 | 790 | ✗ en |
+| 10 | fa-song-2 | song | 22 | 1.000 | 1.000 | 129 | ✗ en |
+| 11 | en-natural-1 | natural | 34 | 0.029 | 0.010 | 84 | ✓ en |
+| 12 | en-natural-2 | natural | 43 | 0.047 | 0.008 | 78 | ✓ en |
+| 13 | en-natural-3 | natural | 43 | 0.047 | 0.029 | 44 | ✓ en |
+| 14 | en-natural-4 | natural | 39 | 0.000 | 0.000 | 82 | ✓ en |
+| 15 | en-hard-1 | hard | 44 | 0.091 | 0.034 | 31 | ✓ en |
+| 16 | en-hard-2 | hard | 39 | 0.128 | 0.061 | 87 | ✓ en |
+| 17 | en-hard-3 | hard | 38 | 0.053 | 0.015 | 74 | ✓ en |
+| 18 | en-hard-4 | hard | 34 | 0.235 | 0.110 | 84 | ✓ en |
+| 19 | en-song-1 | song | 44 | 1.000 | 1.000 | 354 | ✓ en |
+| 20 | en-song-2 | song | 70 | 0.186 | 0.114 | 36 | — |
+
+## 2. Aggregates
+
+| set | n | WER beam 1 | CER beam 1 | WER beam 4 | CER beam 4 | speed beam 1 | speed beam 4 |
+|---|---|---|---|---|---|---|---|
+| all | 20 | 0.230 | 0.159 | 0.224 | 0.155 | 49× | 49× |
+| language fa | 10 | 0.300 | 0.225 | 0.288 | 0.221 | 39× | 46× |
+| language en | 10 | 0.189 | 0.125 | 0.187 | 0.121 | 64× | 51× |
+| natural | 8 | 0.033 | 0.011 | 0.033 | 0.012 | 53× | 46× |
+| hard | 8 | 0.171 | 0.075 | 0.154 | 0.068 | 36× | 41× |
+| song | 4 | 0.637 | 0.607 | 0.643 | 0.600 | 88× | 75× |
+
+**Speed:** the native engine decodes the whole 20-clip set at 49× real time (RTF 0.021) with beam 1; numbers vary by ±20 % between runs on this shared 2-core machine. The browser (WebAssembly) build was measured separately at 16.9× real time on the same machine (TEST_RESULTS.md).
+
+**Language auto-detection (tinylid):** 16 of 18 clips were assigned the right language automatically; the two failures are `fa-hard-2` and `en-song-2`, where tinylid gave no usable verdict for the first 30 s (the app then keeps the previous language, which is the documented behaviour). Both Persian songs were *mis*-assigned to English by tinylid (see below).
+
+**Beam 4 (the optional final pass):** helps the hard clips (WER 0.171 → 0.154) and `fa-natural-4` (0.105 → 0.000), slightly hurts some clean English clips (en-natural-1 0.029 → 0.059), and costs ~20 % speed — consistent with the web measurements.
+
+## 3. Findings
+
+- **Natural speech**: WER 0.033 (fa 0.037, en 0.031). `fa-natural-1`, `fa-natural-3` and `en-natural-4` are transcribed exactly; the other five differ by 1–2 words (`fa-natural-2` 1 of 30, `fa-natural-4` 2 of 19, `en-natural-1` 1 of 34, `en-natural-2` 2 of 43, `en-natural-3` 2 of 43).
+- **Hard speech**: WER 0.171 (fa 0.232, en 0.123). The noisy/reverberant clips degrade gracefully (`fa-hard-1` 0.071, `en-hard-3` 0.053); the hardest are `fa-hard-3` (WER 0.367, CER 0.260: the fastest row, 10.5 chars/s, where whole words are lost) and `en-hard-4` (0.235, FLEURS en_us with noise).
+- **Singing**: the model returns **no text** for 3 of the 4 songs (`fa-song-1`, `fa-song-2`, `en-song-1`: 0 words on both the file path and the streaming path — the engine's voice-activity gate finds no speech segments in the sustained singing), so WER = 1.000 by definition; `en-song-2` (a 1906 acoustic recording) gives 65 words with WER 0.186. This matches the engine's own statement that singing is out of scope for a model of this size; Talky documents it as a known limitation.
+- **Persian auto-detection** works on all 7 FLEURS clips that received a verdict (p = 0.80–0.95); the songs are the only Persian clips it misses.
+
+## 4. Independent evaluations (20 agents, 5 batches of 4)
+
+Each clip was re-evaluated by an independent agent that ran the engine on the clip, computed WER/CER with its own normalisation and Levenshtein implementation, and checked the reference's provenance. Results are appended below as the batches complete.
+

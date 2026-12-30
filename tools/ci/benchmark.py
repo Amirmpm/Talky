@@ -59,12 +59,12 @@ def load_samples(d):
     items = meta if isinstance(meta, list) else meta.get("samples") or meta.get("clips") or meta.get("items")
     out = []
     for it in items:
-        f = it.get("file") or it.get("audio") or it.get("wav") or it.get("path")
+        f = it.get("file") or it.get("audio") or it.get("wav") or it.get("path") or (it.get("id", "") + ".wav")
         ref = it.get("reference") or it.get("transcript") or it.get("text") or it.get("ref")
         lang = it.get("lang") or it.get("language") or "fa"
         out.append({"id": it.get("id") or os.path.basename(f), "file": os.path.join(d, f) if not os.path.isabs(f) else f,
                     "reference": ref, "lang": lang.split("-")[0].lower(),
-                    "group": it.get("group") or it.get("category") or it.get("kind") or "", "meta": it})
+                    "group": it.get("group") or it.get("category") or it.get("kind") or it.get("type") or "", "meta": it})
     return out
 
 
@@ -99,7 +99,8 @@ def main():
                 row[f"beam{beam}"] = {"error": r["error"]}; continue
             m = metrics(s["reference"], r["text"], s["lang"])
             row[f"beam{beam}"] = {"text": r["text"], **m, "audio_sec": round(r["audio_sec"], 2), "decode_sec": round(r["decode_sec"], 3),
-                                  "rtf": round(r["rtf"], 4), "speed": round(r["speed"], 1), "load_sec": round(r["load_sec"], 3), "hyp_words": r["words"]}
+                                  "rtf": round(r["rtf"], 4), "speed": round(r["speed"], 1), "load_sec": round(r["load_sec"], 3),
+                                  "hyp_words": r["words"], "session_words": r.get("session_words")}
         results.append(row)
         b1 = row.get(f"beam{beams[0]}", {})
         print(f"{s['id']:<28} {s['lang']} WER {b1.get('wer', float('nan')):.3f} CER {b1.get('cer', float('nan')):.3f} speed {b1.get('speed', 0):>6.1f}x  auto={row.get('auto_lang')} {'ok' if row.get('auto_correct_lang') else 'WRONG'}", file=sys.stderr)
@@ -132,6 +133,8 @@ def main():
             L.append(f"| {i} | {r['id']} | {r['lang']} | {r['group']} | {b.get('ref_words', '')} | {b.get('wer', float('nan')):.3f} | {b.get('cer', float('nan')):.3f} | {b.get('speed', 0):.1f} | {auto} |")
         L.append("")
         for k, v in summary.items():
+            if k == "lid_accuracy":
+                L.append(f"- **Language auto-detection**: {v['correct']} / {v['n']} clips assigned the right language"); continue
             if k.startswith("beam"): continue
             for bk, s in v.items():
                 if s: L.append(f"- **{k} {bk}**: WER {s['wer']:.3f}, CER {s['cer']:.3f}, RTF {s['rtf']:.4f} ({s['speed']:.1f}× real time), n = {s['n']}")

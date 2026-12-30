@@ -102,6 +102,28 @@ fn main() {
         s.push_str(&w.text);
         s
     });
+    // the streaming path (what live recording uses): 0.32 s pushes, then finish
+    let t1 = Instant::now();
+    let session_words = engine.session(model_id, &code, beam).ok().map(|mut sess| {
+        let mut n = 0usize;
+        let mut count = |json: &str, n: &mut usize| {
+            if let Ok(serde_json::Value::Array(evs)) = serde_json::from_str::<serde_json::Value>(json) {
+                for e in evs {
+                    if e["type"] == "commit" || e["type"] == "replace" {
+                        *n = e["words"].as_array().map(|w| w.len()).unwrap_or(0);
+                    }
+                }
+            }
+        };
+        for seg in pcm.chunks(5120) {
+            let json = sess.push_json(seg).to_string();
+            count(&json, &mut n);
+        }
+        let json = sess.finish_json().to_string();
+        count(&json, &mut n);
+        n
+    });
+    let session_sec = t1.elapsed().as_secs_f64();
     let word_json: Vec<serde_json::Value> = words.iter().map(|w| serde_json::json!({ "text": w.text, "start": w.start, "end": w.end, "join": w.join })).collect();
     println!(
         "{}",
@@ -109,7 +131,7 @@ fn main() {
             "file": file, "lang": lang, "pack": file_name, "beam": beam, "lid": lid, "lid_sec": lid_sec,
             "load_sec": load_sec, "audio_sec": audio_sec, "decode_sec": decode_sec,
             "rtf": if audio_sec > 0.0 { decode_sec / audio_sec } else { 0.0 }, "speed": if decode_sec > 0.0 { audio_sec / decode_sec } else { 0.0 },
-            "words": words.len(), "text": text, "timeline": word_json,
+            "words": words.len(), "text": text, "timeline": word_json, "session_words": session_words, "session_sec": session_sec,
         })
     );
 }
