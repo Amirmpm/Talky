@@ -32,14 +32,70 @@
     }
   },
   "fleurs_roles": {
-    "fa-natural-1": {"file": "17342611941501474641.wav", "why": "11.0 s, 5.6 chars/s, no internal pause; F0 median 124 Hz"},
-    "fa-natural-2": {"file": "3868803746415015485.wav", "why": "16.9 s, 6.7 chars/s, no internal pause; F0 median 135 Hz"},
-    "fa-natural-3": {"file": "9190629676692668058.wav", "why": "11.4 s, 6.4 chars/s, no internal pause; F0 median 137 Hz"},
-    "fa-natural-4": {"file": "3489438708598302564.wav", "why": "10.6 s, 6.7 chars/s, no internal pause; F0 median 188 Hz (higher voice, probably another speaker)"},
-    "fa-hard-1": {"file": "13460042915233419043.wav", "why": "15.6 s, 6.5 chars/s; mixed with MUSAN noise at 8 dB SNR"},
-    "fa-hard-2": {"file": "2026006993333182018.wav", "why": "17.2 s, 6.1 chars/s; simulated room reverberation"},
-    "fa-hard-3": {"file": "11182929400495354002.wav", "why": "fastest test row of fa_ir: 11.9 s, 10.5 chars/s (median 6.3); named entities"},
-    "fa-hard-4": {"file": "14890906748085497354.wav", "why": "31.6 s with 7 internal pauses >= 0.5 s (5.9 s of pause), quiet recording (-38 dBFS RMS), names and numbers in the text"}
+    "fa-natural-1": {
+      "file": "17342611941501474641.wav",
+      "why": "11.0 s, 5.6 chars/s, no internal pause; F0 median 124 Hz"
+    },
+    "fa-natural-2": {
+      "file": "3868803746415015485.wav",
+      "why": "16.9 s, 6.7 chars/s, no internal pause; F0 median 135 Hz"
+    },
+    "fa-natural-3": {
+      "file": "9190629676692668058.wav",
+      "why": "11.4 s, 6.4 chars/s, no internal pause; F0 median 137 Hz"
+    },
+    "fa-natural-4": {
+      "file": "3489438708598302564.wav",
+      "why": "10.6 s, 6.7 chars/s, no internal pause; F0 median 188 Hz (higher voice, probably another speaker)"
+    },
+    "fa-hard-1": {
+      "file": "13460042915233419043.wav",
+      "why": "15.6 s, 6.5 chars/s; mixed with MUSAN noise at 8 dB SNR"
+    },
+    "fa-hard-2": {
+      "file": "2026006993333182018.wav",
+      "why": "17.2 s, 6.1 chars/s; simulated room reverberation"
+    },
+    "fa-hard-3": {
+      "file": "11182929400495354002.wav",
+      "why": "fastest test row of fa_ir: 11.9 s, 10.5 chars/s (median 6.3); named entities"
+    },
+    "fa-hard-4": {
+      "file": "14890906748085497354.wav",
+      "why": "31.6 s with 7 internal pauses >= 0.5 s (5.9 s of pause), quiet recording (-38 dBFS RMS), names and numbers in the text"
+    }
   },
-  "musan": []
+  "musan": [
+    "noise-free-sound-0020.wav",
+    "noise-free-sound-0441.wav"
+  ],
+  "noise_plan": {
+    "fa-hard-1": {
+      "file": "noise-free-sound-0020.wav",
+      "offset_sec": 10,
+      "snr_db": 8,
+      "why": "stationary broadband noise: level std 0.09 dB over 0.5 s windows, spectral flatness 0.31, 21% of energy below 300 Hz, 50% in 300-3400 Hz (MUSAN does not describe the content of individual noise files)",
+      "source_duration_sec": 60.186
+    },
+    "en-hard-1": {
+      "file": "noise-free-sound-0441.wav",
+      "offset_sec": 5,
+      "snr_db": 8,
+      "why": "fluctuating broadband ambient noise: level std 4.4 dB over 0.5 s windows (range 12.9 dB), spectral flatness 0.32, 58% of energy in 300-3400 Hz",
+      "source_duration_sec": 45.568
+    }
+  },
+  "reverb_plan": {
+    "fa-hard-2": {
+      "rt60_sec": 0.7,
+      "drr_db": 6.0,
+      "seed": 1234
+    },
+    "en-hard-2": {
+      "rt60_sec": 0.7,
+      "drr_db": 6.0,
+      "seed": 1234
+    }
+  },
+  "_musan_note": "musan/noise files chosen from the per-file statistics (tools/ci/musan_catalog.py catalog); 930 noise files, 216 of them at least 30 s long. The offset is the start of the noise segment inside the source file."
 }

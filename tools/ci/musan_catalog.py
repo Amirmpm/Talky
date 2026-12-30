@@ -147,6 +147,8 @@ def main():
     c = sub.add_parser("catalog")
     c.add_argument("--out", required=True)
     c.add_argument("--url", default=None, help="archive URL (default: try the OpenSLR mirrors in order)")
+    c.add_argument("--save-dir", default=None, help="also write the first --max-sec seconds of every noise file here (16 kHz mono PCM16), so that a selection can be made without streaming the archive twice")
+    c.add_argument("--max-sec", type=float, default=60.0)
     e = sub.add_parser("extract")
     e.add_argument("--selection", required=True)
     e.add_argument("--out-dir", required=True)
@@ -158,9 +160,17 @@ def main():
         rows = {}
         others = []
 
+        n_saved = 0
+
         def on_file(fname, b):
+            nonlocal n_saved
             try:
-                rows[fname] = stats(decode(b))
+                x = decode(b)
+                rows[fname] = stats(x)
+                if a.save_dir:
+                    os.makedirs(a.save_dir, exist_ok=True)
+                    sf.write(os.path.join(a.save_dir, fname), x[: int(a.max_sec * SR)], SR, subtype="PCM_16")
+                    n_saved += 1
             except Exception as ex:  # noqa: BLE001
                 rows[fname] = {"error": "%s: %s" % (type(ex).__name__, ex)}
 
@@ -173,7 +183,7 @@ def main():
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump({"source": "MUSAN (OpenSLR 17), musan/noise subset", "licence": "CC BY 4.0", "readmes": others, "files": rows}, f, indent=1)
-        print("catalog:", len(rows), "noise files")
+        print("catalog:", len(rows), "noise files;", n_saved, "saved to", a.save_dir if a.save_dir else "-")
 
     else:
         with open(a.selection, encoding="utf-8") as f:

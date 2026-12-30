@@ -533,6 +533,7 @@ def main():
     p.add_argument("--out", default=os.path.join(HERE, "..", "..", "test-results", "samples"))
     p.add_argument("--selection", default=DEFAULT_SELECTION)
     p.add_argument("--fetch", action="store_true", help="download the Commons recordings (sha1-verified) and the LibriSpeech archive if missing")
+    p.add_argument("--readme", default=None, help="README.md whose table between the markers <!-- sample-table-start --> and <!-- sample-table-end --> is regenerated")
     a = p.parse_args()
     a.selection = os.path.abspath(a.selection)
     if a.fetch:
@@ -547,8 +548,30 @@ def main():
             import tarfile
 
             with tarfile.open(tar) as tf:
-                tf.extractall(os.path.join(a.sources, "librispeech"))
+                tf.extractall(os.path.join(a.sources, "librispeech"), filter="data")
     build(a)
+    if a.readme:
+        update_readme(a.readme, os.path.join(a.out, "metadata.json"))
+
+
+def update_readme(path, metadata_path):
+    meta = json.load(open(metadata_path, encoding="utf-8"))
+    rows = ["| id | type | duration (s) | source clip | reference status | processing |", "|---|---|---|---|---|---|"]
+    for s in meta["samples"]:
+        src = s.get("source_file", "")
+        if "source_start_sec" in s:
+            src = "%s, %.1f-%.1f s" % (src, s["source_start_sec"], s["source_end_sec"])
+        elif s.get("utterance_id"):
+            src = "LibriSpeech %s (speaker %s)" % (s["source_file"], s["speaker_id"])
+        elif s.get("fleurs_id") is not None:
+            src = "FLEURS %s %s (text id %s)" % (s["dataset"].split()[1].strip("(),"), s["source_file"], s["fleurs_id"])
+        proc = s["processing"].split(";")[-1].strip() if s["processing"] else ""
+        rows.append("| `%s` | %s | %.2f | %s | %s | %s |" % (s["id"], s["type"], s["duration_sec"], src, s["reference_status"], proc))
+    table = "\n".join(rows)
+    text = open(path, encoding="utf-8").read()
+    start = text.index("<!-- sample-table-start -->") + len("<!-- sample-table-start -->")
+    end = text.index("<!-- sample-table-end -->")
+    open(path, "w", encoding="utf-8").write(text[:start] + "\n" + table + "\n" + text[end:])
 
 
 if __name__ == "__main__":
