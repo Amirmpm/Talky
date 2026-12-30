@@ -4,7 +4,12 @@ models/*.tzf
 models/*.bin
 models/*.onnx
 models/*.tpar
-test-results/
+# test results are generated at run time; only the model-parity report and the
+# benchmark sample set (metadata/README, see test-results/samples/) are committed
+test-results/*
+!test-results/model-parity.json
+!test-results/model-parity.hf-api.json
+!test-results/samples/
 __pycache__/
 *.pyc
 tests/harness/__pycache__/
