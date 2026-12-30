@@ -19,6 +19,10 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   rust:
     name: Rust tests on the host, Android cross-checks
