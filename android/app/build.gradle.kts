@@ -47,7 +47,7 @@ val cargo = providers.gradleProperty("talky.rust.cargo").orNull ?: "cargo"
 
 val cargoBuilds: Map<String, TaskProvider<Exec>> = rustTargets.associateWith { target ->
     val triple = if (target == "armv7-linux-androideabi") "armv7a-linux-androideabi" else target
-    val linker = File(ndkPrebuiltDir(), "bin/$triple-$minApi-clang${if (isWindows) ".cmd" else ""}")
+    val linker = File(ndkPrebuiltDir(), "bin/$triple$minApi-clang${if (isWindows) ".cmd" else ""}")  // NDK wrappers: <triple><api>-clang
     tasks.register<Exec>("cargoBuild${target.replace('-', '_')}") {
         group = "rust"
         description = "Builds libtalky_jni.so for $target with the NDK toolchain"
