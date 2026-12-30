@@ -120,8 +120,17 @@ resampler, the speech filter) always run. The model files come from `https://dka
 
 ## What was verified, and what was not
 
-The Android app was written in a sandbox with **no Android SDK, no NDK, no Gradle and no device or emulator**: the
-Kotlin code has not been built into an APK, installed or run anywhere. What was verified is the Rust engine side
-(`cargo check` for both Android targets, the tests on the real models, clippy); the exact state is recorded in
-[`docs/engineering/ANDROID.md`](../docs/engineering/ANDROID.md). The Gradle build and the app's behaviour on a device
-are the first things to check on a machine with the SDK and NDK.
+The Android app was written in a sandbox with **no Android SDK, no NDK, no Gradle and no device or emulator**: no
+APK was built, installed or run anywhere. What was verified:
+
+- the Rust engine side — `cargo check` for both Android targets, clippy on the whole core workspace, the tests on the
+  real models (the JFK clip gives the engine's reference transcript through a session, from a 48 kHz stream and
+  through the final pass);
+- the Kotlin sources compile with `kotlinc` 1.9.24 against `android.jar` of platform 34 and the AndroidX classes,
+  the resources compile and link with `aapt2` of build-tools 34, and the 21 native methods of `TalkyNative` carry the
+  names of the 21 JNI functions of `lib.rs`.
+
+That is a compile check, not a Gradle build: the Gradle configuration (AGP, the cargo tasks, packaging) and the
+app's behaviour on a device have not been exercised. The details are in
+[`docs/engineering/ANDROID.md`](../docs/engineering/ANDROID.md); the Gradle build and a run on a device are the
+first things to check on a machine with the SDK and NDK.

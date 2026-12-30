@@ -71,8 +71,8 @@
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T50 | P1 | Android app (Kotlin + Rust core via JNI): record, local inference, model mgmt, edit, copy/share, word playback, permissions | APK builds; features tested (emulator if feasible, else documented) | TODO | — |
-| T51 | P2 | Android extras: Quick Settings tile, notification action, shortcut | Implemented or limitation documented | TODO | — |
+| T50 | P1 | Android app (Kotlin + Rust core via JNI): record, local inference, model mgmt, edit, copy/share, word playback, permissions | APK builds; features tested (emulator if feasible, else documented) | IN_PROGRESS | Branch `android`: `core/talky-jni` (JNI bridge, 21 functions) and `android/` (Kotlin, Views: record, live transcript, word playback, language auto-detection, models, settings fa/en, copy/share). Verified in the sandbox: Rust only — `cargo check` for aarch64- and x86_64-linux-android, clippy clean, 17 tests on the real models (the JFK clip gives the engine's reference transcript). The Kotlin was compiled with `kotlinc` against `android.jar` 34 and the resources linked with `aapt2`, but there was no SDK/NDK/Gradle: no APK build and no device or emulator test yet (`docs/engineering/ANDROID.md` §5) |
+| T51 | P2 | Android extras: Quick Settings tile, notification action, shortcut | Implemented or limitation documented | IN_PROGRESS | Not implemented: the app records only while its screen is in the foreground (no foreground service, so no tile, notification action or shortcut); the limitation is documented in `docs/engineering/ANDROID.md` and `android/README.md` |
 
 ## Phase 6 — 20-audio / 20-agent benchmark
 
