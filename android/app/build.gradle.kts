@@ -39,7 +39,8 @@ fun ndkPrebuiltDir(): File {
 
 val coreDir: File = rootProject.file("../core")
 // Where cargo builds: the app's build directory, or TALKY_RUST_TARGET_DIR when set (CI caches that directory)
-val rustTargetDir = System.getenv("TALKY_RUST_TARGET_DIR")?.let { rootProject.layout.projectDirectory.dir(it) }
+val rustTargetDir: Provider<Directory> = System.getenv("TALKY_RUST_TARGET_DIR")
+    ?.let { path -> providers.provider { rootProject.layout.projectDirectory.dir(path) } }
     ?: layout.buildDirectory.dir("rustTarget")
 val jniLibsDir = layout.buildDirectory.dir("talkyJniLibs")
 val cargo = providers.gradleProperty("talky.rust.cargo").orNull ?: "cargo"
