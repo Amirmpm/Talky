@@ -8,3 +8,4 @@ test-results/
 __pycache__/
 *.pyc
 tests/harness/__pycache__/
+models-wrong/

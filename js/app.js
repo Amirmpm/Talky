@@ -1,0 +1,921 @@
+// Talky — application wiring: recording flow, language detection, file transcription, rendering,
+// word playback, exports, settings, library, model manager, onboarding, shortcuts.
+import { MODELS, MODEL_OF, AUX, code, langName, base, ModelStore, LANG_COUNT, SRC } from "./models.js";
+import { Engine } from "./engine.js";
+import { Recorder, listMicrophones, wavBlob, f32FromI16, i16FromF32 } from "./recorder.js";
+import { Transcript, TranscriptView, WordPlayer, plain } from "./transcript.js";
+import { I18N, t, nf, nfi, pct, getUI, setUI, isRTL, $, esc } from "./i18n.js";
+import { Settings, Notes, AudioStore } from "./store.js";
+
+// ---------------------------------------------------------------- state
+const transcript = new Transcript();
+const notes = new Notes();
+const view = new TranscriptView($("transcript"), { onWordClick: (pi, w) => player.play(pi, w) });
+const player = new WordPlayer($("player"), view, { onState: () => updatePlayButton() });
+const recorder = new Recorder();
+const store = new ModelStore({
+  onProgress: (name, got, total) => dlBarShow(name, got, total),
+  onState: () => syncModelUI(),
+});
+const engine = new Engine({ store, hooks: {
+  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); },
+  onEvents: (ev, info) => onEvents(ev, info),
+  onProgress: (done) => setPill("", `${t("transcribing")} ${nfi(Math.round(done * 100))}${pct()}`),
+  onFileDone: (r) => onFileDone(r),
+  onError: (text) => { toast(t("errModel", text), "err"); setPill("err", String(text).slice(0, 80)); },
+  onCrash: () => { toast(t("workerCrash"), "err"); if (recording) stopRecording(true); },
+} });
+
+let modelSel = "auto";  // "auto" | pack index (string)
+let recording = null;   // live recording record
+let starting = false;
+let fileBusy = false;
+let pendingFile = null; // { pi, words, final, rtf }
+let dirty = false, saveTimer = 0;
+let audioUrls = new Map();  // note id -> object URL of its recording
+const $set = (k, d) => Settings.get(k, d);
+
+// ---------------------------------------------------------------- helpers
+function toast(msg, kind = "", undoFn = null) {
+  $("toastText").textContent = msg;
+  $("toast").className = "toast show " + kind;
+  const ub = $("toastUndo");
+  if (undoFn) { ub.hidden = false; ub.onclick = () => { undoFn(); $("toast").classList.remove("show"); }; }
+  else { ub.hidden = true; ub.onclick = null; }
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => $("toast").classList.remove("show"), undoFn ? 5000 : 2800);
+}
+function setPill(kind, text) {
+  const p = $("livePill");
+  p.className = "live-pill" + (kind ? " " + kind : "");
+  p.hidden = !text && kind !== "live";
+  if (text) $("livePillText").textContent = text;
+  p.classList.toggle("live", !!recording);
+}
+const auto = () => modelSel === "auto";
+const theLang = () => auto() ? lastLang() : ($("subLangSelect").value || MODELS[+modelSel]?.langs[0] || "");
+function savedLang() { let l = null; try { l = localStorage.getItem("tinyasr.lang"); } catch {} return l in MODEL_OF ? l : null; }
+function lastLang() { const l = savedLang(), ui = (navigator.language || "en").slice(0, 2); return l || (ui in MODEL_OF ? ui : "en"); }
+function saveLang(l) { try { localStorage.setItem("tinyasr.lang", l); } catch {} }
+const packTitle = M => getUI() === "fa" ? M.fa : M.en;
+const stateOf = f => store.get(f).state;
+
+function ensureNote() {
+  let n = notes.active;
+  if (!n) n = notes.create();
+  return n;
+}
+function scheduleSave() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1500); }
+function saveNow() {
+  clearTimeout(saveTimer);
+  if (!dirty || recording || fileBusy) return;
+  dirty = false;
+  const n = notes.active; if (!n) return;
+  notes.write(n, transcript, { text: transcript.text(), lang: transcript.live?.lang || n.lang, durSec: transcript.paras.reduce((a, p) => a + (p.durSec || 0), 0), hasAudio: transcript.paras.some(p => p.audio) });
+  renderLibrary();
+}
+function updateStats() {
+  const wc = transcript.wordCount(), txt = transcript.text();
+  $("wordCount").textContent = t("words", nfi(wc), nfi(txt.length));
+  const has = !!txt.trim();
+  ["copyBtn", "shareBtn", "expBtn", "clearBtn", "editBtn"].forEach(id => $(id).disabled = !has);
+  $("emptyState").classList.toggle("hidden", has || recording || fileBusy || transcript.paras.some(p => p.open.length || p.tail.length));
+  $("docInner").classList.toggle("hidden", !(has || recording || fileBusy));
+}
+
+// ---------------------------------------------------------------- engine events
+function onEvents(ev, { reset } = {}) {
+  if (pendingFile) {
+    for (const e of ev) if (e.type === "commit") pendingFile.words.push(...e.words);
+    if (pendingFile.final) { dirty = true; return; }
+    // a dropped file streams its commits into the live paragraph as they are decoded
+    transcript.apply(ev.filter(e => e.type === "commit"));
+    view.sync(); updateStats(); scheduleSave();
+    return;
+  }
+  transcript.apply(ev, { reset });
+  view.sync(); updateStats(); scheduleSave();
+}
+function onFileDone({ rtf, lang }) {
+  const pf = pendingFile; pendingFile = null;
+  if (!pf) return;
+  const p = transcript.paras[pf.pi];
+  if (p) {
+    p.lang = lang || p.lang;
+    if (pf.final) {
+      p.words = pf.words; p.rev = (p.rev || 0) + 1; p.open = []; p.tail = [];
+      p.refined = true;
+      toast(t("refined"));
+    } else {
+      p.durSec = pf.durSec || p.durSec;
+      p.audio = pf.audio;
+      if (pf.wav) { const blob = pf.wav(); AudioStore.put(pf.audio.key, blob).then(() => { const n = notes.list.find(n => n.id === pf.noteId); if (n) { n.hasAudio = true; notes.save(); renderLibrary(); } }); }
+      setPill("done", t("doneRtf", langName(lang || p.lang), (1 / rtf).toFixed(1)));
+    }
+  }
+  fileBusy = false;
+  view.sync(); updateStats(); updateUI(); scheduleSave();
+}
+
+// ---------------------------------------------------------------- recording
+async function startRecording() {
+  if (!engine.ready || fileBusy || starting || recording) return;
+  if (view.editing) view.setEditing(false);
+  starting = true; updateUI();
+  const startLang = auto() ? lastLang() : theLang();
+  const mi = auto() ? MODEL_OF[startLang] : +modelSel;
+  const file = MODELS[mi].file;
+  try {
+    await engine.ensureModel(file);  // the model is ready before the microphone is touched
+  } catch (err) {
+    starting = false; updateUI();
+    if (err.message === "sha256-mismatch") promptShaMismatch(err, file, () => startRecording());
+    else toast(t("errModel", err.message || "?"), "err");
+    return;
+  }
+  const note = ensureNote();
+  note.modelFile = file;
+  transcript.newParagraph({ lang: startLang, modelFile: file });
+  const rec = { lang: startLang, file, step: 0, busy: false, done: false, confirmed: false, para: transcript.live, pi: transcript.paras.length - 1, noteId: note.id };
+  rec.chunks = [];
+  let peak = 0, heard = 0, rawTried = false;
+  const handleChunk = x => {
+    for (let i = 0; i < x.length; i += 7) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
+    heard += x.length;
+    // 2 s of (near) zeros from the raw microphone: some setups only deliver sound with the browser's
+    // own processing; reopen it that way and keep recording (as the official demo does)
+    if (recorder.state === "recording" && heard >= 2 * 16000 && peak < 0.001 && recording === rec) {
+      if (!rawTried) {
+        rawTried = true; heard = 0;
+        reopenProcessed(rec, handleChunk);
+      } else if (heard < 2 * 16000 + x.length) {
+        const st = recorder.track?.getSettings?.() || {};
+        setPill("err", t("noSoundMic", recorder.deviceLabel || "default", nfi(st.sampleRate || recorder.sampleRate), peak ? (20 * Math.log10(peak)).toFixed(0) + " dBFS" : "0"));
+      }
+    }
+    rec.chunks.push(i16FromF32(x));
+    engine.pushAudio(x);
+    if (auto()) autoStep(rec);
+  };
+  try {
+    await recorder.start({ deviceId: $("micSel").value || "", raw: true, onChunk: handleChunk });
+  } catch (err) {
+    starting = false; updateUI();
+    toast(err.code === "NotAllowedError" ? t("micDenied") : t("micFail", err.message || "?"), "err");
+    setPill("err", err.code === "NotAllowedError" ? t("micDenied") : t("micErr"));
+    return;
+  }
+  recording = rec;
+  engine.startSession(file, code(file, startLang || theLang()));
+  if ($set("autoUnload", true)) engine.unloadOthers(file);
+  starting = false;
+  view.sync();
+  setPill("", auto() ? t("listeningDetect", langName(startLang)) : t("listeningLang", langName(theLang())));
+  updateUI(); updateStats();
+  document.title = isRTL() ? "● در حال ضبط — تاکی" : "● Recording — Talky";
+  startWave();
+}
+// raw input gave digital silence: reopen with the browser's processing and continue the same recording
+async function reopenProcessed(rec, handleChunk) {
+  const wasPaused = recorder.paused;
+  await recorder.stop(true);
+  try {
+    await recorder.start({ deviceId: $("micSel").value || "", processed: true, onChunk: handleChunk });
+    if (wasPaused) recorder.pause();
+  } catch (err) {
+    toast(t("micFail", err.message), "err");
+    if (recording === rec) await stopRecording(true);
+  }
+}
+async function stopRecording(silent = false) {
+  const rec = recording;
+  if (!rec) { if (recorder.state !== "idle") await recorder.stop(); updateUI(); return; }
+  recording = null; rec.done = true;
+  const dur = await recorder.stop();
+  engine.stopSession();
+  stopWave();
+  const p = rec.para;
+  p.durSec = dur || rec.chunks.reduce((a, c) => a + c.length, 0) / 16000;
+  p.open = []; p.tail = [];
+  const note = notes.list.find(n => n.id === rec.noteId) || notes.active;
+  if ($set("keepAudio", true) && rec.chunks.length) {
+    const blob = wavBlob(rec.chunks);
+    const url = URL.createObjectURL(blob);
+    const key = rec.noteId + ":" + rec.pi;
+    audioUrls.set(key, url);
+    p.audio = { src: url, durSec: p.durSec, key };
+    if (note) { AudioStore.put(key, blob).then(() => { note.hasAudio = true; notes.save(); renderLibrary(); }); }
+  }
+  if (auto() && !rec.cleared) await finalCheck(rec);
+  document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
+  if (!silent) setPill("done", t("done"));
+  view.sync(); updateStats(); updateUI(); scheduleSave();
+  if ($set("finalPass", false) && rec.chunks.length && p.lang) runFinalPass(rec);
+}
+// optional higher-accuracy final pass: the whole recording through the file API (worker's beam),
+// replacing the paragraph's words once; worker messages are ordered, so it runs after any replay
+function runFinalPass(rec) {
+  const p = rec.para, mi = MODEL_OF[p.lang];
+  if (mi == null) return;
+  const file = MODELS[mi].file;
+  if (!engine.loaded[file]) { engine.ensureModel(file).catch(() => {}); return; }
+  let n = 0; for (const c of rec.chunks) n += c.length;
+  const x = new Float32Array(n); let k = 0;
+  for (const c of rec.chunks) { x.set(f32FromI16(c), k); k += c.length; }
+  fileBusy = true; pendingFile = { pi: rec.pi, words: [], final: true };
+  setPill("", t("finalizing"));
+  engine.transcribe(file, code(file, p.lang), x);
+}
+function recFloat(rec) {
+  const n = rec.chunks.reduce((a, c) => a + c.length, 0), x = new Float32Array(n);
+  let k = 0; for (const c of rec.chunks) { x.set(f32FromI16(c), k); k += c.length; }
+  return x;
+}
+
+// ---- language auto-detect (tinylid), as in the official demo ----
+const LID_AT = [[1, 0.85], [2, 0.75], [5, 0.6], [10, 0.6], [20, 0.6]];
+const LID_MOVE = 0.4;
+function speechOnly(a) {
+  const hop = 480, nfr = Math.floor(a.length / hop);
+  if (!nfr) return a.subarray(0, 0);
+  const db = new Float32Array(nfr);
+  for (let f = 0; f < nfr; f++) { let e = 0; for (let i = f * hop; i < (f + 1) * hop; i++) e += a[i] * a[i]; db[f] = 10 * Math.log10(e / hop + 1e-12); }
+  const fl = [...db].sort((x, y) => x - y)[Math.floor(nfr * 0.1)];
+  const thr = Math.max(fl + 12, -55), pad = Math.round(0.2 / 0.03);
+  const keep = new Uint8Array(nfr);
+  for (let f = 0; f < nfr; f++) if (db[f] > thr) for (let g = Math.max(0, f - pad); g <= Math.min(nfr - 1, f + pad); g++) keep[g] = 1;
+  const out = new Float32Array(keep.reduce((s, k) => s + k, 0) * hop);
+  let o = 0;
+  for (let f = 0; f < nfr; f++) if (keep[f]) { out.set(a.subarray(f * hop, (f + 1) * hop), o); o += hop; }
+  return out;
+}
+async function verdict(x, sec, minP) {
+  const sp = speechOnly(x);
+  if (sp.length < sec * 16000) return undefined;
+  const r = await engine.detect(sp.slice(0, sec * 16000));
+  if (r) r.sure = r.p >= minP && r.lang !== "other";
+  return r;
+}
+const likeliest = r => r.top.find(x => x.lang in MODEL_OF && x.p >= 0.1) || null;
+function autoStep(rec) {
+  if (rec.busy || rec.done || rec.step >= LID_AT.length) return;
+  const [sec, minP] = LID_AT[rec.step], n = rec.chunks.reduce((a, c) => a + c.length, 0);
+  if (n < sec * 16000) return;
+  rec.busy = true;
+  verdict(recFloat(rec), sec, minP).then(r => {
+    rec.busy = false;
+    if (r !== undefined) rec.step++;
+    if (!r || !r.sure) return;
+    if (!(r.lang in MODEL_OF)) { if (recording === rec) setPill("", t("noModelLang", langName(r.lang), nfi(Math.round(100 * r.p)), langName(rec.lang))); return; }
+    if (r.lang === rec.lang) { rec.confirmed = true; saveLang(r.lang); rec.para.lang = r.lang; if (recording === rec) setPill("", t("detecting", langName(r.lang), nfi(Math.round(100 * r.p)))); return; }
+    if (rec.confirmed && r.p < 0.8) return;
+    saveLang(r.lang); rec.confirmed = true;
+    switchTo(rec, r);
+  });
+}
+async function finalCheck(rec) {
+  if (rec.confirmed || !rec.chunks.length) return;
+  const x = recFloat(rec), sec = speechOnly(x).length / 16000;
+  if (sec < 0.5 || sec > 30) return;
+  const r = await verdict(x, sec, 0.6);
+  if (!r) return;
+  if (r.sure) { if (!(r.lang in MODEL_OF)) return; saveLang(r.lang); if (r.lang !== rec.lang) { await switchTo(rec, r); return; } return; }
+  const lk = likeliest(r);
+  if (lk && lk.p >= LID_MOVE && lk.lang !== rec.lang) await switchTo(rec, lk, false);
+}
+async function switchTo(rec, r, sure = true) {
+  const mi = MODEL_OF[r.lang];
+  if (recording === rec) setPill("", t("switching", langName(r.lang), nfi(Math.round(100 * r.p))));
+  try { await engine.ensureModel(MODELS[mi].file); } catch { return; }
+  if ((recording && recording !== rec) || (rec.done && transcript.paras[rec.pi] !== rec.para)) return;
+  rec.lang = r.lang; rec.file = MODELS[mi].file; rec.para.lang = r.lang; rec.para.modelFile = rec.file; rec.switched = true;
+  const live = recording === rec;
+  engine.replay(rec.file, code(rec.file, r.lang), rec.chunks.map(f32FromI16), !live);
+  if ($set("autoUnload", true)) engine.unloadOthers(rec.file);
+  if (live) setPill("", sure ? t("whatDetected", langName(r.lang), nfi(Math.round(100 * r.p))) : t("whatLikeliest", langName(r.lang), nfi(Math.round(100 * r.p))));
+}
+
+// ---------------------------------------------------------------- file transcription
+async function transcribeFile(f) {
+  if (!engine.ready || recording || fileBusy) return;
+  if (f.size > 2 * 1024 * 1024 * 1024) return toast(t("fileBig"), "err");
+  if (view.editing) view.setEditing(false);
+  fileBusy = true;
+  const note = ensureNote();
+  note.title = note.title || f.name.replace(/\.[^.]+$/, "");
+  $("docTitle").value = note.title;
+  note.date = new Date().toISOString();
+  transcript.newParagraph({ lang: null, modelFile: null });
+  const pi = transcript.paras.length - 1;
+  const url = URL.createObjectURL(f);
+  audioUrls.set("file:" + pi, url);
+  pendingFile = { pi, words: [], final: false, audio: { src: url, durSec: 0, key: note.id + ":" + pi }, noteId: note.id };
+  setPill("", t("decoding", f.name));
+  updateUI(); updateStats(); view.sync();
+  try {
+    const tmp = new AudioContext(), dec = await tmp.decodeAudioData(await f.arrayBuffer()); tmp.close();
+    const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
+    const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
+    const x = (await off.startRendering()).getChannelData(0).slice();
+    pendingFile.durSec = dec.duration;
+    if (dec.duration <= 600) pendingFile.wav = () => wavBlob([i16FromF32(x)]);
+    let L = auto() ? null : theLang(), file;
+    if (auto()) {
+      let r = null, first = null;
+      const sp = speechOnly(x).length / 16000;
+      for (const [sec, minP] of [[Math.min(30, sp), 0.6], ...[...LID_AT].reverse()]) {
+        if (sec < 0.5) continue;
+        r = await verdict(x, sec, minP);
+        first = first || r;
+        if (r?.sure) break;
+      }
+      let mi2;
+      if (r?.sure && r.lang in MODEL_OF) { L = r.lang; mi2 = MODEL_OF[L]; saveLang(L); setPill("", t("detectedFile", langName(L), nfi(Math.round(100 * r.p)))); }
+      else {
+        const lk = first && !first.sure ? likeliest(first) : null;
+        if (lk && (lk.p >= LID_MOVE || !savedLang())) { L = lk.lang; mi2 = MODEL_OF[L]; setPill("", t("unsureFile", langName(L), nfi(Math.round(100 * lk.p)))); }
+        else { L = lastLang(); mi2 = MODEL_OF[L]; setPill("", r?.sure ? t("soundsLikeNoModel", langName(r.lang), langName(L)) : t("unsureFileCur", langName(L))); }
+      }
+      file = MODELS[mi2].file;
+      await engine.ensureModel(file);
+    } else { file = MODELS[+modelSel].file; await engine.ensureModel(file); }
+    transcript.paras[pi].lang = L; transcript.paras[pi].modelFile = file;
+    setPill("", t("transcribing"));
+    engine.transcribe(file, code(file, L), x);
+    if ($set("autoUnload", true)) engine.unloadOthers(file);
+  } catch (err) {
+    fileBusy = false; pendingFile = null;
+    setPill("err", t("fileFail", err.message || "?"));
+    updateUI();
+  }
+}
+
+// ---------------------------------------------------------------- exports / clipboard
+function cuesOf(model) {
+  const cues = [];
+  model.paras.forEach((p, pi) => {
+    if (p.edited) return;
+    let cur = null;
+    for (const w of p.words) {
+      if (w.text === "\n" || w.text === "\n\n") continue;
+      const st = w.start ?? 0, en = w.end ?? st + 0.3;
+      if (!cur) cur = { start: st, end: en, words: [w.text] };
+      else if (cur.words.length >= 8 || st - cur.end > 0.9 || st - cur.start > 5) { cues.push(cur); cur = { start: st, end: en, words: [w.text] }; }
+      else { cur.words.push(w.text); cur.end = en; }
+    }
+    if (cur) cues.push(cur);
+  });
+  return cues.filter(c => c.words.length);
+}
+const pad2 = n => String(Math.floor(n)).padStart(2, "0");
+const subT = (s, sep) => { const ms = Math.round((s % 1) * 1000), tot = Math.floor(s); return `${pad2(tot / 3600)}:${pad2(tot % 3600 / 60)}:${pad2(tot % 60)}${sep}${String(ms).padStart(3, "0")}`; };
+const buildSrt = cues => cues.map((c, i) => `${i + 1}\n${subT(c.start, ",")} --> ${subT(Math.max(c.end, c.start + 0.4), ",")}\n${c.words.join(" ")}\n`).join("\n");
+const buildVtt = cues => "WEBVTT\n\n" + cues.map(c => `${subT(c.start, ".")} --> ${subT(Math.max(c.end, c.start + 0.4), ".")}\n${c.words.join(" ")}\n`).join("\n");
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
+function dlText(name, text, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("expMenu").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-fmt]"); if (!b) return;
+  $("expMenu").classList.remove("open");
+  const fmt = b.dataset.fmt, note = notes.active;
+  if (fmt === "txt") { const tx = transcript.text(); if (tx) dlText(`talky-${stamp()}.txt`, tx, "text/plain;charset=utf-8"); return; }
+  if (transcript.paras.some(p => p.edited)) { const ok = transcript.paras.filter(p => !p.edited).length; if (!ok) return toast(t("exportedNoTs"), "err"); }
+  const cues = cuesOf(transcript);
+  if (!cues.length) return toast(t("exportedNoTs"), "err");
+  if (fmt === "srt") dlText(`talky-${stamp()}.srt`, buildSrt(cues), "application/x-subrip");
+  if (fmt === "vtt") dlText(`talky-${stamp()}.vtt`, buildVtt(cues), "text/vtt");
+  if (fmt === "json") dlText(`talky-${stamp()}.json`, JSON.stringify({
+    app: "Talky", version: 3, date: new Date().toISOString(), title: note?.title || "", language: note?.lang || null,
+    model: note?.modelFile || null, durationSec: Math.round(note?.durSec || 0), text: transcript.text(),
+    paragraphs: transcript.paras.map((p, i) => ({ language: p.lang, durationSec: p.durSec || null, edited: !!p.edited, text: p.edited ? p.text : undefined, words: p.edited ? undefined : p.words.map(w => ({ text: w.text, start: w.start, end: w.end ?? null, join: !!w.join })) })),
+  }, null, 1), "application/json");
+});
+$("copyBtn").addEventListener("click", async () => {
+  const tx = transcript.text(); if (!tx) return;
+  try { await navigator.clipboard.writeText(tx); toast(t("copied")); }
+  catch { const ta = document.createElement("textarea"); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast(t("copied")); }
+});
+$("shareBtn").addEventListener("click", async () => {
+  const tx = transcript.text(); if (!tx) return;
+  try { if (navigator.share && navigator.canShare?.({ text: tx })) await navigator.share({ title: $("docTitle").value || "Talky", text: tx }); else { await navigator.clipboard.writeText(tx); toast(t("copied")); } } catch {}
+});
+$("clearBtn").addEventListener("click", () => {
+  const prevParas = transcript.paras;
+  if (recording) { recording.cleared = true; }
+  transcript.paras = recording ? [recording.para] : [];
+  if (recording) { recording.para.words.length = 0; recording.para.rev++; }
+  view.sync(); updateStats(); scheduleSave();
+  toast(t("cleared"), "", () => { transcript.paras = prevParas; view.rebuild(); updateStats(); scheduleSave(); });
+});
+$("editBtn").addEventListener("click", () => {
+  view.setEditing(!view.editing);
+  $("editBtn").classList.toggle("active", view.editing);
+  $("editHint").hidden = !view.editing;
+  updateUI();
+});
+$("transcript").addEventListener("input", () => { if (view.editing) { updateStats(); scheduleSave(); } });
+$("player").addEventListener("play", updatePlayButton);
+$("player").addEventListener("pause", updatePlayButton);
+$("player").addEventListener("timeupdate", () => {
+  const a = $("player");
+  $("apSeek").value = a.duration ? Math.round(a.currentTime / a.duration * 1000) : 0;
+  $("apTime").textContent = fmtDur(a.currentTime) + (a.duration ? " / " + fmtDur(a.duration) : "");
+});
+$("apSeek").addEventListener("input", () => { const a = $("player"); if (a.duration) { a.currentTime = +$("apSeek").value / 1000 * a.duration; } });
+const _sync = view.sync.bind(view);
+view.sync = () => { _sync(); $("audioStrip").classList.toggle("hidden", !transcript.paras.some(p => p.audio && !p.edited)); };
+const _rebuild = view.rebuild.bind(view);
+view.rebuild = () => { _rebuild(); $("audioStrip").classList.toggle("hidden", !transcript.paras.some(p => p.audio && !p.edited)); };
+function updatePlayButton() {
+  const playing = !$("player").paused;
+  $("playAllBtn").classList.toggle("playing", playing);
+}
+$("playAllBtn").addEventListener("click", () => {
+  const a = $("player");
+  if (!a.paused) { a.pause(); return; }
+  const p = [...transcript.paras].reverse().find(p => p.audio);
+  if (p) { const pi = transcript.paras.indexOf(p); if (a.src !== p.audio.src) a.src = p.audio.src; a.currentTime = 0; a.play().catch(() => {}); }
+});
+
+// ---------------------------------------------------------------- UI state
+function updateUI() {
+  const busy = !!recording || fileBusy || starting;
+  $("recordBtn").disabled = !engine.ready || fileBusy || starting;
+  $("recordBtn").classList.toggle("is-recording", !!recording);
+  $("recordBtnLabel").textContent = recording ? t("stopRec") : t("startRec");
+  $("pauseBtn").disabled = !recording;
+  $("pauseBtn").classList.toggle("is-paused", !!recording && recorder.paused);
+  $("comboBtn").disabled = !engine.ready || busy;
+  $("subLangSelect").disabled = !engine.ready || busy;
+  $("filebtn").disabled = !engine.ready || busy;
+  $("micSel").disabled = busy;
+  $("editBtn").disabled = !!recording || fileBusy || !transcript.text().trim();
+  $("livePill").classList.toggle("live", !!recording);
+}
+// ---- waveform (real amplitude; rAF only while recording) ----
+let waveRaf = 0;
+const waveBars = new Float32Array(48);
+function startWave() {
+  cancelAnimationFrame(waveRaf);
+  const c = $("wave"), ctx = c.getContext("2d");
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  const resize = () => { const r = c.getBoundingClientRect(); c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr); };
+  resize();
+  const step = () => {
+    if (!recording) { ctx.clearRect(0, 0, c.width, c.height); waveRaf = 0; return; }
+    const lv = recorder.level();
+    waveBars.copyWithin(0, 1); waveBars[waveBars.length - 1] = lv;
+    ctx.clearRect(0, 0, c.width, c.height);
+    const w = c.width / waveBars.length, h = c.height;
+    const cs = getComputedStyle(document.documentElement);
+    ctx.fillStyle = cs.getPropertyValue("--live").trim() || "#ef4444";
+    for (let i = 0; i < waveBars.length; i++) {
+      const bh = Math.max(2 * dpr, waveBars[i] * h);
+      ctx.roundRect(i * w + w * 0.2, (h - bh) / 2, w * 0.6, bh, w * 0.3);
+      ctx.fill();
+    }
+    waveRaf = requestAnimationFrame(step);
+  };
+  waveRaf = requestAnimationFrame(step);
+}
+function stopWave() { cancelAnimationFrame(waveRaf); waveRaf = 0; const c = $("wave"); c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+
+// ---- recorder events ----
+recorder.addEventListener("statechange", () => updateUI());
+recorder.addEventListener("lost", () => { toast(t("micLost"), "err"); if (recording) stopRecording(true); });
+recorder.addEventListener("error", ev => { toast(ev.detail?.code === "stalled" ? t("micStalled") : t("micFail", ev.detail?.message || ""), "err"); if (recording) stopRecording(true); });
+recorder.addEventListener("mute", ev => { if (!recording) return; if (ev.detail) { setPill("", t("micSysMuted")); } else setPill("", auto() ? t("listeningDetect", langName(recording.lang)) : t("listeningLang", langName(theLang()))); });
+
+$("recordBtn").addEventListener("click", () => recording ? stopRecording() : startRecording());
+$("pauseBtn").addEventListener("click", () => { if (recording) { recorder.togglePause(); updateUI(); if (!recorder.paused) setPill("", auto() ? t("listeningDetect", langName(recording.lang)) : t("listeningLang", langName(theLang()))); } });
+$("audioInput").addEventListener("change", () => { const f = $("audioInput").files[0]; $("audioInput").value = ""; if (f) transcribeFile(f); });
+$("filebtn").addEventListener("click", () => $("audioInput").click());
+$("emptyState").addEventListener("click", () => $("audioInput").click());
+let dragDepth = 0;
+document.addEventListener("dragover", ev => ev.preventDefault());
+document.addEventListener("dragenter", ev => { ev.preventDefault(); if (++dragDepth === 1) document.body.classList.add("dragover"); });
+document.addEventListener("dragleave", ev => { ev.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragover"); } });
+document.addEventListener("drop", ev => { ev.preventDefault(); dragDepth = 0; document.body.classList.remove("dragover"); if (ev.dataTransfer.files[0]) transcribeFile(ev.dataTransfer.files[0]); });
+
+// ---- microphone picker ----
+async function refreshMicList() {
+  const devs = await listMicrophones();
+  const sel = $("micSel");
+  if (devs.length < 2) { sel.hidden = true; return; }
+  const saved = $set("mic", "");
+  sel.innerHTML = `<option value="">${esc(t("micDefault"))}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t("micN", nfi(i + 1)))}</option>`).join("");
+  sel.hidden = false;
+  if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+}
+$("micSel").addEventListener("change", () => Settings.set("mic", $("micSel").value));
+
+// ---- language picker ----
+function renderComboLabel() {
+  $("comboSelectedLabel").textContent = auto() ? t("autoModel") : packTitle(MODELS[+modelSel]);
+  $("comboStatusDot").className = "lang-pill-dot " + comboDotClass();
+  fillSubLang();
+}
+function comboDotClass() {
+  const f = auto() ? MODELS[MODEL_OF[lastLang()]]?.file : MODELS[+modelSel]?.file;
+  const s = stateOf(f);
+  return s === "verified" || s === "ready" || s === "loading" ? "saved" : s === "downloading" ? "busy" : (s === "failed" ? "err" : "");
+}
+function fillSubLang() {
+  const sel = $("subLangSelect");
+  if (auto() || MODELS[+modelSel]?.langs.length <= 1) { sel.hidden = true; sel.innerHTML = ""; return; }
+  const M = MODELS[+modelSel], keep = sel.value;
+  sel.innerHTML = M.langs.map(l => `<option value="${l}">${esc(langName(l))}</option>`).join("");
+  const ui = (navigator.language || "en").slice(0, 2);
+  const v = M.langs.find(l => l === ui) || M.langs[0];
+  sel.value = M.langs.includes(keep) ? keep : v;
+  sel.hidden = false;
+}
+$("subLangSelect").addEventListener("change", () => { const tv = $("subLangSelect").value; if (tv.includes("-")) try { localStorage.setItem("tinyasr.variant." + base(tv), tv); } catch {} });
+function dlBtnFor(file) {
+  const s = stateOf(file);
+  if (s === "downloading") { const st = store.get(file); return `<button class="combo-dl-btn" disabled>${nfi(st.total ? Math.round(st.got / st.total * 100) : 0)}${pct()}</button>`; }
+  if (s === "verified" || s === "ready" || s === "loading") return `<button class="combo-dl-btn saved" disabled>✓ ${esc(t("saved"))}</button>`;
+  if (s === "interrupted") return `<button class="combo-dl-btn" data-dl="${esc(file)}">${esc(t("cont"))}</button>`;
+  return `<button class="combo-dl-btn" data-dl="${esc(file)}">${esc(t("retry"))}</button>`;
+}
+function renderComboList() {
+  const q = $("langSearch").value.trim().toLowerCase(), list = $("comboList");
+  let html = `<div class="combo-item${modelSel === "auto" ? " selected" : ""}" data-v="auto">
+    <div class="combo-item-info"><span class="combo-item-name">${esc(t("autoModel"))}</span>
+    <span class="combo-item-sub">${esc(isRTL() ? "زبان گفتار به‌طور خودکار تشخیص داده می‌شود (tinylid)" : "the spoken language is detected automatically (tinylid)")}</span></div></div>`;
+  for (const [i, M] of MODELS.entries()) {
+    const subs = M.langs.slice(0, 6).map(langName).join(" · ") + (M.langs.length > 6 ? " …" : "");
+    if (q && !(packTitle(M) + " " + M.en + " " + subs + " " + M.file).toLowerCase().includes(q)) continue;
+    const st = stateOf(M.file);
+    const dl = st === "not_downloaded" || st === "failed" || st === "interrupted" ? `<button class="combo-dl-btn" data-dl="${esc(M.file)}">${esc(st === "not_downloaded" ? t("download") : t("retry"))}</button>` : "";
+    html += `<div class="combo-item${String(i) === modelSel ? " selected" : ""}" data-v="${i}">
+    <div class="combo-item-info"><span class="combo-item-name">${esc(packTitle(M))}</span>
+    <span class="combo-item-sub"><bdi dir="ltr">~${M.mb.toFixed(1)} MB</bdi> • ${esc(subs)}</span></div>${dl}</div>`;
+  }
+  list.innerHTML = html;
+}
+$("comboBtn").addEventListener("click", ev => { ev.stopPropagation(); const open = $("comboPopover").classList.toggle("open"); $("comboBtn").setAttribute("aria-expanded", String(open)); if (open) { renderComboList(); $("langSearch").focus(); $("langSearch").select(); } });
+$("langSearch").addEventListener("input", renderComboList);
+$("langSearch").addEventListener("keydown", ev => {
+  const items = [...$("comboList").querySelectorAll(".combo-item")];
+  const at = items.findIndex(x => x.classList.contains("active"));
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const n2 = ev.key === "ArrowDown" ? Math.min(items.length - 1, at + 1) : Math.max(0, at - 1); items.forEach(x => x.classList.remove("active")); items[n2]?.classList.add("active"); items[n2]?.scrollIntoView({ block: "nearest" }); }
+  else if (ev.key === "Enter") { ev.preventDefault(); (items[at >= 0 ? at : 0])?.click(); }
+  else if (ev.key === "Escape") $("comboPopover").classList.remove("open");
+});
+$("comboList").addEventListener("click", ev => {
+  const dl = ev.target.closest("[data-dl]");
+  if (dl) { ev.stopPropagation(); queuePreload(dl.dataset.dl); return; }
+  const it = ev.target.closest(".combo-item"); if (!it) return;
+  modelSel = it.dataset.v;
+  Settings.set("modelSel", modelSel);
+  renderComboLabel();
+  $("comboPopover").classList.remove("open");
+  $("comboBtn").setAttribute("aria-expanded", "false");
+});
+async function queuePreload(file) {
+  const M = MODELS.find(m => m.file === file); if (!M) return;
+  if (stateOf(file) === "downloading") return;
+  try { await store.getBytes(file); toast(t("dlDone", packTitle(M))); }
+  catch (e) {
+    if (e.message === "sha256-mismatch") promptShaMismatch(e, file, () => queuePreload(file));
+    else if (e.message !== "interrupted") toast(t("errModel", e.message || "?"), "err");
+  }
+  syncModelUI();
+}
+async function promptShaMismatch(err, file, retry) {
+  const useIt = window.confirm(t("shaMismatch") + `\n\n${file}\nsha256 ${err.digest.slice(0, 16)}… ≠ ${err.known.slice(0, 16)}…`);
+  if (useIt) { await store.acceptUnverified(file, err); retry(); }
+}
+// ---- global download bar ----
+let dlT0 = 0;
+function dlBarShow(name, got, total) {
+  const bar = $("dlBar");
+  if (!name) { bar.classList.remove("show"); return; }
+  bar.classList.add("show");
+  $("dlBarFill").style.width = (total ? Math.min(100, got / total * 100) : 5) + "%";
+  const spd = performance.now() - dlT0 > 800 ? (got / 1e6 / ((performance.now() - dlT0) / 1000)).toFixed(1) : "";
+  const M = MODELS.find(m => m.file === name);
+  $("dlBarText").textContent = `${M ? packTitle(M) : name} — ${t("dlMB", nf(got / 1e6), nf(total / 1e6), spd)}`;
+}
+store.hooks.onProgress = (name, got, total) => { if (!dlBarShow.on) { dlT0 = performance.now(); dlBarShow.on = true; } dlBarShow(name, got, total); };
+store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); };
+$("dlCancel").addEventListener("click", () => store.cancel());
+function syncModelUI() { renderComboLabel(); if ($("comboPopover").classList.contains("open")) renderComboList(); if ($("modelsModal").classList.contains("open")) renderManager(); }
+
+// ---------------------------------------------------------------- model manager
+const stateKey = s => ({ not_downloaded: "stNotDownloaded", downloading: "stDownloading", interrupted: "stInterrupted", failed: "stFailed", verified: "stVerified", loading: "stLoading", ready: "stReady", corrupted: "stCorrupted" }[s] || "stNotDownloaded");
+const badgeFor = s => `<span class="badge-state${["downloading", "failed", "corrupted", "interrupted", "ready"].includes(s) ? " " + s : ""}">${esc(t(stateKey(s)))}</span>`;
+async function renderManager() {
+  const u = await store.usage();
+  $("storageText").innerHTML = `<bdi dir="ltr">${nf(u.total / 1e6).toFixed(1)} MB</bdi> — ${esc(t("storageTotal", ""))} <bdi dir="ltr">${nf(u.quota / 1e6).toFixed(0)} MB</bdi>`;
+  $("storageFill").style.width = Math.min(100, Math.max(1.5, u.quota ? u.total / u.quota * 100 : 1.5)) + "%";
+  $("storagePersist").textContent = u.persistent ? t("storagePersistent") : t("storageVolatile");
+  $("modelGrid").innerHTML = MODELS.map(M => {
+    const s = stateOf(M.file), st = store.get(M.file);
+    const act = s === "verified" || s === "loading" || s === "ready"
+      ? `<button class="t-btn" data-mrm="${esc(M.file)}">${esc(t("remove"))}</button>`
+      : s === "downloading"
+        ? `<div class="mtrack"><div class="fill" style="width:${st.total ? Math.min(100, st.got / st.total * 100) : 3}%"></div></div>`
+        : `<button class="t-btn" data-mdl="${esc(M.file)}">${esc(s === "not_downloaded" ? t("download") : t("retry"))}</button>`;
+    return `<div class="model-card" data-f="${esc(M.file)}"><div><div class="model-card-head"><span class="model-name">${esc(packTitle(M))}</span><span class="model-size"><bdi dir="ltr">~${M.mb.toFixed(1)} MB</bdi></span></div>
+      <div class="model-langs">${esc(M.langs.slice(0, 8).map(langName).join(" · "))}${M.langs.length > 8 ? " …" : ""}</div></div>
+      <div class="model-actions">${badgeFor(s)}${act}</div></div>`;
+  }).join("");
+}
+$("modelGrid").addEventListener("click", ev => {
+  const get = ev.target.closest("[data-mdl]"); if (get) { queuePreload(get.dataset.mdl); return; }
+  const rm = ev.target.closest("[data-mrm]"); if (!rm) return;
+  const file = rm.dataset.mrm;
+  (async () => {
+    if (stateOf(file) === "ready" && (recording || fileBusy)) return toast(t("stopFirst"), "err");
+    await store.remove(file);
+    syncModelUI(); toast(t("removedModel", file));
+  })();
+});
+$("purgeBtn").addEventListener("click", async () => {
+  if (recording || fileBusy) return toast(t("stopFirst"), "err");
+  await store.purge(); engine.unloadAll(); syncModelUI(); toast(t("toastPurged"));
+});
+$("unloadAllBtn").addEventListener("click", () => { if (recording || fileBusy) return toast(t("stopFirst"), "err"); engine.unloadAll(); syncModelUI(); toast(t("toastUnloaded")); });
+$("baseMode").addEventListener("change", () => { $("baseRow").hidden = $("baseMode").value !== "custom"; });
+$("baseSave").addEventListener("click", () => { let u = $("baseUrl").value.trim(); if (u && !u.endsWith("/")) u += "/"; store.setBase(u); $("baseUrl").value = u; toast(t("toastBaseSaved")); });
+$("autoUnload").checked = $set("autoUnload", true);
+$("autoUnload").addEventListener("change", () => Settings.set("autoUnload", $("autoUnload").checked));
+$("finalPassChk").checked = $set("finalPass", false);
+$("finalPassChk").addEventListener("change", () => Settings.set("finalPass", $("finalPassChk").checked));
+$("keepAudioChk").checked = $set("keepAudio", true);
+$("keepAudioChk").addEventListener("change", () => Settings.set("keepAudio", $("keepAudioChk").checked));
+const importPicker = document.createElement("input");
+importPicker.type = "file"; importPicker.accept = ".tzf,.gz,.tzf.gz"; importPicker.hidden = true;
+document.body.append(importPicker);
+importPicker.addEventListener("change", async () => {
+  const f = importPicker.files[0]; importPicker.value = ""; if (!f) return;
+  try { const name = await store.importFile(f); toast(t("importOk", name)); syncModelUI(); } catch { toast(t("importBad"), "err"); }
+});
+$("importModelBtn").addEventListener("click", () => importPicker.click());
+
+// ---------------------------------------------------------------- library
+const fmtDate = ts => { try { return new Intl.DateTimeFormat(getUI() === "fa" ? "fa-IR" : "en-GB", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+function renderLibrary() {
+  const q = $("libSearch").value.trim().toLowerCase(), list = $("libList");
+  $("libCount").textContent = String(notes.list.length);
+  const filtered = notes.list.filter(n => (n.title || "").toLowerCase().includes(q) || (n.text || "").toLowerCase().includes(q));
+  if (!filtered.length) { list.innerHTML = `<div class="lib-empty">${esc(t("libEmpty"))}</div>`; return; }
+  list.innerHTML = "";
+  for (const n of filtered) {
+    const el = document.createElement("div");
+    el.className = `lib-item${n.id === notes.activeId ? " active" : ""}`;
+    el.dataset.id = n.id;
+    const wc = n.text?.trim() ? n.text.trim().split(/\s+/).length : 0;
+    el.innerHTML = `<div class="lib-item-top"><span class="lib-item-title">${esc(n.title || t("untitled"))}</span>
+      <div class="lib-item-actions"><button class="lib-mini-btn danger" data-del="${n.id}" type="button" aria-label="${esc(t("remove"))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div></div>
+      <div class="lib-item-preview">${esc((n.text || "").slice(0, 140)) || esc(t("emptyTitle"))}</div>
+      <div class="lib-item-meta"><span>${esc(fmtDate(n.date))}</span>${n.durSec ? `<span>• ${fmtDur(n.durSec)}</span>` : ""}${wc ? `<span>• ${nfi(wc)}</span>` : ""}${n.hasAudio ? `<span>• ♪</span>` : ""}</div>`;
+    list.appendChild(el);
+  }
+}
+$("libList").addEventListener("click", async ev => {
+  const del = ev.target.closest("[data-del]");
+  if (del) { ev.stopPropagation(); deleteNote(del.dataset.del); return; }
+  const item = ev.target.closest(".lib-item"); if (!item) return;
+  if (recording || fileBusy) return toast(t("stopFirst"), "err");
+  await loadNote(item.dataset.id);
+});
+$("newNoteBtn").addEventListener("click", () => { if (recording || fileBusy) return toast(t("stopFirst"), "err"); createNewNote(); });
+$("libSearch").addEventListener("input", renderLibrary);
+function createNewNote() {
+  if (view.editing) view.setEditing(false);
+  player.stop();
+  const n = notes.create();
+  transcript.paras = [];
+  view.rebuild(); updateStats();
+  loadNoteIntoEditor(n);
+  renderLibrary();
+}
+function loadNoteIntoEditor(n) {
+  if (!n) return;
+  $("docTitle").value = n.title || "";
+  $("docDate").textContent = fmtDate(n.date);
+  $("docLangBadge").textContent = n.lang ? langName(n.lang) : "";
+  $("docLangBadge").hidden = !n.lang;
+}
+$("docTitle").addEventListener("input", () => { const n = notes.active; if (n) { n.title = $("docTitle").value.trim(); notes.save(); renderLibrary(); } });
+async function loadNote(id) {
+  const n = notes.list.find(x => x.id === id); if (!n) return;
+  if (view.editing) view.setEditing(false);
+  notes.activeId = id;
+  player.stop();
+  transcript.paras = Notes.toModel(n);
+  for (const [i, p] of transcript.paras.entries()) {
+    const key = id + ":" + i;
+    let url = audioUrls.get(key);
+    if (!url) { const blob = await AudioStore.get(key); if (blob) { url = URL.createObjectURL(blob); audioUrls.set(key, url); } }
+    if (url) p.audio = { src: url, durSec: p.durSec, key };
+  }
+  view.rebuild(); updateStats(); loadNoteIntoEditor(n); renderLibrary();
+}
+function deleteNote(id) {
+  const idx = notes.list.findIndex(n => n.id === id); if (idx < 0) return;
+  const [n] = notes.list.splice(idx, 1); notes.save();
+  for (const [k, u] of audioUrls) if (k.startsWith(id + ":")) { URL.revokeObjectURL(u); audioUrls.delete(k); }
+  for (let i = 0; i < (n.paras?.length || 1); i++) AudioStore.delete(id + ":" + i);
+  const active = notes.activeId === id;
+  if (active) { notes.activeId = notes.list[0]?.id || null; transcript.paras = []; view.rebuild(); updateStats(); loadNoteIntoEditor(notes.active); }
+  renderLibrary();
+  toast(t("deleted"), "", () => { notes.restore(n, idx); renderLibrary(); });
+}
+window.addEventListener("pagehide", () => { saveNow(); if (recording) stopRecording(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
+function updateNet() { $("netDot").classList.toggle("off", !navigator.onLine); $("netDot").title = navigator.onLine ? t("online") : t("offline"); }
+window.addEventListener("online", updateNet);
+window.addEventListener("offline", updateNet);
+
+// ---------------------------------------------------------------- settings, onboarding, theme, shortcuts, i18n
+function applyI18n() {
+  const d = I18N[getUI()];
+  document.documentElement.lang = getUI();
+  document.documentElement.dir = isRTL() ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
+  document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
+  $("langBtn").textContent = isRTL() ? "EN" : "فا";
+  $("langSearch").placeholder = t("searchLang");
+  $("libSearch").placeholder = t("searchLib");
+  $("docTitle").placeholder = t("docTitlePh");
+  $("transcript").setAttribute("data-placeholder", t("prosePh"));
+  $("fontSel").innerHTML = `<option value="">وزیرمتن / Vazirmatn</option><option value="estedad">استعداد / Estedad</option><option value="shabnam">شبنم / Shabnam</option><option value="system">${isRTL() ? "فونت سیستم" : "System font"}</option>`;
+  $("fontSel").value = $set("font", "");
+  $("baseMode").options[0].textContent = t("baseAuto");
+  $("baseMode").options[1].textContent = t("baseCustom");
+  $("recordBtnLabel").textContent = recording ? t("stopRec") : t("startRec");
+  document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
+  renderShortcuts(); renderComboLabel(); renderLibrary(); updateStats(); syncModelUI(); updateUI();
+  if (notes.active) loadNoteIntoEditor(notes.active);
+}
+$("langBtn").addEventListener("click", () => { setUI(isRTL() ? "en" : "fa"); applyI18n(); });
+function applyTheme() {
+  const pref = $set("theme", "auto");
+  const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("themeBtn").classList.toggle("is-dark", dark);
+}
+$("themeBtn").addEventListener("click", () => { const dark = document.documentElement.dataset.theme === "dark"; Settings.set("theme", dark ? "light" : "dark"); applyTheme(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+const FONT_FILES = { estedad: "fonts/Estedad-var.woff2", shabnam: "fonts/Shabnam-Regular.woff2" };
+function ensureFontFace(f) {
+  if (!f || f === "system" || document.getElementById("ff-" + f)) return;
+  const st = document.createElement("style"); st.id = "ff-" + f;
+  st.textContent = f === "shabnam"
+    ? '@font-face{font-family:"Shabnam";src:url("fonts/Shabnam-Regular.woff2") format("woff2");font-weight:400;font-display:swap}@font-face{font-family:"Shabnam";src:url("fonts/Shabnam-Bold.woff2") format("woff2");font-weight:700;font-display:swap}'
+    : `@font-face{font-family:"Estedad";src:url("${FONT_FILES[f]}") format("woff2");font-weight:100 900;font-display:swap}`;
+  document.head.append(st);
+}
+function applyFont() {
+  const f = $set("font", "");
+  if (f) document.documentElement.dataset.font = f; else delete document.documentElement.dataset.font;
+  ensureFontFace(f);
+  $("fontSel").value = f;
+}
+$("fontSel").addEventListener("change", () => { Settings.set("font", $("fontSel").value); applyFont(); });
+function fsStep(dd) {
+  const cur = parseFloat(getComputedStyle($("transcript")).fontSize) || 17;
+  const v = Math.min(28, Math.max(13, cur + dd));
+  document.documentElement.style.setProperty("--doc-font-size", v + "px");
+  Settings.set("fs", v);
+}
+$("fontDownBtn").addEventListener("click", () => fsStep(-1));
+$("fontUpBtn").addEventListener("click", () => fsStep(1));
+$("focusBtn").addEventListener("click", () => { document.body.classList.toggle("focus-mode"); $("focusBtn").classList.toggle("active"); });
+$("libraryToggleBtn").addEventListener("click", () => { const closed = $("workspace").classList.toggle("library-closed"); $("libraryToggleBtn").classList.toggle("active", !closed); });
+$("modelsBtn").addEventListener("click", () => { renderManager(); $("modelsModal").classList.add("open"); });
+$("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); $("modelsModal").classList.add("open"); });
+$("openSettingsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openSettings(); });
+$("settingsBtn").addEventListener("click", () => openSettings());
+$("helpBtn").addEventListener("click", () => $("helpModal").classList.add("open"));
+$("openHelpMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); $("helpModal").classList.add("open"); });
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $(b.dataset.close).classList.remove("open")));
+document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); }));
+$("moreBtn").addEventListener("click", e => { e.stopPropagation(); $("moreMenu").classList.toggle("open"); });
+$("expBtn").addEventListener("click", e => { e.stopPropagation(); $("expMenu").classList.toggle("open"); });
+document.addEventListener("click", e => {
+  if (!e.target.closest("#comboWrap")) { $("comboPopover").classList.remove("open"); $("comboBtn").setAttribute("aria-expanded", "false"); }
+  if (!e.target.closest(".menu-wrap")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
+});
+// search in the transcript: count + Enter to jump
+$("q").addEventListener("input", () => { const q = $("q").value.trim().toLowerCase(), txt = transcript.text().toLowerCase(); $("qCnt").textContent = q ? t("matches", nfi(txt.split(q).length - 1)) : ""; });
+$("q").addEventListener("keydown", ev => {
+  if (ev.key !== "Enter") return;
+  const q = $("q").value.trim().toLowerCase(); if (!q) return;
+  if (view.editing) { const r = document.createRange(); const sel = getSelection(); const node = $("transcript").firstChild; if (!node) return; const idx = node.textContent.toLowerCase().indexOf(q, ($("transcript")._from || 0)); const at = idx >= 0 ? idx : node.textContent.toLowerCase().indexOf(q); if (at < 0) return; $("transcript")._from = at + q.length; r.setStart(node, at); r.setEnd(node, at + q.length); sel.removeAllRanges(); sel.addRange(r); return; }
+  const pe = view.paraEls; let from = $("transcript")._from || 0;
+  for (const [pi, p] of transcript.paras.entries()) {
+    if (p.edited) continue;
+    for (const w of p.words) { const s = pe[pi]?.wordEls.get(w); if (!s) continue; if (w.text.toLowerCase().includes(q) && from <= 0) { s.scrollIntoView({ block: "center" }); s.classList.add("hit"); setTimeout(() => s.classList.remove("hit"), 1200); $("transcript")._from = -1; return; } from--; }
+  }
+  $("transcript")._from = 0;
+});
+// ---- shortcuts (configurable) ----
+const DEFAULT_KEYS = { record: "r", pause: "p", search: "/" };
+const keyLabel = k => ({ "/": "/", " ": "Space" }[k] || k.toUpperCase());
+function renderShortcuts() {
+  const k = { ...DEFAULT_KEYS, ...$set("keys", {}) };
+  $("shortcuts").innerHTML = [[t("kRecord"), keyLabel(k.record)], [t("kPause"), keyLabel(k.pause)], [t("kSearch"), keyLabel(k.search)], [t("kTheme"), "T"], [t("kLang"), "L"], [t("kEsc"), "Esc"]]
+    .map(([a, b]) => `<div class="shcut"><span>${esc(a)}</span><span class="k"><kbd>${esc(b)}</kbd></span></div>`).join("");
+  for (const id of ["keyRecord", "keyPause", "keySearch"]) { const el = $(id); if (el) el.textContent = keyLabel(k[id.slice(3).toLowerCase()]); }
+}
+function captureKey(id, name) {
+  const el = $(id);
+  el.textContent = t("pressKey");
+  const onKey = ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    const k = ev.key.length === 1 ? ev.key.toLowerCase() : "";
+    const keys = { ...DEFAULT_KEYS, ...$set("keys", {}) };
+    if (k && !"abcdefghijklmnopqrstuvwxyz/".includes(k)) { el.textContent = keyLabel(keys[name]); document.removeEventListener("keydown", onKey, true); return; }
+    if (k) keys[name] = k; else delete keys[name];
+    Settings.set("keys", keys);
+    document.removeEventListener("keydown", onKey, true);
+    renderShortcuts();
+  };
+  document.addEventListener("keydown", onKey, true);
+}
+$("keyRecord").addEventListener("click", () => captureKey("keyRecord", "record"));
+$("keyPause").addEventListener("click", () => captureKey("keyPause", "pause"));
+$("keySearch").addEventListener("click", () => captureKey("keySearch", "search"));
+document.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const keys = { ...DEFAULT_KEYS, ...$set("keys", {}) };
+  const k = ev.key.toLowerCase();
+  if (ev.target.matches?.("input, select, textarea") || ev.target.isContentEditable) {
+    if (ev.key === "Escape") { if (view.editing) $("editBtn").click(); else ev.target.blur(); }
+    if (ev.target === $("q") && ev.key === "Escape") $("q").blur();
+    return;
+  }
+  if (k === keys.search) { ev.preventDefault(); $("q").focus(); $("q").select(); return; }
+  if (k === keys.pause) { if (recording) $("pauseBtn").click(); return; }
+  if (k === keys.record) { if (!$("recordBtn").disabled) { ev.preventDefault(); $("recordBtn").click(); } return; }
+  if (k === "t") $("themeBtn").click();
+  else if (k === "l") $("langBtn").click();
+  else if (ev.key === "Escape") {
+    const open = document.querySelector(".modal-backdrop.open");
+    if (open) open.classList.remove("open");
+    else if ($("comboPopover").classList.contains("open")) $("comboPopover").classList.remove("open");
+    else if ($("expMenu").classList.contains("open") || $("moreMenu").classList.contains("open")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
+    else if (document.body.classList.contains("focus-mode")) { document.body.classList.remove("focus-mode"); $("focusBtn").classList.remove("active"); }
+  }
+});
+// ---- settings modal ----
+function openSettings() {
+  $("settingsModal").classList.add("open");
+  renderShortcuts();
+}
+// ---- onboarding (first run) ----
+function maybeOnboard() {
+  if ($set("onboarded", false)) return;
+  $("obModal").classList.add("open");
+}
+for (const b of document.querySelectorAll("[data-ob-lang]")) b.addEventListener("click", () => {
+  const v = b.dataset.obLang; modelSel = v; Settings.set("modelSel", v); renderComboLabel();
+  document.querySelectorAll("[data-ob-lang]").forEach(x => x.classList.toggle("sel", x === b));
+});
+$("obStart").addEventListener("click", () => { Settings.set("onboarded", true); $("obModal").classList.remove("open"); });
+$("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); $("obModal").classList.remove("open"); });
+// ---- PWA install ----
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").classList.remove("hidden"); });
+$("installBtn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); installEvt = null; $("installBtn").classList.add("hidden"); });
+window.addEventListener("appinstalled", () => { $("installBtn").classList.add("hidden"); toast(t("install") + " ✓"); });
+// ---- service worker: app shell cache + COOP/COEP fallback for hosts without headers ----
+if (window.isSecureContext && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    if (self.crossOriginIsolated) return;
+    let tried = false;
+    try { tried = sessionStorage.getItem("talky.coi") === "1"; sessionStorage.setItem("talky.coi", "1"); } catch {}
+    if (!tried) location.reload();
+  }).catch(err => console.warn("sw.js:", err));
+}
+
+// ---------------------------------------------------------------- init
+(async () => {
+  applyTheme(); applyFont();
+  const fs = $set("fs", 0); if (fs) document.documentElement.style.setProperty("--doc-font-size", fs + "px");
+  modelSel = $set("modelSel", "auto"); if (modelSel !== "auto" && !MODELS[+modelSel]) modelSel = "auto";
+  $("baseMode").value = store.base ? "custom" : "auto";
+  $("baseUrl").value = store.base;
+  $("baseRow").hidden = !store.base;
+  if (!notes.list.length) notes.create();
+  transcript.paras = Notes.toModel(notes.active);
+  view.setModel(transcript);
+  applyI18n(); updateNet(); updateUI();
+  if (notes.active?.hasAudio) loadNote(notes.active.id); else { view.setModel(transcript); }
+  refreshMicList().catch(() => {});
+  document.addEventListener("pointerup", () => refreshMicList().catch(() => {}), { once: true });
+  await store.init();
+  engine.boot().catch(err => { toast(t("errModel", err.message || "?"), "err"); setPill("err", String(err.message || err)); });
+  maybeOnboard();
+})();
+window.talky = { transcript, view, engine, store, recorder, notes, player, get recording() { return recording; }, get fileBusy() { return fileBusy; }, get pendingFile() { return pendingFile; }, MODEL_OF, MODELS };

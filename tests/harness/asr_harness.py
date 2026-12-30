@@ -148,11 +148,12 @@ def run_talky(browser, url, audio, pack, lang, tag, variants, a_settle=0):
     page.add_init_script(TAP)
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=120000)  # engine ready
+    if page.evaluate("() => document.getElementById('obModal') && document.getElementById('obModal').classList.contains('open')"):
+        page.click("#obStart")
     if pack is not None:
         page.evaluate("() => document.getElementById('comboBtn').click()")
         page.wait_for_selector(f".combo-item[data-v='{pack}']", state="attached")
-        # JS click: the v2 popover can be overlaid by the document card (F-7); a real click is intercepted there
-        page.evaluate(f"() => document.querySelector(\".combo-item[data-v='{pack}']\").click()")
+        page.click(f".combo-item[data-v='{pack}']")
         page.wait_for_timeout(100)
         if page.evaluate("() => !document.getElementById('subLangSelect').hidden"):
             page.select_option("#subLangSelect", lang)
@@ -160,11 +161,12 @@ def run_talky(browser, url, audio, pack, lang, tag, variants, a_settle=0):
         page.wait_for_timeout(a_settle)
     cdp, m0 = _start(page, ctx, variants)
     page.set_input_files("#audioInput", audio)
-    ok = _wait(page, 600, "() => !fileBusy && window.__evlog.some(e => e.data && e.data.type === 'filedone')")
+    ok = _wait(page, 600, "() => !(window.talky ? talky.fileBusy : fileBusy) && window.__evlog.some(e => e.data && e.data.type === 'filedone')")
     probe, cpu = _finish(page, ctx, cdp, m0)
     pill = page.evaluate("() => { const p = document.querySelector('#livePill, .live-pill'); return p ? p.textContent : null; }")
+    words_js = "(() => { try { return JSON.stringify(window.talky ? talky.transcript.paras : paras); } catch (e) { return '[]'; } })()"
     res = _collect(page, "talky", tag, audio, pack, lang, ok, None, pill,
-                   json.loads(page.evaluate(WORDS_JS)), page.inner_text("#unifiedProse"),
+                   json.loads(page.evaluate(words_js)), page.inner_text("#transcript"),
                    {"main_thread_probe": probe, "main_thread_cpu_s": cpu, "console": clog[-40:]})
     ctx.close()
     return res

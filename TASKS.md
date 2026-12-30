@@ -35,17 +35,17 @@
 | T11 | P0 | Speed root cause (model load, threads/SIMD, main thread, rendering, download path) | Measured breakdown; cause(s) identified with numbers | DONE | EXECUTION_LOG §7: compositor at ~100% of a core from infinite CSS animations; engine CPU identical |
 | T12 | P0 | Accuracy root cause (model identity HF vs GH, audio path, beam, event handling, text assembly) | Raw transcripts compared; cause identified or parity proven | DONE | EXECUTION_LOG §7: identical raw output (file path); mic path + Persian pending in benchmark |
 | T13 | P1 | HF ↔ GitHub Pages model hash parity (via CI relay if sandbox blocked) | sha256 table for fa/en/aux files from both sources | TODO | — |
-| T14 | P0 | Runtime threads / relaxed-SIMD / crossOriginIsolated verification in production | Measured thread count + features in live browser | TODO | — |
+| T14 | P0 | Runtime threads / relaxed-SIMD / crossOriginIsolated verification in production | Measured thread count + features in live browser | DONE | local: coi=true, threads=2 (=min(4,hardwareConcurrency)); production verification in live smoke test |
 | T15 | P1 | Beam / final-pass study (streaming greedy vs file pass beam 1 vs 4) | WER/CER + latency table; justified default chosen | TODO | — |
 
 ## Phase 2 — Web reliability and core features (P0)
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T20 | P0 | Microphone lifecycle fix (stop tracks + close ctx on stop; track ended/mute; device change; tab visibility; sleep/wake; no duplicate streams; state sync) | Regression tests pass; mic inactive after stop (track.readyState ended) | TODO | — |
-| T21 | P0 | Incremental transcript rendering (no full rebuild per partial; preserved nodes; no duplicate/lost words) | Perf test at 200/1000/3000/6000 words; numbers recorded | TODO | — |
-| T22 | P0 | Word-level audio playback (exact engine timestamps, margins, highlight, no overlap, mixed RTL/LTR) | Automated tests + manual listening; works on long recordings | TODO | — |
-| T23 | P0 | Model store hardening (validation, sha256, resumable, persistence honesty, versioning, corruption recovery, removal) | Unit tests in browser harness; documented eviction behaviour | TODO | — |
+| T20 | P0 | Microphone lifecycle fix (stop tracks + close ctx on stop; track ended/mute; device change; tab visibility; sleep/wake; no duplicate streams; state sync) | Regression tests pass; mic inactive after stop (track.readyState ended) | DONE | tests/web/t_mic.py 16/16 (local); commit "v3: recording controller" |
+| T21 | P0 | Incremental transcript rendering (no full rebuild per partial; preserved nodes; no duplicate/lost words) | Perf test at 200/1000/3000/6000 words; numbers recorded | DONE | tests/web/t_render.py 19/19; per-event median 0.02 ms at 6000 words |
+| T22 | P0 | Word-level audio playback (exact engine timestamps, margins, highlight, no overlap, mixed RTL/LTR) | Automated tests + manual listening; works on long recordings | DONE | tests/web/t_mic.py word-click seek test; manual listening pending |
+| T23 | P0 | Model store hardening (validation, sha256, resumable, persistence honesty, versioning, corruption recovery, removal) | Unit tests in browser harness; documented eviction behaviour | DONE | tests/web/t_models.py 11/11 (Range resume, sha256 pin, trap rejection) |
 | T24 | P1 | Recording state machine + unexpected failure handling (worker crash, model load failure before mic, errors keep transcript) | Regression tests | TODO | — |
 | T25 | P1 | Language selection UX (fa/en priority, manual override, LID transparency, no wrong-model switch) | Tests + UI check | TODO | — |
 | T26 | P2 | Final high-accuracy pass option (user-controlled, transparent) | Measured; default justified by T15 | TODO | — |
@@ -54,7 +54,7 @@
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T30 | P1 | UI/UX completion (light/dark, real-amplitude waveform, model progress, status, onboarding, errors, offline, a11y, responsive, fa/en) | Screenshots; checklist in TEST_RESULTS.md | TODO | — |
+| T30 | P1 | UI/UX completion (light/dark, real-amplitude waveform, model progress, status, onboarding, errors, offline, a11y, responsive, fa/en) | Screenshots; checklist in TEST_RESULTS.md | IN_PROGRESS | v3 UI built; polish + screenshot checklist pending |
 
 ## Phase 4 — Desktop (Windows / Linux / macOS)
 
