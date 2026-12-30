@@ -2,8 +2,8 @@
 //!
 //! The Kotlin object `ir.kanar.talky.TalkyNative` declares one `external fun` per function of this file; the JVM
 //! finds each by its name (`Java_ir_kanar_talky_TalkyNative_<name>`). Every function reads its arguments, calls
-//! [`bridge`] and writes the result: nothing of the engine lives here. The functions are listed in `lib.rs`'s
-//! table below; Kotlin's `TalkyNative.kt` declares the same list.
+//! [`bridge`] and writes the result: nothing of the engine lives here. Each function's doc comment names its Kotlin
+//! declaration; `android/app/src/main/java/ir/kanar/talky/TalkyNative.kt` declares the same list.
 //!
 //! Rules of the boundary:
 //! - Audio is a `FloatArray` of f32 in [-1, 1] — 16 kHz mono unless the function says otherwise; text is UTF-8
@@ -274,6 +274,34 @@ pub extern "system" fn Java_ir_kanar_talky_TalkyNative_nativeLidDetectSure<'loca
             let names = texts(env, &candidates, "candidates")?;
             let pcm = floats(env, &pcm, "pcm")?;
             let found = bridge::lid_detect_sure(EngineHandle::from_raw(engine), &pcm, &names, min_p)?;
+            drop(pcm);
+            Ok(match found {
+                Some((lang, p)) => string(env, &format!("{lang}|{p:.3}"))?.into_raw(),
+                None => ptr::null_mut(),
+            })
+        },
+        ptr::null_mut,
+    )
+}
+
+/// `nativeLidDetect(engine, pcm, candidates)`: `"lang|p"` for the likeliest of `candidates` spoken in `pcm` (16 kHz
+/// mono), whatever the probability, else null (no speech, or no candidate tinylid knows).
+///
+/// SAFETY: called by the JVM with a valid environment, a float array and a `String[]`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_ir_kanar_talky_TalkyNative_nativeLidDetect<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    engine: jlong,
+    pcm: JFloatArray<'local>,
+    candidates: JObjectArray<'local>,
+) -> jstring {
+    call(
+        &mut env,
+        |env| {
+            let names = texts(env, &candidates, "candidates")?;
+            let pcm = floats(env, &pcm, "pcm")?;
+            let found = bridge::lid_detect(EngineHandle::from_raw(engine), &pcm, &names)?;
             drop(pcm);
             Ok(match found {
                 Some((lang, p)) => string(env, &format!("{lang}|{p:.3}"))?.into_raw(),

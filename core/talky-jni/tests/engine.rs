@@ -395,6 +395,11 @@ fn language_identification_on_the_schedule() {
     assert!(p >= LID_AT[1].1 && p < 1.0, "{p}");
     assert_eq!(bridge::lid_detect_sure(engine, &sp[..RATE], &candidates, LID_AT[0].1).unwrap(), None, "one second is below the 0.85 bar");
 
+    // the likeliest answer whatever its probability: English here, as the "lang|p" text
+    let (lang, p) = bridge::lid_detect(engine, &sp[..2 * RATE], &candidates).unwrap().expect("speech, and tinylid knows English");
+    assert_eq!((lang.as_str(), p >= 0.9), ("en", true));
+    assert!(bridge::lid_detect(engine, &vec![0.0; 16000 * 3], &candidates).unwrap().is_none());
+    assert!(bridge::lid_detect(engine, &t.pcm, &["xx".to_string()]).unwrap().is_none(), "no candidate tinylid knows");
     // no bar above 1 is ever met; silence gives nothing; candidates that are not spoken give nothing sure
     assert!(bridge::lid_detect_sure(engine, &t.pcm, &candidates, 1.5).unwrap().is_none());
     assert!(bridge::lid_detect_sure(engine, &vec![0.0; 16000 * 3], &candidates, 0.5).unwrap().is_none());

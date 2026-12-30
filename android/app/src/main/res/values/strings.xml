@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Talky</string>
+
+    <string name="record">Record</string>
+    <string name="stop">Stop</string>
+    <string name="language">Language</string>
+    <string name="lang_auto">Auto (detect the language)</string>
+
+    <string name="status_ready">Tap the microphone and speak</string>
+    <string name="status_no_microphone_permission">Talky needs the microphone to transcribe your speech</string>
+    <string name="status_loading">Loading the model for %1$s…</string>
+    <string name="status_recording">Recording · %1$s</string>
+    <string name="status_detected">%1$s detected (%2$d%%)</string>
+    <string name="status_switching">Switching to %1$s (%2$d%%)…</string>
+    <string name="status_unmodelled">Sounds like %1$s (%2$d%%), which has no model; staying with %3$s</string>
+    <string name="status_finalizing">Final pass…</string>
+    <string name="status_downloading">Downloading %1$s · %2$s</string>
+    <string name="status_done">%1$d words · %2$.1f s</string>
+    <string name="status_imperfect">(some audio was skipped, or the language changed)</string>
+
+    <string name="empty_hint">Your words appear here as you speak. Tap a word to hear it.</string>
+    <string name="copied">Copied</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share the transcript</string>
+
+    <string name="models_title">Models</string>
+    <string name="settings_title">Settings</string>
+
+    <string name="models_base">Shared files: language detection, voice activity, formatting</string>
+    <string name="models_base_stored">Stored · %1$.1f MB</string>
+    <string name="models_base_missing">Not stored · %1$.1f MB, downloaded with the first model</string>
+    <string name="models_stored">Stored · %1$.1f MB</string>
+    <string name="models_size">%1$.1f MB</string>
+    <string name="models_note">Each model recognises its languages on the device. The files come from the TinyASR project (Hugging Face, then its GitHub Pages mirror) and are checked against their sha256 before they are stored. These downloads are the only use of the Internet: your audio and text never leave the phone.</string>
+    <string name="download">Download</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_all">Delete all models</string>
+    <string name="models_delete_all_confirm">Delete every model file? They can be downloaded again.</string>
+
+    <string name="settings_final_pass">Final pass</string>
+    <string name="settings_final_pass_summary">After you stop, the whole recording is decoded once more with a wider search and replaces the live text. Slower at the end, slightly more exact.</string>
+    <string name="settings_keep_audio">Keep recordings</string>
+    <string name="settings_keep_audio_summary">On: every recording stays in the app\'s private storage. Off: only the latest one stays, so that words can still be tapped to be heard.</string>
+    <string name="settings_ui_language">Interface language</string>
+    <string name="ui_system">System default</string>
+    <string name="settings_recordings">Recordings</string>
+    <string name="recordings_summary">%1$d files · %2$.1f MB in the app\'s private storage</string>
+    <string name="delete_recordings">Delete all recordings</string>
+    <string name="recordings_deleted">Recordings deleted</string>
+    <string name="about">About</string>
+    <string name="about_privacy">Talky transcribes on the device: no audio and no text ever leaves it. The Internet is used only to download the model files.</string>
+    <string name="version">Version</string>
+</resources>

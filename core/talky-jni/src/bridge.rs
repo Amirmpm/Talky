@@ -242,6 +242,14 @@ pub fn lid_detect_sure(handle: EngineHandle, pcm: &[f32], candidates: &[String],
     with_engine(handle, |e| e.lid_detect_sure(pcm, &names, min_p))
 }
 
+/// [`Engine::lid_detect`]: `Some((language, probability))` for the likeliest of `candidates` spoken in `pcm`, whatever
+/// its probability (also `other`); `None` when there is no speech or tinylid knows none of the candidates. The app
+/// applies the web app's rule itself (`p >= min_p && lang != "other"`), so it can still show an unsupported language.
+pub fn lid_detect(handle: EngineHandle, pcm: &[f32], candidates: &[String]) -> Result<Option<(String, f32)>, Error> {
+    let names: Vec<&str> = candidates.iter().map(String::as_str).collect();
+    with_engine(handle, |e| e.lid_detect(pcm, &names))
+}
+
 // ---- sessions ----
 
 /// [`Engine::session`]: a live session on pack `model_id` in `lang` with the given beam width (0: the default, 1:
