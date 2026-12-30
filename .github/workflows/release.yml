@@ -184,7 +184,8 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           echo "checked out $(git rev-parse HEAD) (${REF})"
       - uses: dtolnay/rust-toolchain@stable
-        with: { targets: aarch64-linux-android,x86_64-linux-android }
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: core -> target, key: android-apk, cache-on-failure: true }
       - uses: actions/setup-java@v4
