@@ -1,0 +1,130 @@
+# Builds and tests the native core (core/talky-core) on the three desktop platforms, cross-compiles it for Android,
+# and uploads the built libraries. Every push to `core/rust` or `main` that touches the core runs it; it can also be
+# run by hand (workflow_dispatch).
+#
+# The integration test downloads the engine's models and the public-domain JFK clip, so each run proves that the
+# native build transcribes the clip exactly as the engine's reference transcript.
+name: core-ci
+
+on:
+  push:
+    branches: [core/rust, main]
+    paths:
+      - core/**
+      - .github/workflows/core-ci.yml
+  workflow_dispatch:
+
+# A new push replaces the run of the one before it on the same branch.
+concurrency:
+  group: core-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: test and build / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+          cache-on-failure: true
+
+      - name: ffmpeg
+        uses: FedericoCarboni/setup-ffmpeg@v3
+
+      - name: Test models and audio
+        run: |
+          mkdir -p models-test
+          for f in en-ru-uk.tzf silero_vad.onnx tinylid.bin tinypar.tpar; do
+            curl -fsSL --retry 3 -o "models-test/$f.gz" "https://dkaraush.github.io/tinyasr/models/$f.gz"
+            gunzip -f "models-test/$f.gz"
+          done
+          ls -l models-test
+          curl -fsSL --retry 3 -o jfk.flac https://github.com/openai/whisper/raw/main/tests/jfk.flac
+          ffmpeg -y -loglevel error -i jfk.flac -ac 1 -ar 16000 -f f32le -acodec pcm_f32le jfk.f32
+          ls -l jfk.f32
+
+      # The engine test on the real model, with its transcripts in the log (the suite below runs it once more).
+      - name: Engine test (transcript in the log)
+        env:
+          TALKY_TEST_MODEL_DIR: ${{ github.workspace }}/models-test
+          TALKY_TEST_PCM: ${{ github.workspace }}/jfk.f32
+        run: cargo test --release --manifest-path core/talky-core/Cargo.toml --test engine -- --nocapture
+
+      - name: Tests
+        env:
+          TALKY_TEST_MODEL_DIR: ${{ github.workspace }}/models-test
+          TALKY_TEST_PCM: ${{ github.workspace }}/jfk.f32
+        run: cargo test --release --manifest-path core/talky-core/Cargo.toml
+
+      - name: Build the library
+        run: cargo build --release --manifest-path core/talky-core/Cargo.toml
+
+      - name: Upload the library
+        uses: actions/upload-artifact@v4
+        with:
+          name: talky-core-${{ matrix.os }}
+          path: |
+            core/target/release/libtalky_core.so
+            core/target/release/libtalky_core.dylib
+            core/target/release/libtalky_core.a
+            core/target/release/talky_core.dll
+            core/target/release/talky_core.dll.lib
+            core/target/release/talky_core.lib
+            core/talky-core/include/talky_core.h
+          if-no-files-found: error
+
+  android:
+    name: android libraries / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-linux-android, x86_64-linux-android]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+          key: android-${{ matrix.target }}
+          cache-on-failure: true
+
+      # The Rust target, the NDK and its linker for the Android target.
+      - name: Cross toolchain
+        uses: taiki-e/setup-cross-toolchain-action@v1
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --release --manifest-path core/talky-core/Cargo.toml --target ${{ matrix.target }}
+
+      # The static library is what an Android app links into its own JNI library; the shared one is ready for
+      # jniLibs as it is.
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: talky-core-android-${{ matrix.target }}
+          path: |
+            core/target/${{ matrix.target }}/release/libtalky_core.a
+            core/target/${{ matrix.target }}/release/libtalky_core.so
+            core/talky-core/include/talky_core.h
+          if-no-files-found: error

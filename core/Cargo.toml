@@ -1,0 +1,7 @@
+# Talky native core: the crates shared by the desktop (Tauri) and Android (JNI) apps.
+# Build / test from the repository root:
+#   cargo test  --release --manifest-path core/talky-core/Cargo.toml
+#   cargo build --release --manifest-path core/talky-core/Cargo.toml
+[workspace]
+members = ["talky-core"]
+resolver = "3"

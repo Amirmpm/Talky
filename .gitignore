@@ -8,3 +8,7 @@ test-results/
 __pycache__/
 *.pyc
 tests/harness/__pycache__/
+
+# Rust build output of the native core, and the models the core CI downloads for its tests
+core/target/
+models-test/
