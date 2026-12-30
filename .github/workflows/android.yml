@@ -140,6 +140,7 @@ jobs:
 
       # assembleRelease has no signing config: app-release-unsigned.apk
       - name: Build the APKs
+        working-directory: android
         run: ./gradlew --no-daemon assembleDebug assembleRelease
 
       - name: Upload the APKs
