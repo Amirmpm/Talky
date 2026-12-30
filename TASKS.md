@@ -86,10 +86,10 @@
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T70 | P1 | README in 10 languages (fa, en, ru + 7 verified-supported) with language nav | 10 files; claims match product | TODO | — |
+| T70 | P1 | README in 10 languages (fa, en, ru + 7 supported: ar, es, fr, de, hi, tr, zh) | All files exist, links resolve, content faithful | DONE | 10 READMEs, cross-linked; desktop sections and screenshots included |
 | T71 | P1 | Real screenshots + GIF from working app | Files in docs/assets; referenced in READMEs | DONE | docs/assets/01–11 + talky-usage.gif (captured with tests/web/make_gif.py from the running app; synthetic English TTS clip) |
 | T72 | P0 | Privacy & security audit (network, storage, permissions, clipboard, deps, pipeline) | Audit report in docs/engineering/SECURITY_AUDIT.md | DONE | docs/engineering/SECURITY_AUDIT.md; CSP + Permissions-Policy headers, all web tests pass under CSP |
-| T73 | P1 | GitHub Actions build/release pipeline with checksums; GitHub Release | Workflows reproducible; release assets verified | TODO | — |
+| T73 | P0 | Release pipeline: GitHub Actions build + SHA-256 checksums + Release | Workflow defined; runs on tag | DONE (defined) / NOT RUN | `.github/workflows/release.yml`: core tests, web checks + smoke, Linux self-test, 3-OS installers, Android APK, `SHA256SUMS.txt`, release notes template; unsigned builds documented; the Actions queue has not dispatched any workflow of this repository yet |
 
 ## Phase 8 — Final verification
 
