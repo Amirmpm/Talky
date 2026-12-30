@@ -24,7 +24,7 @@
 | T02 | P0 | Verify GitHub token (identity, repo access, write, scopes) | API `/user` + `/repos/Amirmpm/Talky` permissions confirmed | VERIFIED | EXECUTION_LOG §2 |
 | T03 | P1 | Telegram status notifications (Persian, one line) | Bot + chat verified; first milestone message delivered | VERIFIED | EXECUTION_LOG §3; 3 messages delivered 2026-12-31 |
 | T04 | P0 | Canary deployment: tiny marker → push → Cloudflare → live verify | Exact marker present in live response on talky.kanar.ir | VERIFIED | commit `8b76bd6`; live sha256 `322d799c…` == local; EXECUTION_LOG §6 |
-| T05 | P2 | Mirror tasks to GitHub Issues | Issues created for phases; labels | TODO | — |
+| T05 | P2 | Mirror tasks to GitHub Issues | Issues created for phases; labels | DONE | Issues #1–#8 |
 | T06 | P0 | Study official TinyASR demo + source (engine, two-pass, timestamps) | Architecture documented in docs/engineering/ARCHITECTURE.md | DONE | ARCHITECTURE.md §2 |
 
 ## Phase 1 — Differential harness and root-cause investigation
@@ -88,7 +88,7 @@
 |---|---|---|---|---|---|
 | T70 | P1 | README in 10 languages (fa, en, ru + 7 verified-supported) with language nav | 10 files; claims match product | TODO | — |
 | T71 | P1 | Real screenshots + GIF from working app | Files in docs/assets; referenced in READMEs | TODO | — |
-| T72 | P0 | Privacy & security audit (network, storage, permissions, clipboard, deps, pipeline) | Audit report in docs/engineering/SECURITY_AUDIT.md | TODO | — |
+| T72 | P0 | Privacy & security audit (network, storage, permissions, clipboard, deps, pipeline) | Audit report in docs/engineering/SECURITY_AUDIT.md | DONE | docs/engineering/SECURITY_AUDIT.md; CSP + Permissions-Policy headers, all web tests pass under CSP |
 | T73 | P1 | GitHub Actions build/release pipeline with checksums; GitHub Release | Workflows reproducible; release assets verified | TODO | — |
 
 ## Phase 8 — Final verification

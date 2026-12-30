@@ -3,16 +3,11 @@
 // release(), so the microphone is never left open and no second stream is ever created.
 //
 // Audio path (same as the official demo): the device's own sample rate, resampled to 16 kHz in an
-// AudioWorklet (3-tap average + linear interpolation), 40 ms pieces. raw = without the browser's echo
+// AudioWorklet (js/resampler-worklet.js: 3-tap average + linear interpolation), 40 ms pieces. raw = without the browser's echo
 // cancellation / noise suppression / gain control (the model was trained on raw audio).
 
-const RESAMPLER = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}
-process(i){const c=i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);
-for(let j=0;j<n;j++){const a=j>0?c[j-1]:this.p,b=c[j],d=j+1<n?c[j+1]:c[j];x[j]=r>=2?(a+b+d)/3:b}
-let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.push(a+(x[k+1]-a)*f);t+=r}
-this.t=t-n;this.p=c[n-1];this.q=x[n-1];
-if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}
-registerProcessor("p",P)`;
+const RESAMPLER_URL = "js/resampler-worklet.js";  // served as a file: CSP-checked, cacheable
+
 
 export class Recorder extends EventTarget {
   constructor() {
@@ -45,8 +40,7 @@ export class Recorder extends EventTarget {
     try {
       if (typeof AudioWorkletNode === "undefined" || !window.AudioContext) throw new Error("unsupported");
       ctx = new AudioContext();
-      const url = URL.createObjectURL(new Blob([RESAMPLER], { type: "text/javascript" }));
-      try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+      await ctx.audioWorklet.addModule(RESAMPLER_URL);
       this.stream = stream; this.ctx = ctx;
       this.track = stream.getAudioTracks()[0] || null;
       this.deviceLabel = this.track?.label || "";
