@@ -228,9 +228,11 @@ jobs:
           echo "checked out $(git rev-parse HEAD) (${REF})"
       - uses: actions/download-artifact@v4
         with: { path: artifacts, merge-multiple: true }
+      # every platform uploaded its own artifact directory: collect the installers in one directory first
       - name: SHA256SUMS.txt
         run: |
-          cd artifacts && sha256sum *.deb *.AppImage *.exe *.dmg *.apk > ../SHA256SUMS.txt && cat ../SHA256SUMS.txt
+          cd artifacts && find . -mindepth 2 -type f -exec mv -t . {} + && ls -l
+          sha256sum *.deb *.AppImage *.exe *.dmg *.apk > ../SHA256SUMS.txt && cat ../SHA256SUMS.txt
       - name: Release notes (the template with the tag filled in)
         env:
           TAG: ${{ inputs.tag_name || github.ref_name }}
