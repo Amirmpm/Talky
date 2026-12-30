@@ -320,6 +320,7 @@ fn wav_raw(bytes: &[u8]) -> Result<(usize, u32, Vec<f32>), String> {
 
 /// Reports a startup failure and returns the state to idle.
 fn fail(app: &AppHandle, id: u64, lang: &str, error: &str, done: &Arc<AtomicBool>) {
+    eprintln!("talky: recording {id} failed: {error}");
     let _ = app.emit("talky", Msg::error(error.to_string()));
     done.store(true, Ordering::SeqCst);
     crate::finish(app, Msg::stopped(id, "", lang, None, 0.0, false));

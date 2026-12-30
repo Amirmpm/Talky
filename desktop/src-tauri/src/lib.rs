@@ -165,6 +165,7 @@ pub(crate) fn start_recording_sync(app: &AppHandle, lang: Option<String>) -> Res
                 let _ = app2.emit("talky", Msg::status("recording", Some(started.lang), None, None));
             }
             Err(e) => {
+                eprintln!("talky: recording {id} could not start: {e}");
                 *rec = RecState::Idle;
                 drop(rec);
                 let _ = app2.emit("talky", Msg::error(e));
@@ -383,10 +384,12 @@ fn parse_shortcut(s: &str) -> Result<Option<Shortcut>, String> {
 fn register_shortcuts(app: &AppHandle, s: &Settings) -> Result<(), String> {
     let gs = app.global_shortcut();
     gs.unregister_all().map_err(|e| e.to_string())?;
+    eprintln!("talky: shortcuts hold={:?} toggle={:?}", s.hold_key, s.toggle_key);
     if let Some(sc) = parse_shortcut(&s.hold_key)? {
         gs.on_shortcut(sc, |app, _sc, event| match event.state() {
             ShortcutState::Pressed => {
                 if let Err(e) = start_recording_sync(app, None) {
+                    eprintln!("talky: hold shortcut: {e}");
                     let _ = app.emit("talky", Msg::error(e));
                 }
             }
@@ -399,6 +402,7 @@ fn register_shortcuts(app: &AppHandle, s: &Settings) -> Result<(), String> {
     if let Some(sc) = parse_shortcut(&s.toggle_key)? {
         gs.on_shortcut(sc, |app, _sc, event| {
             if event.state() == ShortcutState::Pressed {
+                eprintln!("talky: toggle shortcut pressed");
                 toggle(app)
             }
         })
