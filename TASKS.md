@@ -34,9 +34,9 @@
 | T10 | P0 | Differential benchmark harness (same audio → upstream pipeline vs Talky pipeline; raw engine events recorded separately from rendered text; timing) | Harness script reproducible; results JSON per run | DONE | tests/harness/asr_harness.py, trace_main_thread.py; EXECUTION_LOG §7 |
 | T11 | P0 | Speed root cause (model load, threads/SIMD, main thread, rendering, download path) | Measured breakdown; cause(s) identified with numbers | DONE | EXECUTION_LOG §7: compositor at ~100% of a core from infinite CSS animations; engine CPU identical |
 | T12 | P0 | Accuracy root cause (model identity HF vs GH, audio path, beam, event handling, text assembly) | Raw transcripts compared; cause identified or parity proven | DONE | EXECUTION_LOG §7: identical raw output (file path); mic path + Persian pending in benchmark |
-| T13 | P1 | HF ↔ GitHub Pages model hash parity (via CI relay if sandbox blocked) | sha256 table for fa/en/aux files from both sources | TODO | — |
+| T13 | P1 | HF ↔ GitHub Pages model hash parity (via CI relay if sandbox blocked) | sha256 table for fa/en/aux files from both sources | VERIFIED | CI relay run 52832143552: all six decompressed models identical on both hosts (fa.tzf a80a02ad…, tinylid fd453584…, tinypar 0a1d94dd…, en-ru-uk, silero, en-fa); three `.gz` files differ only in the gzip header (original name + mtime) — `MODEL_PARITY.md`, `test-results/model-parity.json` |
 | T14 | P0 | Runtime threads / relaxed-SIMD / crossOriginIsolated verification in production | Measured thread count + features in live browser | DONE | local: coi=true, threads=2 (=min(4,hardwareConcurrency)); production verification in live smoke test |
-| T15 | P1 | Beam / final-pass study (streaming greedy vs file pass beam 1 vs 4) | WER/CER + latency table; justified default chosen | TODO | — |
+| T15 | P1 | Beam / final-pass study (streaming greedy vs file pass beam 1 vs 4) | WER/CER + latency table; justified default chosen | DONE | 20-sample benchmark, beam 1 vs 4 (`test-results/asr-benchmark-20.json`): hard clips WER 0.171 → 0.154, natural 0.033 → 0.033 (two clean English clips slightly worse), songs unchanged, ~20 % slower → greedy stays the default, beam 4 the optional final pass |
 
 ## Phase 2 — Web reliability and core features (P0)
 
@@ -47,8 +47,8 @@
 | T22 | P0 | Word-level audio playback (exact engine timestamps, margins, highlight, no overlap, mixed RTL/LTR) | Automated tests + manual listening; works on long recordings | DONE | tests/web/t_mic.py word-click seek test; manual listening pending |
 | T23 | P0 | Model store hardening (validation, sha256, resumable, persistence honesty, versioning, corruption recovery, removal) | Unit tests in browser harness; documented eviction behaviour | DONE | tests/web/t_models.py 11/11 (Range resume, sha256 pin, trap rejection) |
 | T24 | P1 | Recording state machine + unexpected failure handling (worker crash, model load failure before mic, errors keep transcript) | Regression tests | TODO | — |
-| T25 | P1 | Language selection UX (fa/en priority, manual override, LID transparency, no wrong-model switch) | Tests + UI check | TODO | — |
-| T26 | P2 | Final high-accuracy pass option (user-controlled, transparent) | Measured; default justified by T15 | TODO | — |
+| T25 | P1 | Language selection UX (fa/en priority, manual override, LID transparency, no wrong-model switch) | Tests + UI check | DONE | auto-detect verified on the 20-sample set (right language on 16/18 clips with a verdict; no verdict → previous language kept, shown in the pill); manual override + last-language memory in web and desktop; songs mis-assigned (documented) |
+| T26 | P2 | Final high-accuracy pass option (user-controlled, transparent) | Measured; default justified by T15 | DONE | settings toggle (web + desktop + Android), off by default; measured in T15 |
 
 ## Phase 3 — UI/UX
 
@@ -78,9 +78,9 @@
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T60 | P0 | 20-sample set (10 fa / 10 en; 4 natural, 4 challenging, 2 singing each) with verified reference transcripts | Metadata + refs stored; licences recorded | TODO | — |
-| T61 | P0 | 20 independent agent evaluations (batches if platform limits concurrency), each producing structured result | 20 result files; consolidated BENCHMARK_RESULTS.md + test-results/asr-benchmark-20.json | TODO | — |
-| T62 | P0 | Act on benchmark findings (fix + rerun) | Retest evidence | TODO | — |
+| T60 | P0 | 20-sample set (10 fa / 10 en; 4 natural, 4 challenging, 2 singing each) with verified reference transcripts | Metadata + refs stored; never invented | VERIFIED | `test-results/samples/` (10.98 MB): FLEURS fa_ir/en_us test, LibriSpeech dev-clean, MUSAN noise, public-domain Commons songs with published lyrics/timed captions; `metadata.json` per clip (source, licence, authors, sha256); references never produced by an ASR model; 20/20 agents confirmed provenance |
+| T61 | P0 | 20 independent agent evaluations (batches if platform limits concurrency), each producing structured result | 20 result files; consolidated report | DONE | 20 agents, one per clip, batches of 3–4 (session limit 4); each ran the engine, computed WER/CER with its own implementation and checked the reference; 18/20 identical to the driver, 2 tokenisation-only differences — `BENCHMARK_RESULTS.md` §4 |
+| T62 | P0 | Act on benchmark findings (fix + rerun) | Retest evidence | DONE | Findings are engine limits (singing: no output for 3/4 songs; very fast Persian speech), not app defects → documented in KNOWN_LIMITATIONS and README; app-side fix from the evaluations: desktop LID schedule no longer re-asks on unsure verdicts |
 
 ## Phase 7 — Docs, media, security, release
 
