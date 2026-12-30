@@ -24,7 +24,19 @@ jobs:
     name: Rust tests on the host, Android cross-checks
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     steps:
-      - uses: actions/checkout@v4
+      - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
+        env:
+          TOKEN: ${{ github.token }}
+          REF: "${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request_number) || (github.ref_type == 'tag' && format('refs/tags/{0}', github.ref_name) || format('refs/heads/{0}', github.ref_name)) }}"
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          host="${GITHUB_SERVER_URL#https://}"
+          git -c "http.https://${host}/.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+${REF}:${REF}"
+          git checkout -q --detach FETCH_HEAD
+          echo "checked out $(git rev-parse HEAD) (${REF})"
 
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
@@ -80,7 +92,19 @@ jobs:
       # cargo builds into the cached directory of the core workspace (the Gradle task honours this variable)
       TALKY_RUST_TARGET_DIR: ${{ github.workspace }}/core/target
     steps:
-      - uses: actions/checkout@v4
+      - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
+        env:
+          TOKEN: ${{ github.token }}
+          REF: "${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request_number) || (github.ref_type == 'tag' && format('refs/tags/{0}', github.ref_name) || format('refs/heads/{0}', github.ref_name)) }}"
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          host="${GITHUB_SERVER_URL#https://}"
+          git -c "http.https://${host}/.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+${REF}:${REF}"
+          git checkout -q --detach FETCH_HEAD
+          echo "checked out $(git rev-parse HEAD) (${REF})"
 
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
