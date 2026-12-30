@@ -29,7 +29,7 @@ desktop/build-linux.sh    local Linux build without root (user-space sysroot)
 ## Build
 
 Standard Tauri prerequisites: Rust, the [Tauri 2 system dependencies](https://v2.tauri.app/start/prerequisites/)
-(On Linux: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev`).
+(On Linux: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libxdo-dev`).
 
 ```bash
 npx -y @tauri-apps/cli@^2 build            # installers: .deb/.AppImage, .exe (NSIS), .dmg
