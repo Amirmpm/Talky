@@ -78,3 +78,8 @@ Branch `v3`. The single 178 KB `index.html` became a 31 KB page + ES modules (`j
 | `tests/web/t_models.py`: SPA trap detected + fallback source verified, all-bogus fails without caching, interrupted download keeps `.part` and resumes with `Range: bytes=N-`, resumed sha256 == pinned, cache hit = 0 fetches, corrupted entry replaced, wrong source file rejected, remove, persistence boolean | 11/11 |
 | `tests/web/t_idle_cpu.py`: per-thread CPU over 3 s idle | 0 ms all threads (v2: compositor ≈2900 ms) |
 | differential harness (demo vs v3, same file/model): RTF | demo 16.1× vs Talky v3 **16.9×** (v2: 10×); identical transcript |
+
+### §9 v3 production deployment (first v3 checkpoint) — 2026-12-31
+- Commit `a6dbaed` on `main` → Cloudflare Pages deployed `talky-build=v3.0.0-rc1`; live on `talky.kanar.ir` and `talky-ddm.pages.dev` within ~60 s; live `index.html` sha256 `c672d9f6…` == local (checked 4× on both hosts); `js/*.js` and `css/app.css` served with correct MIME types.
+- Live smoke test (headless Chromium against https://talky.kanar.ir/): crossOriginIsolated=true, 2 threads, file transcription of `jfk16k.wav` → identical transcript, RTF **17.5×**, 22 clickable words, word click seeks to the word start and highlights it. HuggingFace answered 429 to this sandbox; the store moved on to the GitHub Pages source (now immediately, without retry backoff) — the fallback path is verified in production.
+- Not yet verified in production: microphone path on real hardware (only the fake device in headless Chromium), Persian sample (waiting for the benchmark sample set), final-pass option (T15/T26 pending measurement).

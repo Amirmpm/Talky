@@ -65,7 +65,7 @@ function ensureNote() {
   if (!n) n = notes.create();
   return n;
 }
-function scheduleSave() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1500); }
+function scheduleSave() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 800); }
 function saveNow() {
   clearTimeout(saveTimer);
   if (!dirty || recording || fileBusy) return;
@@ -76,6 +76,7 @@ function saveNow() {
 }
 function updateStats() {
   const wc = transcript.wordCount(), txt = transcript.text();
+  const n0 = notes.active; if (n0 && n0.text !== txt && !recording) { n0.text = txt; }
   $("wordCount").textContent = t("words", nfi(wc), nfi(txt.length));
   const has = !!txt.trim();
   ["copyBtn", "shareBtn", "expBtn", "clearBtn", "editBtn"].forEach(id => $(id).disabled = !has);
@@ -482,7 +483,15 @@ function startWave() {
   };
   waveRaf = requestAnimationFrame(step);
 }
-function stopWave() { cancelAnimationFrame(waveRaf); waveRaf = 0; const c = $("wave"); c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+function stopWave() { cancelAnimationFrame(waveRaf); waveRaf = 0; drawIdleWave(); }
+function drawIdleWave() {
+  const c = $("wave"), ctx = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  const r = c.getBoundingClientRect(); c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--border-strong").trim() || "#cfd4e2";
+  const n = 24, w = c.width / n, h = c.height;
+  for (let i = 0; i < n; i++) { const bh = (2 + 1.5 * Math.abs(Math.sin(i * 0.9))) * dpr; ctx.roundRect(i * w + w * 0.25, (h - bh) / 2, w * 0.5, bh, w * 0.25); ctx.fill(); }
+}
 
 // ---- recorder events ----
 recorder.addEventListener("statechange", () => updateUI());
@@ -902,6 +911,7 @@ if (window.isSecureContext && "serviceWorker" in navigator) {
 // ---------------------------------------------------------------- init
 (async () => {
   applyTheme(); applyFont();
+  drawIdleWave(); window.addEventListener("resize", () => { if (!recording) drawIdleWave(); });
   const fs = $set("fs", 0); if (fs) document.documentElement.style.setProperty("--doc-font-size", fs + "px");
   modelSel = $set("modelSel", "auto"); if (modelSel !== "auto" && !MODELS[+modelSel]) modelSel = "auto";
   $("baseMode").value = store.base ? "custom" : "auto";

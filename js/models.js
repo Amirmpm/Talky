@@ -252,7 +252,7 @@ export class ModelStore {
       if (part && part.bytes > 0) headers.Range = `bytes=${part.bytes}-`;
       const r = await fetch(url, { signal: ctrl.signal, headers });
       const ct = (r.headers.get("content-type") || "").toLowerCase();
-      if (!r.ok) throw new Transient(r.status >= 500 || r.status === 429);
+      if (!r.ok) { const e = new Transient(r.status >= 500); if (r.status === 429) e.retryable = false; throw e; }  // 429: rate-limited -> next source at once
       if (ct.includes("text/html") || ct.includes("application/json") || ct.includes("text/plain")) throw new Bogus(`content-type ${ct || "?"}`);
       const cl = +r.headers.get("content-length") || 0;
       const resumed = r.status === 206 && part;
