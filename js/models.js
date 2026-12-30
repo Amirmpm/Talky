@@ -120,6 +120,7 @@ const MCACHE = "talky-models-v3";
 const META = "talky.models.meta.v3";
 const PARTS = "talky.models.parts.v3";
 const MIN_BYTES = { tzf: 8e6, bin: 5e5, onnx: 5e5, tpar: 5e4 };
+const HEADERS_TIMEOUT_MS = 10000;  // a source that has not answered by then is skipped for this file
 const mkey = name => "https://cache.talky/" + name;
 
 class Bogus extends Error { constructor(m) { super(m); this.bogus = true; } }
@@ -164,7 +165,7 @@ export class ModelStore {
     this.state = {};  // name -> { state, got, total, error, source }
     for (const M of MODELS) this.state[M.file] = { state: "not_downloaded", got: 0, total: 0, error: "" };
     for (const a in AUX) this.state[a] = { state: "not_downloaded", got: 0, total: 0, error: "" };
-    this.sameOriginDead = false;
+    this.sameOriginDead = this.sameOriginDeadStored();
     this.ctrl = null;  // active download's AbortController
     this.base = (() => { try { return localStorage.getItem("talky.base") || ""; } catch { return ""; } })();
   }
@@ -180,6 +181,15 @@ export class ModelStore {
     try { this.base ? localStorage.setItem("talky.base", this.base) : localStorage.removeItem("talky.base"); } catch {}
     this.sameOriginDead = false;
   }
+  // A host that answers /models/* with its HTML page (Cloudflare Pages, where the model files are too big) is
+  // remembered for a day, so later visits do not spend requests on it before going to the real sources.
+  static SO_DEAD_TTL = 86400e3;
+  sameOriginDeadStored() { try { const ts = +localStorage.getItem("talky.sodead") || 0; return ts > 0 && Date.now() - ts < ModelStore.SO_DEAD_TTL; } catch { return false; } }
+  markSameOriginDead() { this.sameOriginDead = true; try { localStorage.setItem("talky.sodead", String(Date.now())); } catch {} }
+  // The source that last delivered a file is tried first (a host that is unreachable or slow from the user's
+  // network then costs one attempt in total instead of one before every download); cleared when it fails.
+  rememberedSource() { try { const b = localStorage.getItem("talky.src"); return b === SRC.hf || b === SRC.gh ? b : null; } catch { return null; } }
+  rememberSource(b) { try { b ? localStorage.setItem("talky.src", b) : localStorage.removeItem("talky.src"); } catch {} }
   cancel(name) {
     if (this.ctrl && (!name || this.ctrlName === name)) this.ctrl.abort("user");
   }
@@ -238,7 +248,10 @@ export class ModelStore {
     this.set(name, "verified", { got: bytes.byteLength, total: bytes.byteLength, error: "" });
   }
   sources() {
-    return this.base ? [this.base] : ["models/", SRC.hf, SRC.gh].filter(b => !(b === "models/" && this.sameOriginDead));
+    if (this.base) return [this.base];
+    const remote = [SRC.hf, SRC.gh], first = this.rememberedSource();
+    if (first) remote.splice(remote.indexOf(first), 1), remote.unshift(first);
+    return ["models/", ...remote].filter(b => !(b === "models/" && this.sameOriginDead));
   }
   // one candidate source: content-type / size / magic checked, stall watchdog, resumable with HTTP Range
   async fetchCandidate(url, name, mb) {
@@ -246,11 +259,13 @@ export class ModelStore {
     this.ctrl = ctrl; this.ctrlName = name;
     let lastTick = performance.now();
     const watchdog = setInterval(() => { if (performance.now() - lastTick > 45000) ctrl.abort("stalled"); }, 5000);
+    const answer = setTimeout(() => ctrl.abort("no-answer"), HEADERS_TIMEOUT_MS);  // no response headers: the next source
     const parts = partsAll(), part = parts[name] && parts[name].url === url ? parts[name] : null;
     try {
       const headers = {};
       if (part && part.bytes > 0) headers.Range = `bytes=${part.bytes}-`;
       const r = await fetch(url, { signal: ctrl.signal, headers });
+      clearTimeout(answer);
       const ct = (r.headers.get("content-type") || "").toLowerCase();
       if (!r.ok) { const e = new Transient(r.status >= 500); if (r.status === 429) e.retryable = false; throw e; }  // 429: rate-limited -> next source at once
       if (ct.includes("text/html") || ct.includes("application/json") || ct.includes("text/plain")) throw new Bogus(`content-type ${ct || "?"}`);
@@ -292,10 +307,14 @@ export class ModelStore {
       try { const pc = await caches.open(MCACHE); await pc.delete(mkey(name + ".part")); const p = partsAll(); delete p[name]; partsPut(p); } catch {}
       return { buf, source: url };
     } catch (err) {
-      if (err?.name === "AbortError") { if (ctrl.signal.reason === "user") throw new Error("interrupted"); throw new Transient(false); }
+      // an aborted fetch rejects with AbortError (body phase) or with the abort reason itself (before the headers)
+      if (ctrl.signal.aborted && (err === ctrl.signal.reason || err?.name === "AbortError")) {
+        if (ctrl.signal.reason === "user") throw new Error("interrupted");
+        throw new Transient(ctrl.signal.reason === "stalled");  // a stalled body is retried on the same source (it resumes with Range); a source that never answered is skipped
+      }
       throw err;
     } finally {
-      clearInterval(watchdog);
+      clearInterval(watchdog); clearTimeout(answer);
       if (this.ctrl === ctrl) { this.ctrl = null; this.ctrlName = null; }
     }
   }
@@ -311,16 +330,19 @@ export class ModelStore {
           catch (e) { if (!e.bogus || !/content-type/.test(e.message)) throw e; r = await this.fetchCandidate(u, name, mb); }  // no .gz here: plain file
           const bytes = await gunzip(r.buf);
           if (!magicOk(name, bytes) || bytes.byteLength < minBytesFor(name)) {
-            if (b === "models/") this.sameOriginDead = true;
+            if (b === "models/") this.markSameOriginDead();
             throw new Bogus("invalid magic header");
           }
           this.state[name].source = r.source;
+          this.rememberSource(b === "models/" ? null : b);
           return bytes;
         } catch (err) {
           if (err.message === "interrupted") throw err;
           lastErr = err;
-          if (err.bogus) { if (b === "models/") this.sameOriginDead = true; break; }
+          if (err.bogus) { if (b === "models/") this.markSameOriginDead(); break; }
+          if (b === this.rememberedSource()) this.rememberSource(null);  // it failed: back to the default order
           if (attempt < 2 && err.retryable !== false) await new Promise(r => setTimeout(r, 600 * Math.pow(3, attempt)));
+          else break;  // not retryable (rate-limited, no answer, network): this source is exhausted
         }
       }
     }

@@ -38,6 +38,31 @@ with sync_playwright() as p:
       const keys = await caches.open("talky-models-v3").then(c => c.keys()); s.setBase("");
       return { err, state: s.get("tinypar.tpar").state, cached: keys.filter(k => k.url.endsWith("tinypar.tpar")).length }; }""")
     check("all-sources-bogus download fails without caching", r["state"] == "failed" and r["cached"] == 0, f"state {r['state']}, err {r['err']}")
+    # A2. the source that delivered is remembered and tried first next time (no huggingface.co attempt before every file)
+    r = page.evaluate("""async () => { const s = window.talky.store; await s.remove("tinypar.tpar"); s.setBase("");
+      let err = null; try { await s.getBytes("tinypar.tpar"); } catch (e) { err = e.message; }
+      const rem = s.rememberedSource(), order = s.sources();
+      return { err, src: s.state["tinypar.tpar"].source, rem, order, dead: s.sameOriginDead, stored: localStorage.getItem("talky.sodead") }; }""")
+    check("the source that delivered a file is remembered and tried first", r["rem"] and r["src"].startswith(r["rem"]) and r["order"][0] == r["rem"] and len(r["order"]) == 2,
+          f"source …{r['src'][-30:]}, order {r['order']}, err {r['err']}")
+    check("a host that answers with HTML is remembered (24 h) as having no models", r["dead"] is True and bool(r["stored"]), f"dead={r['dead']}, stored={bool(r['stored'])}")
+    # A3. next visit: the host is skipped at boot without a request
+    page.evaluate("() => talky.store.remove('tinypar.tpar')")
+    page.reload(); page.wait_for_function("() => window.talky && !document.getElementById('comboBtn').disabled", timeout=120000)
+    n_local = page.evaluate("() => performance.getEntriesByType('resource').filter(e => e.name.includes('/models/') && new URL(e.name).origin === location.origin).length")
+    check("on the next visit the HTML host is not asked for models", page.evaluate("() => talky.store.sameOriginDead === true") and n_local == 0, f"/models/ requests at boot: {n_local}")
+    # A4. a source that never answers is given up after the header timeout (10 s), long before the 45 s stall watchdog
+    import threading, http.server
+    class Hang(http.server.BaseHTTPRequestHandler):
+        def do_GET(self): time.sleep(60); self.send_response(200); self.end_headers()
+        def log_message(self, *a): pass
+    hang = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hang); threading.Thread(target=hang.serve_forever, daemon=True).start()
+    r = page.evaluate("""async (base) => { const s = window.talky.store; await s.remove("tinypar.tpar"); s.setBase(base); const t0 = performance.now();
+      let err = null; try { await s.getBytes("tinypar.tpar"); } catch (e) { err = String(e.message || e); }
+      s.setBase(""); const cached = await caches.open("talky-models-v3").then(c => c.keys()).then(k => k.filter(x => x.url.endsWith("tinypar.tpar")).length);
+      return { ms: performance.now() - t0, err, state: s.get("tinypar.tpar").state, cached }; }""", f"http://127.0.0.1:{hang.server_address[1]}/models/")
+    hang.shutdown()
+    check("a source that sends no response is given up after the header timeout", 9000 <= r["ms"] < 20000 and r["state"] == "failed" and r["cached"] == 0, f"{r['ms'] / 1000:.1f} s, state {r['state']}, err {r['err']}")
     ctx.close()
 
     # ---- B. real model files ----
