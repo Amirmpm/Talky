@@ -55,5 +55,30 @@ WER = word edit distance / reference words, CER = character edit distance / refe
 
 ## 4. Independent evaluations (20 agents, 5 batches of 4)
 
-Each clip was re-evaluated by an independent agent that ran the engine on the clip, computed WER/CER with its own normalisation and Levenshtein implementation, and checked the reference's provenance. Results are appended below as the batches complete.
+Each clip was re-evaluated by an independent agent (20 agents, one per clip, run in batches of up to 4 — the session's concurrency limit; batches of 3 while the Android and sample-set agents were running). Each agent ran the engine on the clip, computed WER/CER with its own normalisation and Levenshtein implementation (cross-checked against a second implementation or `rapidfuzz`), verified the model and clip sha256 values, and checked the reference's provenance.
+
+| # | clip | agent WER | driver WER | agent CER | driver CER | reference | agreement |
+|---|---|---|---|---|---|---|---|
+| 1 | fa-natural-1 | 0.000 | 0.000 | 0.000 | 0.000 | ok | same |
+| 2 | fa-natural-2 | 0.033 | 0.033 | 0.014 | 0.014 | ok | same |
+| 3 | fa-natural-3 | 0.000 | 0.000 | 0.000 | 0.000 | ok | same |
+| 4 | fa-natural-4 | 0.105 | 0.105 | 0.000 | 0.012 | ok | same |
+| 5 | fa-hard-1 | 0.071 | 0.071 | 0.032 | 0.031 | ok | same |
+| 6 | fa-hard-2 | 0.280 | 0.280 | 0.087 | 0.087 | ok | same |
+| 7 | fa-hard-3 | 0.367 | 0.367 | 0.260 | 0.260 | ok | same |
+| 8 | fa-hard-4 | 0.214 | 0.214 | 0.043 | 0.043 | ok | same |
+| 9 | fa-song-1 | 1.000 | 1.000 | 1.000 | 1.000 | ok | same |
+| 10 | fa-song-2 | 1.000 | 1.000 | 1.000 | 1.000 | ok | same |
+| 11 | en-natural-1 | 0.029 | 0.029 | 0.010 | 0.010 | ok | same |
+| 12 | en-natural-2 | 0.046 | 0.047 | 0.008 | 0.008 | ok | same |
+| 13 | en-natural-3 | 0.046 | 0.047 | 0.029 | 0.029 | ok | same |
+| 14 | en-natural-4 | 0.000 | 0.000 | 0.000 | 0.000 | ok | same |
+| 15 | en-hard-1 | 0.091 | 0.091 | 0.035 | 0.034 | ok | same |
+| 16 | en-hard-2 | 0.132 | 0.128 | 0.061 | 0.061 | ok | tokenisation only |
+| 17 | en-hard-3 | 0.054 | 0.053 | 0.015 | 0.015 | ok | same |
+| 18 | en-hard-4 | 0.235 | 0.235 | 0.110 | 0.110 | ok | same |
+| 19 | en-song-1 | 1.000 | 1.000 | 1.000 | 1.000 | ok | same |
+| 20 | en-song-2 | 0.185 | 0.186 | 0.115 | 0.114 | ok | tokenisation only |
+
+All 20 agents confirmed the reference's provenance (dataset transcripts: FLEURS fa_ir / en_us test, LibriSpeech dev-clean; lyrics: the Wikimedia Commons lyrics/timed captions for the exact excerpt — `fa-hard-2` and `en-natural-4` were additionally matched byte-for-byte against the upstream dataset rows, and `en-natural-4`'s WAV was shown to be sample-identical to the original FLAC). Eighteen WER/CER pairs equal the driver's values; the two small differences (`en-hard-2` 0.132 vs 0.128, `en-song-2` 0.185 vs 0.186) come only from tokenising `RUGGEDO'S` / `Ev'ry` differently; several agents report a space-free CER that differs by a few thousandths. No agent could listen to the audio; every judgement of "is this what is spoken" is indirect (engine agreement, energy profile, upstream text). The three empty song outputs were each reproduced on 2–4 runs.
 

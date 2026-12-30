@@ -166,6 +166,12 @@ fn load_pack(engine: &Engine, m: &Manifest, pack: usize) -> Result<i32, String> 
     Ok(id)
 }
 
+enum Verdict {
+    Insufficient,
+    Sure(String, f32),
+    Unsure,
+}
+
 struct Lid {
     cands: Vec<String>,
 }
@@ -177,13 +183,16 @@ impl Lid {
     fn names(&self) -> Vec<&str> {
         self.cands.iter().map(|s| s.as_str()).collect()
     }
-    /// `Some((lang, p))` when tinylid is sure of `sec` seconds of speech at `min_p`.
-    fn verdict(&self, engine: &Engine, pcm: &[f32], sec: usize, min_p: f32) -> Option<(String, f32)> {
+    /// The verdict for `sec` seconds of speech at `min_p`: not enough speech yet, sure, or unsure.
+    fn verdict(&self, engine: &Engine, pcm: &[f32], sec: usize, min_p: f32) -> Verdict {
         let sp = speech_only(pcm);
         if sp.len() < sec * RATE {
-            return None;
+            return Verdict::Insufficient;
         }
-        engine.lid_detect_sure(&sp[..sec * RATE], &self.names(), min_p).ok().flatten()
+        match engine.lid_detect_sure(&sp[..sec * RATE], &self.names(), min_p) {
+            Ok(Some((lang, p))) => Verdict::Sure(lang, p),
+            _ => Verdict::Unsure,
+        }
     }
     /// The likeliest language that has a model, whatever its probability (the web app's `likeliest`).
     fn likeliest(&self, engine: &Engine, pcm: &[f32]) -> Option<(String, f32)> {
@@ -456,7 +465,7 @@ fn run(
         if auto && step < LID_AT.len() {
             let (sec, min_p) = LID_AT[step];
             if pcm.len() >= sec * RATE {
-                if let Some((l, p)) = lid.verdict(&engine, &pcm[..sec * RATE], sec, min_p) {
+                if let Verdict::Sure(l, p) = lid.verdict(&engine, &pcm[..sec * RATE], sec, min_p) {
                     step += 1;
                     if m.pack_of_lang(&l).is_none() {
                         let _ = app.emit("talky", Msg::status("unmodelled", Some(l), Some(p), Some(live.lang.clone())));
@@ -480,6 +489,9 @@ fn run(
                         }
                         let _ = app.emit("talky", Msg::status("recording", Some(live.lang.clone()), None, None));
                     }
+                } else {
+                    // enough speech but no sure verdict (or an engine error): move to the next threshold
+                    step += 1;
                 }
             }
         }
@@ -519,8 +531,8 @@ fn run(
         let sec = sp.len() / RATE;
         if (1..=30).contains(&sec) {
             let target = match lid.verdict(&engine, &pcm, sec, 0.6) {
-                Some((l, _)) => Some(l),
-                None => lid.likeliest(&engine, &sp).filter(|(l, p)| *p >= LID_MOVE && *l != live.lang).map(|(l, _)| l),
+                Verdict::Sure(l, _) => Some(l),
+                _ => lid.likeliest(&engine, &sp).filter(|(l, p)| *p >= LID_MOVE && *l != live.lang).map(|(l, _)| l),
             };
             if let Some(l) = target.filter(|l| *l != live.lang) {
                 match switch(app, &engine, m, &mut live, &l, &pcm) {

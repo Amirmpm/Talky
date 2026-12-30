@@ -109,7 +109,9 @@ fn main() {
         let mut count = |json: &str, n: &mut usize| {
             if let Ok(serde_json::Value::Array(evs)) = serde_json::from_str::<serde_json::Value>(json) {
                 for e in evs {
-                    if e["type"] == "commit" || e["type"] == "replace" {
+                    if e["type"] == "commit" {
+                        *n += e["words"].as_array().map(|w| w.len()).unwrap_or(0);
+                    } else if e["type"] == "replace" {
                         *n = e["words"].as_array().map(|w| w.len()).unwrap_or(0);
                     }
                 }
