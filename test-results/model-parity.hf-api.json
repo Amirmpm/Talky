@@ -1,7 +1,8 @@
 {
   "_about": [
+    "SUPERSEDED: the byte-level comparison was completed by the CI relay on 2026-12-30T20:19Z (GitHub Actions run 52832143552, https://github.com/Amirmpm/Talky/actions/runs/52832143552); see docs/engineering/MODEL_PARITY.md and test-results/model-parity.json. The LFS oids below match the sha256 values computed from the downloaded HF files.",
     "Interim evidence for the HF side of the model-parity check, obtained on 2026-12-30 (UTC) because",
-    "huggingface.co answers HTTP 429 to the development sandbox and the CI relay run stayed queued.",
+    "huggingface.co answers HTTP 429 to the development sandbox and the CI relay runs initially stayed queued (jobs were not dispatched for this repository for about 2.5 hours, then actions/checkout failed on the SHA-256 repository until the workflows used a manual checkout).",
     "Source: GET https://huggingface.co/api/models/TelegramMessenger/TinyASR/tree/main/models",
     "(fetched twice through an HTTP relay tool on 2026-12-30; both extractions agreed). For an LFS file the API",
     "reports lfs.oid = sha256 of the stored file and lfs.size = its size. This is metadata published by",
@@ -16,11 +17,35 @@
   "fetched_at": "2026-12-30T17:40:00Z",
   "api_url": "https://huggingface.co/api/models/TelegramMessenger/TinyASR/tree/main/models",
   "files": {
-    "fa.tzf.gz": {"size": 35815690, "lfs_oid_sha256": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f", "git_oid": "646352702a55dfbac51487328437acc2efd7e16c"},
-    "en-ru-uk.tzf.gz": {"size": 33400935, "lfs_oid_sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53", "git_oid": "420270c4c45d7e0a53cfb4145615fa6156e19c8e"},
-    "tinylid.bin.gz": {"size": 3877996, "lfs_oid_sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876", "git_oid": "3f2a933ce6012440fdc9b9551e54f9a159f1d486"},
-    "silero_vad.onnx.gz": {"size": 1936861, "lfs_oid_sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13", "git_oid": "a38a12df11f1782244fd0d90986c25a6c2b86ed1"},
-    "tinypar.tpar.gz": {"size": 714826, "lfs_oid_sha256": "cc84c450dd4e4fd84932e09f1e4154cced22ce2026a2e949d26ceeca072a4d50", "git_oid": "f057e2680a314124591481726eba4f75accd076c"},
-    "en-fa.tzf.gz": {"size": 30111631, "lfs_oid_sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411", "git_oid": "cc72fe7f1d7853a3a28ed7c08668a7dcd69ee79a"}
+    "fa.tzf.gz": {
+      "size": 35815690,
+      "lfs_oid_sha256": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f",
+      "git_oid": "646352702a55dfbac51487328437acc2efd7e16c"
+    },
+    "en-ru-uk.tzf.gz": {
+      "size": 33400935,
+      "lfs_oid_sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+      "git_oid": "420270c4c45d7e0a53cfb4145615fa6156e19c8e"
+    },
+    "tinylid.bin.gz": {
+      "size": 3877996,
+      "lfs_oid_sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
+      "git_oid": "3f2a933ce6012440fdc9b9551e54f9a159f1d486"
+    },
+    "silero_vad.onnx.gz": {
+      "size": 1936861,
+      "lfs_oid_sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      "git_oid": "a38a12df11f1782244fd0d90986c25a6c2b86ed1"
+    },
+    "tinypar.tpar.gz": {
+      "size": 714826,
+      "lfs_oid_sha256": "cc84c450dd4e4fd84932e09f1e4154cced22ce2026a2e949d26ceeca072a4d50",
+      "git_oid": "f057e2680a314124591481726eba4f75accd076c"
+    },
+    "en-fa.tzf.gz": {
+      "size": 30111631,
+      "lfs_oid_sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+      "git_oid": "cc72fe7f1d7853a3a28ed7c08668a7dcd69ee79a"
+    }
   }
 }
