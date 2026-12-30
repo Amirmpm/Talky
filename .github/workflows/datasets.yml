@@ -62,7 +62,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          host="${GITHUB_SERVER_URL#https://}"
+          git -c "http.https://${host}/.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+          git checkout -q -B "$BRANCH" "refs/remotes/origin/${BRANCH}"
+          echo "checked out $(git rev-parse HEAD) on ${BRANCH} (run sha ${GITHUB_SHA})"
 
       - uses: actions/setup-python@v5
         with:
@@ -128,7 +141,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          host="${GITHUB_SERVER_URL#https://}"
+          git -c "http.https://${host}/.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+          git checkout -q -B "$BRANCH" "refs/remotes/origin/${BRANCH}"
+          echo "checked out $(git rev-parse HEAD) on ${BRANCH} (run sha ${GITHUB_SHA})"
 
       - uses: actions/setup-python@v5
         with:

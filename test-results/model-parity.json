@@ -1,10 +1,11 @@
 {
-  "generated_at": "2026-12-30T17:41:48Z",
+  "generated_at": "2026-12-30T20:19:11Z",
   "sources": {
     "huggingface": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/",
     "github_pages": "https://dkaraush.github.io/tinyasr/models/"
   },
   "sources_checked": [
+    "huggingface",
     "github_pages"
   ],
   "retry": {
@@ -12,37 +13,46 @@
     "backoff_sec": 15,
     "timeout_sec": 600
   },
-  "unknown_reason": "huggingface.co answers HTTP 429 to the development sandbox IP, so the HF files cannot be downloaded there; the CI relay (.github/workflows/model-parity.yml) was triggered on 2026-12-30 but its jobs stayed 'queued' without a runner being assigned (repository/account-level runner assignment problem, a trivial echo workflow was queued as well), so no HF download has been executed yet. The GitHub Pages files were downloaded and hashed in the sandbox; the HF side is covered only by the Hugging Face LFS metadata (REST API) in the interim comparison table.",
+  "unknown_reason": null,
   "summary": {
     "files": 6,
-    "identical": 0,
-    "different": 0,
-    "unknown": 6
+    "identical": 3,
+    "different": 3,
+    "unknown": 0
   },
-  "hf_api_metadata": {
-    "api_url": "https://huggingface.co/api/models/TelegramMessenger/TinyASR/tree/main/models",
-    "note": "Hugging Face LFS metadata (REST API), not a byte-level download",
-    "match": 3,
-    "differ": 3,
-    "unavailable": 0,
-    "about": [
-      "Interim evidence for the HF side of the model-parity check, obtained on 2026-12-30 (UTC) because",
-      "huggingface.co answers HTTP 429 to the development sandbox and the CI relay run stayed queued.",
-      "Source: GET https://huggingface.co/api/models/TelegramMessenger/TinyASR/tree/main/models",
-      "(fetched twice through an HTTP relay tool on 2026-12-30; both extractions agreed). For an LFS file the API",
-      "reports lfs.oid = sha256 of the stored file and lfs.size = its size. This is metadata published by",
-      "Hugging Face, not a byte-level download; tools/ci/model_parity.py uses it only for a labelled",
-      "metadata comparison when the HF download itself cannot run (see --hf-api-json).",
-      "Commits listed by the API for the repository (most recent first): 0b8ad96c02 2026-12-29 Update README.md;",
-      "72d3693c9c 2026-12-29 Update README.md; 5f53dc9686 2026-12-29 Update README.md; 044d057f3a 2026-12-29 Update LICENSE;",
-      "06594b0e72 2026-12-29 Delete LICENSE-EXCEPTION.md; fd84d0d9d5 2026-12-28 Update README.md; f17c83f533 2026-12-28",
-      "Create LICENSE-EXCEPTION.md; 7a22af6ecb 2026-12-23 Update README.md; 9d168f47a9 2026-12-23 Upload benchmark.svg;",
-      "66eb28e9aa 2026-12-22 Update README.md; 444b8ff30d 2026-12-17 Initial release of tinyasr (all by dkaraush)."
-    ]
+  "github": {
+    "run_id": "52832143552",
+    "run_attempt": "1",
+    "run_url": "https://github.com/Amirmpm/Talky/actions/runs/52832143552",
+    "ref": "refs/heads/bench/samples",
+    "sha": "db571616fa28c08336f87e2348ad480924793390c2a2395a0b6130db3ebebb79",
+    "workflow": "Model parity (HF vs GitHub Pages)"
   },
   "results": [
     {
       "file": "fa.tzf.gz",
+      "huggingface": {
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/fa.tzf.gz",
+        "status": "ok",
+        "size": 35815690,
+        "sha256": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f",
+        "content_type": "application/gzip",
+        "etag": "\"cdc7a3ba30249110ad9bd5c43e5262708eb506e48806b09a539a1022de7983b9\"",
+        "linked_etag": null,
+        "final_url": "https://us.aws.cdn.hf.co/xet-bridge-us/6b235b852eca9097a5ceb648/cdc7a3ba30249110ad9bd5c43e5262708eb506e48806b09a539a1022de7983b9?response-content-disposition=inline%3B+filename*%3DUTF-8%27%27fa.tzf.gz%3B+filename%3D%22fa.tzf.gz%22%3B&xip=tZ0k197T4Dw&response-content-type=application%2Fgzip&user_id=public&X-Xet-Cas-Uid=public&Expires=1798665543&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIyMzViODUyZWNhOTA5N2E1Y2ViNjQ4L2NkYzdhM2JhMzAyNDkxMTBhZDliZDVjNDNlNTI2MjcwOGViNTA2ZTQ4ODA2YjA5YTUzOWExMDIyZGU3OTgzYjlcXD9yZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3ZmEudHpmLmd6JTNCK2ZpbGVuYW1lJTNEJTIyZmEudHpmLmd6JTIyJTNCJnhpcD10WjBrMTk3VDREdyZyZXNwb25zZS1jb250ZW50LXR5cGU9YXBwbGljYXRpb24lMkZnemlwJnVzZXJfaWQ9cHVibGljJlgtWGV0LUNhcy1VaWQ9cHVibGljIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJFcG9jaFRpbWUiOjE3OTg2NjU1NDN9fX1dfQ__&Signature=MEQCIBADvNiirFM0%7EJUhV03J0brKoUWlE4a3-K%7EpTwOHHS9bAiARu7xQifWPdHnD-2g8FUZzzMC5Ng4YgKWzSvlT7s2XFw__&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256",
+        "attempts": 1,
+        "is_gzip": true,
+        "gzip_flags": 0,
+        "gzip_mtime": null,
+        "gzip_xfl": 2,
+        "gzip_os_byte": 3,
+        "gzip_fname": null,
+        "gzip_fname_bytes": 0,
+        "gzip_comment": null,
+        "gzip_header_len": 10,
+        "decompressed_size": 40114515,
+        "decompressed_sha256": "a80a02ad9ebf8d07b44ab748f7117a76406dab060b4db24d919095e4aab18d8e"
+      },
       "github_pages": {
         "url": "https://dkaraush.github.io/tinyasr/models/fa.tzf.gz",
         "status": "ok",
@@ -65,18 +75,33 @@
         "decompressed_size": 40114515,
         "decompressed_sha256": "a80a02ad9ebf8d07b44ab748f7117a76406dab060b4db24d919095e4aab18d8e"
       },
-      "identical": null,
-      "decompressed_identical": null,
-      "huggingface_lfs_metadata": {
-        "size": 35815690,
-        "sha256": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f",
-        "git_oid": "646352702a55dfbac51487328437acc2efd7e16c"
-      },
-      "hf_api_metadata_matches_github_pages": false,
-      "hf_api_minus_github_pages_size": -10
+      "identical": false,
+      "decompressed_identical": true
     },
     {
       "file": "en-ru-uk.tzf.gz",
+      "huggingface": {
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz",
+        "status": "ok",
+        "size": 33400935,
+        "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+        "content_type": "application/gzip",
+        "etag": "\"8583b58d14499fc5a6dca8f35ce3ddb623b55baccc5b269753e8b2f3a3c4a669\"",
+        "linked_etag": null,
+        "final_url": "https://us.aws.cdn.hf.co/xet-bridge-us/6b235b852eca9097a5ceb648/8583b58d14499fc5a6dca8f35ce3ddb623b55baccc5b269753e8b2f3a3c4a669?response-content-disposition=inline%3B+filename*%3DUTF-8%27%27en-ru-uk.tzf.gz%3B+filename%3D%22en-ru-uk.tzf.gz%22%3B&response-content-type=application%2Fgzip&user_id=public&X-Xet-Cas-Uid=public&xip=tZ0k197T4Dw&Expires=1798665546&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIyMzViODUyZWNhOTA5N2E1Y2ViNjQ4Lzg1ODNiNThkMTQ0OTlmYzVhNmRjYThmMzVjZTNkZGI2MjNiNTViYWNjYzViMjY5NzUzZThiMmYzYTNjNGE2NjlcXD9yZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3ZW4tcnUtdWsudHpmLmd6JTNCK2ZpbGVuYW1lJTNEJTIyZW4tcnUtdWsudHpmLmd6JTIyJTNCJnJlc3BvbnNlLWNvbnRlbnQtdHlwZT1hcHBsaWNhdGlvbiUyRmd6aXAmdXNlcl9pZD1wdWJsaWMmWC1YZXQtQ2FzLVVpZD1wdWJsaWMmeGlwPXRaMGsxOTdUNER3IiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJFcG9jaFRpbWUiOjE3OTg2NjU1NDZ9fX1dfQ__&Signature=MEUCICE5U-lYE2j1cQiotuZfr84t5ruVA%7EnVAwWXCU3zXz57AiEA%7EUA8SpCeu8lTUIAf4v3YLM0-TMm3d5K153hSmPWo%7EHA_&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256",
+        "attempts": 1,
+        "is_gzip": true,
+        "gzip_flags": 8,
+        "gzip_mtime": "2026-11-19T12:12:40Z",
+        "gzip_xfl": 2,
+        "gzip_os_byte": 3,
+        "gzip_fname": "en-ru-uk.tzf",
+        "gzip_fname_bytes": 13,
+        "gzip_comment": null,
+        "gzip_header_len": 23,
+        "decompressed_size": 38257705,
+        "decompressed_sha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69"
+      },
       "github_pages": {
         "url": "https://dkaraush.github.io/tinyasr/models/en-ru-uk.tzf.gz",
         "status": "ok",
@@ -99,18 +124,33 @@
         "decompressed_size": 38257705,
         "decompressed_sha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69"
       },
-      "identical": null,
-      "decompressed_identical": null,
-      "huggingface_lfs_metadata": {
-        "size": 33400935,
-        "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
-        "git_oid": "420270c4c45d7e0a53cfb4145615fa6156e19c8e"
-      },
-      "hf_api_metadata_matches_github_pages": true,
-      "hf_api_minus_github_pages_size": 0
+      "identical": true,
+      "decompressed_identical": true
     },
     {
       "file": "tinylid.bin.gz",
+      "huggingface": {
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/tinylid.bin.gz",
+        "status": "ok",
+        "size": 3877996,
+        "sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
+        "content_type": "application/gzip",
+        "etag": "\"f092e519c0e67d4a1667ff176808b3c3362a71727e2bc57545814b236f39344b\"",
+        "linked_etag": null,
+        "final_url": "https://us.aws.cdn.hf.co/xet-bridge-us/6b235b852eca9097a5ceb648/f092e519c0e67d4a1667ff176808b3c3362a71727e2bc57545814b236f39344b?X-Xet-Cas-Uid=public&response-content-type=application%2Fgzip&user_id=public&xip=tZ0k197T4Dw&response-content-disposition=inline%3B+filename*%3DUTF-8%27%27tinylid.bin.gz%3B+filename%3D%22tinylid.bin.gz%22%3B&Expires=1798665548&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIyMzViODUyZWNhOTA5N2E1Y2ViNjQ4L2YwOTJlNTE5YzBlNjdkNGExNjY3ZmYxNzY4MDhiM2MzMzYyYTcxNzI3ZTJiYzU3NTQ1ODE0YjIzNmYzOTM0NGJcXD9YLVhldC1DYXMtVWlkPXB1YmxpYyZyZXNwb25zZS1jb250ZW50LXR5cGU9YXBwbGljYXRpb24lMkZnemlwJnVzZXJfaWQ9cHVibGljJnhpcD10WjBrMTk3VDREdyZyZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3dGlueWxpZC5iaW4uZ3olM0IrZmlsZW5hbWUlM0QlMjJ0aW55bGlkLmJpbi5neiUyMiUzQiIsIkNvbmRpdGlvbiI6eyJEYXRlTGVzc1RoYW4iOnsiRXBvY2hUaW1lIjoxNzk4NjY1NTQ4fX19XX0_&Signature=MEUCIQD0Nd3LgpbW-KZFBnYQIL0alJrdiqqr7r-R9DpJSbaHIAIgBKzNxslme5Mn0hshKyWl8kRJsbfmVuIcLiWnpSlWqyE_&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256",
+        "attempts": 1,
+        "is_gzip": true,
+        "gzip_flags": 0,
+        "gzip_mtime": null,
+        "gzip_xfl": 2,
+        "gzip_os_byte": 3,
+        "gzip_fname": null,
+        "gzip_fname_bytes": 0,
+        "gzip_comment": null,
+        "gzip_header_len": 10,
+        "decompressed_size": 4443098,
+        "decompressed_sha256": "fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc"
+      },
       "github_pages": {
         "url": "https://dkaraush.github.io/tinyasr/models/tinylid.bin.gz",
         "status": "ok",
@@ -133,18 +173,33 @@
         "decompressed_size": 4443098,
         "decompressed_sha256": "fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc"
       },
-      "identical": null,
-      "decompressed_identical": null,
-      "huggingface_lfs_metadata": {
-        "size": 3877996,
-        "sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
-        "git_oid": "3f2a933ce6012440fdc9b9551e54f9a159f1d486"
-      },
-      "hf_api_metadata_matches_github_pages": false,
-      "hf_api_minus_github_pages_size": -16
+      "identical": false,
+      "decompressed_identical": true
     },
     {
       "file": "silero_vad.onnx.gz",
+      "huggingface": {
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/silero_vad.onnx.gz",
+        "status": "ok",
+        "size": 1936861,
+        "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+        "content_type": "application/gzip",
+        "etag": "\"281ab734f1e7a18636f401eb495d92d85d6fb535ea3b0799592f4a1063625d4b\"",
+        "linked_etag": null,
+        "final_url": "https://us.aws.cdn.hf.co/xet-bridge-us/6b235b852eca9097a5ceb648/281ab734f1e7a18636f401eb495d92d85d6fb535ea3b0799592f4a1063625d4b?X-Xet-Cas-Uid=public&response-content-disposition=inline%3B+filename*%3DUTF-8%27%27silero_vad.onnx.gz%3B+filename%3D%22silero_vad.onnx.gz%22%3B&user_id=public&xip=tZ0k197T4Dw&response-content-type=application%2Fgzip&Expires=1798665548&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIyMzViODUyZWNhOTA5N2E1Y2ViNjQ4LzI4MWFiNzM0ZjFlN2ExODYzNmY0MDFlYjQ5NWQ5MmQ4NWQ2ZmI1MzVlYTNiMDc5OTU5MmY0YTEwNjM2MjVkNGJcXD9YLVhldC1DYXMtVWlkPXB1YmxpYyZyZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3c2lsZXJvX3ZhZC5vbm54Lmd6JTNCK2ZpbGVuYW1lJTNEJTIyc2lsZXJvX3ZhZC5vbm54Lmd6JTIyJTNCJnVzZXJfaWQ9cHVibGljJnhpcD10WjBrMTk3VDREdyZyZXNwb25zZS1jb250ZW50LXR5cGU9YXBwbGljYXRpb24lMkZnemlwIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJFcG9jaFRpbWUiOjE3OTg2NjU1NDh9fX1dfQ__&Signature=MEQCIFnhjs%7ElQSM4ivDxCay1cUfiukxuXX8-VO%7ExzcBegYIKAiArzgDcWOSr17%7Eo5BLyaf4RL5diqNXzH2UJk54EGi-77A__&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256",
+        "attempts": 1,
+        "is_gzip": true,
+        "gzip_flags": 8,
+        "gzip_mtime": "2026-11-29T15:51:02Z",
+        "gzip_xfl": 2,
+        "gzip_os_byte": 255,
+        "gzip_fname": "silero_vad.onnx",
+        "gzip_fname_bytes": 16,
+        "gzip_comment": null,
+        "gzip_header_len": 26,
+        "decompressed_size": 2204103,
+        "decompressed_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
+      },
       "github_pages": {
         "url": "https://dkaraush.github.io/tinyasr/models/silero_vad.onnx.gz",
         "status": "ok",
@@ -167,25 +222,40 @@
         "decompressed_size": 2204103,
         "decompressed_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
       },
-      "identical": null,
-      "decompressed_identical": null,
-      "huggingface_lfs_metadata": {
-        "size": 1936861,
-        "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
-        "git_oid": "a38a12df11f1782244fd0d90986c25a6c2b86ed1"
-      },
-      "hf_api_metadata_matches_github_pages": true,
-      "hf_api_minus_github_pages_size": 0
+      "identical": true,
+      "decompressed_identical": true
     },
     {
       "file": "tinypar.tpar.gz",
+      "huggingface": {
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/tinypar.tpar.gz",
+        "status": "ok",
+        "size": 714826,
+        "sha256": "cc84c450dd4e4fd84932e09f1e4154cced22ce2026a2e949d26ceeca072a4d50",
+        "content_type": "application/gzip",
+        "etag": "\"9e736c91bb6566d0e8675044213e6b3ebf36c9c4f979a54c1640f15f6daf3dd6\"",
+        "linked_etag": null,
+        "final_url": "https://us.aws.cdn.hf.co/xet-bridge-us/6b235b852eca9097a5ceb648/9e736c91bb6566d0e8675044213e6b3ebf36c9c4f979a54c1640f15f6daf3dd6?user_id=public&xip=tZ0k197T4Dw&X-Xet-Cas-Uid=public&response-content-type=application%2Fgzip&response-content-disposition=inline%3B+filename*%3DUTF-8%27%27tinypar.tpar.gz%3B+filename%3D%22tinypar.tpar.gz%22%3B&Expires=1798665549&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIyMzViODUyZWNhOTA5N2E1Y2ViNjQ4LzllNzM2YzkxYmI2NTY2ZDBlODY3NTA0NDIxM2U2YjNlYmYzNmM5YzRmOTc5YTU0YzE2NDBmMTVmNmRhZjNkZDZcXD91c2VyX2lkPXB1YmxpYyZ4aXA9dFowazE5N1Q0RHcmWC1YZXQtQ2FzLVVpZD1wdWJsaWMmcmVzcG9uc2UtY29udGVudC10eXBlPWFwcGxpY2F0aW9uJTJGZ3ppcCZyZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3dGlueXBhci50cGFyLmd6JTNCK2ZpbGVuYW1lJTNEJTIydGlueXBhci50cGFyLmd6JTIyJTNCIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJFcG9jaFRpbWUiOjE3OTg2NjU1NDl9fX1dfQ__&Signature=MEUCIQCZNxmL3kTwjDPwU2TY0ASJfCn1SlxIk8xNgwbtd9sSmAIgWVyePX5IW1a0f-FeAimBEuVl1F6PaVo4ULKOMpT25qQ_&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256",
+        "attempts": 1,
+        "is_gzip": true,
+        "gzip_flags": 0,
+        "gzip_mtime": null,
+        "gzip_xfl": 2,
+        "gzip_os_byte": 3,
+        "gzip_fname": null,
+        "gzip_fname_bytes": 0,
+        "gzip_comment": null,
+        "gzip_header_len": 10,
+        "decompressed_size": 809036,
+        "decompressed_sha256": "0a1d94dd4580a67ba3a38946ff66681e2640bf02e411604410a12b6103896ac9"
+      },
       "github_pages": {
         "url": "https://dkaraush.github.io/tinyasr/models/tinypar.tpar.gz",
         "status": "ok",
         "size": 714848,
         "sha256": "e8b35212b43fd673de7fd86ced813fe44a2b126132a52b1c394d227e04917f4c",
         "content_type": "application/gzip",
-        "etag": "\"6b33c2c6-ae860\"",
+        "etag": "\"6b33c2da-ae860\"",
         "linked_etag": null,
         "final_url": "https://dkaraush.github.io/tinyasr/models/tinypar.tpar.gz",
         "attempts": 1,
@@ -201,25 +271,40 @@
         "decompressed_size": 809036,
         "decompressed_sha256": "0a1d94dd4580a67ba3a38946ff66681e2640bf02e411604410a12b6103896ac9"
       },
-      "identical": null,
-      "decompressed_identical": null,
-      "huggingface_lfs_metadata": {
-        "size": 714826,
-        "sha256": "cc84c450dd4e4fd84932e09f1e4154cced22ce2026a2e949d26ceeca072a4d50",
-        "git_oid": "f057e2680a314124591481726eba4f75accd076c"
-      },
-      "hf_api_metadata_matches_github_pages": false,
-      "hf_api_minus_github_pages_size": -22
+      "identical": false,
+      "decompressed_identical": true
     },
     {
       "file": "en-fa.tzf.gz",
+      "huggingface": {
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-fa.tzf.gz",
+        "status": "ok",
+        "size": 30111631,
+        "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+        "content_type": "application/gzip",
+        "etag": "\"472bb2beaad2d7bb9adcdb3b20a91aabb46fa320966119c8163689f2c2b1ef72\"",
+        "linked_etag": null,
+        "final_url": "https://us.aws.cdn.hf.co/xet-bridge-us/6b235b852eca9097a5ceb648/472bb2beaad2d7bb9adcdb3b20a91aabb46fa320966119c8163689f2c2b1ef72?user_id=public&response-content-disposition=inline%3B+filename*%3DUTF-8%27%27en-fa.tzf.gz%3B+filename%3D%22en-fa.tzf.gz%22%3B&xip=tZ0k197T4Dw&response-content-type=application%2Fgzip&X-Xet-Cas-Uid=public&Expires=1798665550&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIyMzViODUyZWNhOTA5N2E1Y2ViNjQ4LzQ3MmJiMmJlYWFkMmQ3YmI5YWRjZGIzYjIwYTkxYWFiYjQ2ZmEzMjA5NjYxMTljODE2MzY4OWYyYzJiMWVmNzJcXD91c2VyX2lkPXB1YmxpYyZyZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3ZW4tZmEudHpmLmd6JTNCK2ZpbGVuYW1lJTNEJTIyZW4tZmEudHpmLmd6JTIyJTNCJnhpcD10WjBrMTk3VDREdyZyZXNwb25zZS1jb250ZW50LXR5cGU9YXBwbGljYXRpb24lMkZnemlwJlgtWGV0LUNhcy1VaWQ9cHVibGljIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJFcG9jaFRpbWUiOjE3OTg2NjU1NTB9fX1dfQ__&Signature=MEYCIQDUuBak%7EXvNoQlAsWtjqcDFFjI1q9coEGOU%7EM-L0ptuGAIhAMusmu7HvvVWhPT-LNLyTP5NTV5LuqEll75mC4YY%7En1Y&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256",
+        "attempts": 1,
+        "is_gzip": true,
+        "gzip_flags": 8,
+        "gzip_mtime": "2026-11-19T12:12:41Z",
+        "gzip_xfl": 2,
+        "gzip_os_byte": 3,
+        "gzip_fname": "en-fa.tzf",
+        "gzip_fname_bytes": 10,
+        "gzip_comment": null,
+        "gzip_header_len": 20,
+        "decompressed_size": 34619127,
+        "decompressed_sha256": "35464d05b0f542c898a1194fb7d5abcb99f2743760abcf4dc48934e08a0583c8"
+      },
       "github_pages": {
         "url": "https://dkaraush.github.io/tinyasr/models/en-fa.tzf.gz",
         "status": "ok",
         "size": 30111631,
         "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
         "content_type": "application/gzip",
-        "etag": "\"6b33c2da-1cb778f\"",
+        "etag": "\"6b33c2c6-1cb778f\"",
         "linked_etag": null,
         "final_url": "https://dkaraush.github.io/tinyasr/models/en-fa.tzf.gz",
         "attempts": 1,
@@ -235,15 +320,8 @@
         "decompressed_size": 34619127,
         "decompressed_sha256": "35464d05b0f542c898a1194fb7d5abcb99f2743760abcf4dc48934e08a0583c8"
       },
-      "identical": null,
-      "decompressed_identical": null,
-      "huggingface_lfs_metadata": {
-        "size": 30111631,
-        "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
-        "git_oid": "cc72fe7f1d7853a3a28ed7c08668a7dcd69ee79a"
-      },
-      "hf_api_metadata_matches_github_pages": true,
-      "hf_api_minus_github_pages_size": 0
+      "identical": true,
+      "decompressed_identical": true
     }
   ]
 }
