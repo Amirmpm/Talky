@@ -43,7 +43,9 @@ class AudioCapture private constructor(private val record: AudioRecord, private 
 
     /** Opens the microphone at the first of these rates the device supports, or answers null. */
     companion object {
-        private const val QUEUE = 64 // 64 x 20 ms: more than a second of audio before anything is dropped
+        // 4096 x 20 ms: like the desktop app's channel, 80 s of audio before anything is dropped (a pack download
+        // during a language switch can take that long)
+        private const val QUEUE = 4096
 
         @SuppressLint("MissingPermission") // RECORD_AUDIO is checked by the caller before the capture is opened
         fun open(): AudioCapture? {

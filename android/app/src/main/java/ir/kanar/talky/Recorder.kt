@@ -119,6 +119,7 @@ class Recorder(
             var pushed = 0
             var step = 0
             var confirmed = !auto
+            var askedAt = -1 // the recording's size when the current step last asked (at most one ask per second of new audio)
             var switched = false
             val candidates = if (auto) TalkyNative.nativeLidLanguages(eng) else emptyArray()
 
@@ -167,7 +168,8 @@ class Recorder(
                 }
                 if (auto && step < LID_AT.size) {
                     val (sec, minP) = LID_AT[step]
-                    if (pcm.size >= sec * RATE) {
+                    if (pcm.size >= sec * RATE && pcm.size - askedAt >= RATE) {
+                        askedAt = pcm.size
                         val speech = TalkyNative.nativeSpeechOnly(pcm.array()) ?: FloatArray(0)
                         val v = ask(eng, speech, sec, candidates)
                         // the web app's autoStep: the step moves on once the ask could be made, sure or not
