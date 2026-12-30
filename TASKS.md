@@ -1,0 +1,98 @@
+# Talky — Task List (durable state)
+
+> خلاصهٔ فارسی: این فایل «منبع حقیقت» پیشرفت مأموریت است. هر وظیفه شناسه، اولویت، معیار پذیرش، وضعیت و شاهد آزمون دارد.
+> وضعیت‌ها: `TODO` | `IN_PROGRESS` | `BLOCKED` | `DONE` (پیاده‌سازی تمام) | `VERIFIED` (آزمون‌ها گذرانده و شاهد ثبت شده).
+> اگر اجرا قطع شد، اجرای بعدی از همین فایل و `EXECUTION_LOG.md` ادامه می‌دهد.
+
+**Baseline (recorded 2026-12-31):**
+- Repository: https://github.com/Amirmpm/Talky — branch `main`
+- Baseline commit (production at mission start): `3e8bc18` ("Talky v2 — Studio redesign, verified model pipeline, floating recorder widget"); previous: `b30693f` (Initial commit)
+- Working tree at start: clean (no uncommitted previous-agent changes)
+- Production: https://talky.kanar.ir/ and https://talky-ddm.pages.dev/ served `index.html` sha256 `d4a44af1…a325` = baseline commit (verified)
+- Upstream reference: dkaraush/tinyasr @ `c2e03f2` (2026-12-29); Talky's wasm binaries and engine scripts are byte-identical to it (verified by sha256 / diff)
+
+**Status legend:** TODO · IN_PROGRESS · BLOCKED · DONE · VERIFIED
+
+---
+
+## Phase 0 — Audit, setup, canary
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T00 | P0 | Fresh audit of repository, production and previous-agent changes | Baseline commit + served build recorded; engine parity vs upstream computed | DONE | this file (Baseline), EXECUTION_LOG 2026-12-31 §1 |
+| T01 | P0 | Durable tracking files (TASKS.md, EXECUTION_LOG.md, docs/engineering/*) | Files exist in repo, committed | DONE | commit "engineering: durable task list, execution log, architecture docs" |
+| T02 | P0 | Verify GitHub token (identity, repo access, write, scopes) | API `/user` + `/repos/Amirmpm/Talky` permissions confirmed | VERIFIED | EXECUTION_LOG §2 |
+| T03 | P1 | Telegram status notifications (Persian, one line) | Bot + chat verified; first milestone message delivered | VERIFIED | EXECUTION_LOG §3; 3 messages delivered 2026-12-31 |
+| T04 | P0 | Canary deployment: tiny marker → push → Cloudflare → live verify | Exact marker present in live response on talky.kanar.ir | VERIFIED | commit `8b76bd6`; live sha256 `322d799c…` == local; EXECUTION_LOG §6 |
+| T05 | P2 | Mirror tasks to GitHub Issues | Issues created for phases; labels | TODO | — |
+| T06 | P0 | Study official TinyASR demo + source (engine, two-pass, timestamps) | Architecture documented in docs/engineering/ARCHITECTURE.md | DONE | ARCHITECTURE.md §2 |
+
+## Phase 1 — Differential harness and root-cause investigation
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T10 | P0 | Differential benchmark harness (same audio → upstream pipeline vs Talky pipeline; raw engine events recorded separately from rendered text; timing) | Harness script reproducible; results JSON per run | TODO | — |
+| T11 | P0 | Speed root cause (model load, threads/SIMD, main thread, rendering, download path) | Measured breakdown; cause(s) identified with numbers | TODO | — |
+| T12 | P0 | Accuracy root cause (model identity HF vs GH, audio path, beam, event handling, text assembly) | Raw transcripts compared; cause identified or parity proven | TODO | — |
+| T13 | P1 | HF ↔ GitHub Pages model hash parity (via CI relay if sandbox blocked) | sha256 table for fa/en/aux files from both sources | TODO | — |
+| T14 | P0 | Runtime threads / relaxed-SIMD / crossOriginIsolated verification in production | Measured thread count + features in live browser | TODO | — |
+| T15 | P1 | Beam / final-pass study (streaming greedy vs file pass beam 1 vs 4) | WER/CER + latency table; justified default chosen | TODO | — |
+
+## Phase 2 — Web reliability and core features (P0)
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T20 | P0 | Microphone lifecycle fix (stop tracks + close ctx on stop; track ended/mute; device change; tab visibility; sleep/wake; no duplicate streams; state sync) | Regression tests pass; mic inactive after stop (track.readyState ended) | TODO | — |
+| T21 | P0 | Incremental transcript rendering (no full rebuild per partial; preserved nodes; no duplicate/lost words) | Perf test at 200/1000/3000/6000 words; numbers recorded | TODO | — |
+| T22 | P0 | Word-level audio playback (exact engine timestamps, margins, highlight, no overlap, mixed RTL/LTR) | Automated tests + manual listening; works on long recordings | TODO | — |
+| T23 | P0 | Model store hardening (validation, sha256, resumable, persistence honesty, versioning, corruption recovery, removal) | Unit tests in browser harness; documented eviction behaviour | TODO | — |
+| T24 | P1 | Recording state machine + unexpected failure handling (worker crash, model load failure before mic, errors keep transcript) | Regression tests | TODO | — |
+| T25 | P1 | Language selection UX (fa/en priority, manual override, LID transparency, no wrong-model switch) | Tests + UI check | TODO | — |
+| T26 | P2 | Final high-accuracy pass option (user-controlled, transparent) | Measured; default justified by T15 | TODO | — |
+
+## Phase 3 — UI/UX
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T30 | P1 | UI/UX completion (light/dark, real-amplitude waveform, model progress, status, onboarding, errors, offline, a11y, responsive, fa/en) | Screenshots; checklist in TEST_RESULTS.md | TODO | — |
+
+## Phase 4 — Desktop (Windows / Linux / macOS)
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T40 | P1 | Desktop architecture: Tauri v2 + shared Rust core (tinyasr), tray, background, local inference | App builds; core features tested on CI runner | TODO | — |
+| T41 | P1 | Global shortcuts: hold-to-record + toggle, configurable, conflict detection | Tested on each OS runner where possible | TODO | — |
+| T42 | P1 | External text insertion (Unicode/RTL/mixed/long; clipboard preservation) | Insertion tests on CI runners | TODO | — |
+| T43 | P1 | Windows EXE/portable build + validation | Artifact built, launched, tested on windows runner | TODO | — |
+| T44 | P1 | Linux AppImage + DEB build + validation | Artifact built, launched, tested on linux runner (Xvfb) | TODO | — |
+| T45 | P1 | macOS DMG/APP build + validation | Artifact built, launched, tested on macos runner | TODO | — |
+
+## Phase 5 — Android
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T50 | P1 | Android app (Kotlin + Rust core via JNI): record, local inference, model mgmt, edit, copy/share, word playback, permissions | APK builds; features tested (emulator if feasible, else documented) | TODO | — |
+| T51 | P2 | Android extras: Quick Settings tile, notification action, shortcut | Implemented or limitation documented | TODO | — |
+
+## Phase 6 — 20-audio / 20-agent benchmark
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T60 | P0 | 20-sample set (10 fa / 10 en; 4 natural, 4 challenging, 2 singing each) with verified reference transcripts | Metadata + refs stored; licences recorded | TODO | — |
+| T61 | P0 | 20 independent agent evaluations (batches if platform limits concurrency), each producing structured result | 20 result files; consolidated BENCHMARK_RESULTS.md + test-results/asr-benchmark-20.json | TODO | — |
+| T62 | P0 | Act on benchmark findings (fix + rerun) | Retest evidence | TODO | — |
+
+## Phase 7 — Docs, media, security, release
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T70 | P1 | README in 10 languages (fa, en, ru + 7 verified-supported) with language nav | 10 files; claims match product | TODO | — |
+| T71 | P1 | Real screenshots + GIF from working app | Files in docs/assets; referenced in READMEs | TODO | — |
+| T72 | P0 | Privacy & security audit (network, storage, permissions, clipboard, deps, pipeline) | Audit report in docs/engineering/SECURITY_AUDIT.md | TODO | — |
+| T73 | P1 | GitHub Actions build/release pipeline with checksums; GitHub Release | Workflows reproducible; release assets verified | TODO | — |
+
+## Phase 8 — Final verification
+
+| ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
+|---|---|---|---|---|---|
+| T80 | P0 | Final production verification + Persian final report | Live build verified; report delivered | TODO | — |
