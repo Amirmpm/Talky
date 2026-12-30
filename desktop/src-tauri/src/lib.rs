@@ -426,6 +426,7 @@ fn update_tray(app: &AppHandle) {
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    eprintln!("talky: building tray");
     let show = MenuItem::with_id(app, "show", "Show Talky", true, None::<&str>)?;
     let record = MenuItem::with_id(app, "record", "Start recording", true, None::<&str>)?;
     let insert = MenuItem::with_id(app, "insert", "Insert last transcript", false, None::<&str>)?;
@@ -469,9 +470,13 @@ pub fn run() {
             insert_text, delete_model, delete_all_models, read_wav, save_text, show_window, quit, open_recordings
         ])
         .setup(move |app| {
+            eprintln!("talky: setup");
             let handle = app.handle().clone();
-            build_tray(&handle)?;
+            if let Err(e) = build_tray(&handle) {
+                eprintln!("talky: tray unavailable: {e}");
+            }
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
+            eprintln!("talky: ready");
             Ok(())
         })
         .on_window_event(|window, event| {

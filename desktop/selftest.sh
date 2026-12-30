@@ -24,10 +24,15 @@ sleep 2
 export WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 GDK_BACKEND=x11
 TALKY_FAKE_MIC="$CLIP" "$BIN" >"$LOG" 2>&1 &
 APP_PID=$!
-sleep 6
-if ! kill -0 "$APP_PID" 2>/dev/null; then
-  echo "the app exited early; log:"; cat "$LOG"; exit 1
-fi
+# wait until the backend reports ready (tray + shortcuts registered), up to 90 s
+for i in $(seq 1 90); do
+  grep -q "^talky: ready" "$LOG" && break
+  kill -0 "$APP_PID" 2>/dev/null || { echo "the app exited early; log:"; cat "$LOG"; exit 1; }
+  sleep 1
+done
+grep -q "^talky: ready" "$LOG" || { echo "the app did not become ready in 90 s; log:"; cat "$LOG"; exit 1; }
+echo "app ready after ${i} s; windows: $(xdotool search --name Talky 2>/dev/null | wc -l)"
+sleep 2
 xdotool key --clearmodifiers ctrl+alt+r     # start (global toggle shortcut)
 sleep 9                                     # stop before the 11 s clip ends: the stop is the shortcut's
 xdotool key --clearmodifiers ctrl+alt+r     # stop
