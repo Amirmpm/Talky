@@ -1,0 +1,10 @@
+# model files are downloaded at runtime, never committed
+models/*.gz
+models/*.tzf
+models/*.bin
+models/*.onnx
+models/*.tpar
+test-results/
+__pycache__/
+*.pyc
+tests/harness/__pycache__/

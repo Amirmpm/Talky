@@ -31,9 +31,9 @@
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T10 | P0 | Differential benchmark harness (same audio → upstream pipeline vs Talky pipeline; raw engine events recorded separately from rendered text; timing) | Harness script reproducible; results JSON per run | TODO | — |
-| T11 | P0 | Speed root cause (model load, threads/SIMD, main thread, rendering, download path) | Measured breakdown; cause(s) identified with numbers | TODO | — |
-| T12 | P0 | Accuracy root cause (model identity HF vs GH, audio path, beam, event handling, text assembly) | Raw transcripts compared; cause identified or parity proven | TODO | — |
+| T10 | P0 | Differential benchmark harness (same audio → upstream pipeline vs Talky pipeline; raw engine events recorded separately from rendered text; timing) | Harness script reproducible; results JSON per run | DONE | tests/harness/asr_harness.py, trace_main_thread.py; EXECUTION_LOG §7 |
+| T11 | P0 | Speed root cause (model load, threads/SIMD, main thread, rendering, download path) | Measured breakdown; cause(s) identified with numbers | DONE | EXECUTION_LOG §7: compositor at ~100% of a core from infinite CSS animations; engine CPU identical |
+| T12 | P0 | Accuracy root cause (model identity HF vs GH, audio path, beam, event handling, text assembly) | Raw transcripts compared; cause identified or parity proven | DONE | EXECUTION_LOG §7: identical raw output (file path); mic path + Persian pending in benchmark |
 | T13 | P1 | HF ↔ GitHub Pages model hash parity (via CI relay if sandbox blocked) | sha256 table for fa/en/aux files from both sources | TODO | — |
 | T14 | P0 | Runtime threads / relaxed-SIMD / crossOriginIsolated verification in production | Measured thread count + features in live browser | TODO | — |
 | T15 | P1 | Beam / final-pass study (streaming greedy vs file pass beam 1 vs 4) | WER/CER + latency table; justified default chosen | TODO | — |

@@ -45,3 +45,20 @@ If a run is interrupted, the next run starts from the last entry + `TASKS.md`.
 - Polled production every 15 s: marker `talky-build=canary-20261231-a` visible on `talky-ddm.pages.dev` after ~20 s and on `talky.kanar.ir` after ~50 s; confirmed 3× consecutively on both hosts. Live `index.html` sha256 `322d799cbcd63d373eaa83d6c08c5ea28ec9f2a34e9a9acb8303bcd0be68d7bb` == local file at `8b76bd6`.
 - Result: **GitHub push → Cloudflare Pages build → production → live verification works.** Rollback path: `git revert 8b76bd6` + push.
 - Telegram: 3 milestone messages delivered (tasks created, GitHub auth, canary deployed).
+
+### §7 Differential harness + speed/accuracy root cause (T10, T11, T12) — 2026-12-31
+Harness: `tests/harness/asr_harness.py` (Playwright headless Chromium 1200; both apps served locally with COI headers from `scripts/coi_server.py`; the SAME local model files, no network). It records raw worker events, the page's raw word array, the rendered text and timings separately. Machine: sandbox 2 vCPU / 7.9 GiB (worst case for a 2-thread engine; relative numbers matter).
+
+**Accuracy parity (file path):** `jfk16k.wav` (11 s English), pack `en-ru-uk`, lang `en`, 3 runs: demo and Talky produce the **identical** final transcript and identical raw words. (Expected: the engine, wasm and model bytes are identical.) HF-vs-GitHub-Pages model byte parity is still open (T13: HF returns 429 to the sandbox → CI relay).
+
+**Speed root cause (measured):**
+| run (model pre-loaded, transcription window) | demo | talky v2 |
+|---|---|---|
+| engine worker CPU | 560 ms | 480 ms |
+| helper thread CPU | 440 ms | 460 ms |
+| GPU-process compositor (VizCompositorThread) CPU | **10 ms** | **900 ms** |
+| wall time file→done | 0.64 s | 1.03 s |
+| engine RTF reported by the library | 17× | 10× |
+
+The engine does the same work in both apps; in Talky it is starved by the **compositor thread, which runs at ~100 % of one core even while the page is idle** (2900 ms per 3 s idle; demo: 0; Talky with `body{display:none}`: 0). Cause: always-on infinite CSS animations in v2 — `recordAura` / `recordAuraLive` (animated `box-shadow` on the record button: repaints every frame), `logoBreath`, `logoWave`, `dotPulse` (live pill / lang dot), skeleton shimmer. Synthetic test: a 50 % busy-loop on the demo's main thread drops its RTF 17× → 12.5×, confirming that any main-thread/compositor load slows the 2-thread engine on this machine.
+Secondary causes: full `innerHTML` rebuild per engine event (F-2), 2.2 MB images + 432 KB fonts + 178 KB HTML on first load (F-6), popover overlaid by the document card (F-7, found when the harness click was intercepted).
