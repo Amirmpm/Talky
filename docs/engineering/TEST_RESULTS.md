@@ -16,4 +16,5 @@ All numbers are from the machine/runtime stated in each section. "Verified" mean
 | 2026-12-31 | Desktop release build (`desktop/build-linux.sh --release`) | sandbox, user-space WebKitGTK sysroot | PASS — 13.0 MB binary, no warnings | EXECUTION_LOG §10 |
 | 2026-12-31 | Desktop end-to-end (Xvfb, `TALKY_FAKE_MIC=jfk16k.wav`, XTEST shortcuts) | sandbox | PASS — toggle: 11.0 s → 22 words, text identical to the web app; hold 3 s → 3.0 s, 5 words; rebind verified; model remove/download + sha256 pin verified | EXECUTION_LOG §10, `desktop/selftest.sh` |
 | 2026-12-31 | Desktop on Windows / macOS, installers | GitHub Actions | NOT RUN — the Actions queue never dispatched a job | TASKS T43–T45 |
+| 2026-12-31 | 20-sample benchmark (10 fa / 10 en; natural / hard / singing) | sandbox, talky-core `bench`, beam 1 & 4 | natural WER 0.033 (fa 0.037, en 0.031), hard WER 0.171, songs: no output for 3 of 4; LID correct on 16/18 clips with a verdict; 54× real time | `test-results/asr-benchmark-20.json`, BENCHMARK_RESULTS.md |
 

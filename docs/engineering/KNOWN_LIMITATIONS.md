@@ -23,3 +23,8 @@ Honest list of limitations of the current product. Updated as limitations are fi
 - No pause/resume inside a recording on desktop (stop and start a new one); file transcription reads WAV only.
 - The microphone path was verified with the `TALKY_FAKE_MIC` test hook (the sandbox has no audio device); cpal device opening on real hardware is not exercised here.
 
+## Engine accuracy (measured on the 20-sample set, BENCHMARK_RESULTS.md)
+- Singing: the engine returns no text for 3 of the 4 public-domain songs in the benchmark (both Persian songs and an 1894 English recording) and tinylid mis-assigns the Persian songs to English; a 1906 English recording gives WER 0.19. Talky is a speech recognizer, not a lyrics transcriber.
+- Fast Persian speech (10.5 chars/s) loses whole words (WER 0.37); noise at 8 dB SNR and reverberation are handled far better (WER 0.05–0.28 depending on the clip).
+- Language auto-detection gives no verdict on some clips (`fa-hard-2`, `en-song-2`); Talky then keeps the previous language, and a fixed language can be chosen.
+
