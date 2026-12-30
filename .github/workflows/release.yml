@@ -139,11 +139,19 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libxdo-dev xvfb xdotool
       - name: Build installers
         run: npx -y @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }}
-      - name: Linux self-test (fake microphone, global shortcut)
+      - name: Model files for the self-test (official GitHub Pages source, sha256-verified)
         if: matrix.name == 'Linux'
         run: |
-          mkdir -p /tmp/talky-models && for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do cp "models/$f" /tmp/talky-models/; done
-          TALKY_BIN=desktop/src-tauri/target/release/talky TALKY_MODELS=/tmp/talky-models TALKY_CLIP=$GITHUB_WORKSPACE/tests/desktop/jfk16k.wav bash desktop/selftest.sh
+          mkdir -p /tmp/talky-models && cd /tmp/talky-models
+          for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do
+            curl -fsSL -o "$f.gz" "https://dkaraush.github.io/tinyasr/models/$f.gz"
+            gunzip -f "$f.gz"
+            want=$(python3 -c "import json;print(json.load(open('$GITHUB_WORKSPACE/desktop/models.json'))['known_sha256']['$f'])")
+            echo "$want  $f" | sha256sum -c -
+          done
+      - name: Linux self-test (fake microphone, global shortcut)
+        if: matrix.name == 'Linux'
+        run: TALKY_BIN=desktop/src-tauri/target/release/talky TALKY_MODELS=/tmp/talky-models TALKY_CLIP=$GITHUB_WORKSPACE/tests/desktop/jfk16k.wav bash desktop/selftest.sh
       - uses: actions/upload-artifact@v4
         with:
           name: talky-${{ matrix.name }}
@@ -157,7 +165,10 @@ jobs:
   android:
     name: Android APK
     needs: [core-tests, web-checks]
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
+    env:
+      # cargo builds into the cached directory of the core workspace (the Gradle task honours this variable)
+      TALKY_RUST_TARGET_DIR: ${{ github.workspace }}/core/target
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
         env:
@@ -172,15 +183,24 @@ jobs:
           git -c "http.https://${host}/.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+${REF}:${REF}"
           git checkout -q --detach FETCH_HEAD
           echo "checked out $(git rev-parse HEAD) (${REF})"
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: aarch64-linux-android,x86_64-linux-android }
-      - name: Build the native library and the APK
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: core -> target, key: android-apk, cache-on-failure: true }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      # The NDK's clang links libtalky_jni.so for the Android targets (app/build.gradle.kts reads ANDROID_NDK_HOME).
+      # The same steps as android.yml; the Android SDK is preinstalled on the runner image.
+      - name: Android NDK r27c
         run: |
-          export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
-          cd android && ./gradlew assembleRelease --no-daemon
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/ndk/android-ndk-r27c" >> "$GITHUB_ENV"
+      # assembleRelease has no signing config: app-release-unsigned.apk
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: talky-Android
@@ -210,6 +230,10 @@ jobs:
       - name: SHA256SUMS.txt
         run: |
           cd artifacts && sha256sum *.deb *.AppImage *.exe *.dmg *.apk > ../SHA256SUMS.txt && cat ../SHA256SUMS.txt
+      - name: Release notes (the template with the tag filled in)
+        env:
+          TAG: ${{ inputs.tag_name || github.ref_name }}
+        run: sed "s/{TAG}/$TAG/g" docs/engineering/RELEASE_NOTES_TEMPLATE.md > RELEASE_NOTES.md && head -1 RELEASE_NOTES.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag_name || github.ref_name }}
@@ -221,4 +245,4 @@ jobs:
             artifacts/*.dmg
             artifacts/*.apk
             SHA256SUMS.txt
-          body_path: docs/engineering/RELEASE_NOTES_TEMPLATE.md
+          body_path: RELEASE_NOTES.md

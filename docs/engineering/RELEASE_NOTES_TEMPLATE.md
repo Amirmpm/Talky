@@ -1,6 +1,8 @@
 ## Talky {TAG}
 
-Private, on-device speech to text built on the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine.
+Private, on-device speech to text built on the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine. No account, no network after the models are downloaded, no audio or text ever leaves the device.
+
+The web app needs no installation: <https://talky.kanar.ir/> (runs in the browser).
 
 ### Installers
 | Platform | File |
