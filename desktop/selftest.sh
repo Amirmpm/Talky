@@ -10,7 +10,8 @@ BIN=${TALKY_BIN:?set TALKY_BIN}; MODELS=${TALKY_MODELS:?set TALKY_MODELS}; CLIP=
 for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do [ -s "$MODELS/$f" ] || { echo "missing $MODELS/$f" >&2; exit 2; }; done
 [ -x "$BIN" ] || { echo "not executable: $BIN" >&2; exit 2; }
 export HOME=$(mktemp -d)
-mkdir -p "$HOME/.local/share/Talky/models"
+mkdir -p "$HOME/.local/share/Talky/models" "$HOME/.config/Talky"
+echo '{"ui": "en", "onboarded": true}' > "$HOME/.config/Talky/settings.json"   # English interface: the first auto recording starts with the English pack
 cp "$MODELS"/* "$HOME/.local/share/Talky/models/"
 LOG=$(mktemp)
 export DISPLAY=:99

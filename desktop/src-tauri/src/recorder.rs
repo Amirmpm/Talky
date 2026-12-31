@@ -226,6 +226,18 @@ pub fn start(app: &AppHandle, control: Control, requested: Option<String>) -> Re
         None if auto => settings.start_lang(m),
         None => settings.lang.clone(),
     };
+    // before the first detection the starting pack is only a guess (last or interface language); when that
+    // pack is not installed but another one is, start with an installed one instead of refusing the recording
+    let start_lang = if auto {
+        match m.pack_of_lang(&start_lang).filter(|p| models::stored(&m.models[*p].file).map(|s| s.is_some()).unwrap_or(false)) {
+            Some(_) => start_lang,
+            None => m.models.iter().position(|p| models::stored(&p.file).map(|s| s.is_some()).unwrap_or(false))
+                .and_then(|p| m.models[p].langs.first().cloned())
+                .unwrap_or(start_lang),
+        }
+    } else {
+        start_lang
+    };
     let pack = m.pack_of_lang(&start_lang).ok_or_else(|| format!("no model pack for language {start_lang}"))?;
     let _ = app.emit("talky", Msg::status("loading", Some(start_lang.clone()), None, None));
     require_pack(app, m, pack)?;

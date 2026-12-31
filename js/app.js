@@ -454,9 +454,46 @@ $("playAllBtn").addEventListener("click", () => {
   if (p) { const pi = transcript.paras.indexOf(p); if (a.src !== p.audio.src) a.src = p.audio.src; a.currentTime = 0; a.play().catch(() => {}); }
 });
 
+// ---------------------------------------------------------------- dialogs
+/** The focus moves into a dialog when it opens and returns to the control that opened it when it closes;
+ * inside an open dialog Tab stays within it. */
+const modalOpener = new Map();
+function openModal(id) {
+  const m = $(id);
+  if (!m.classList.contains("open")) modalOpener.set(id, document.activeElement);
+  m.classList.add("open");
+  const first = m.querySelector("button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), [tabindex='0']");
+  if (first) requestAnimationFrame(() => { if (m.classList.contains("open") && !m.contains(document.activeElement)) first.focus(); });
+}
+function closeModal(id) {
+  const m = $(id);
+  m.classList.remove("open");
+  const back = modalOpener.get(id);
+  modalOpener.delete(id);
+  if (back && back.isConnected && typeof back.focus === "function" && back !== document.body) back.focus();
+}
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Tab") return;
+  const m = document.querySelector(".modal-backdrop.open");
+  if (!m) return;
+  const items = [...m.querySelectorAll("button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex='0']")].filter(el => !el.hidden && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (!m.contains(document.activeElement)) { ev.preventDefault(); first.focus(); }
+  else if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+  else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+});
+
 // ---------------------------------------------------------------- UI state
+/** A control that had the focus and is disabled for a moment (the record button while the model loads, the
+ * tools while a recording runs) would lose the focus to the page; it gets it back as soon as it is enabled
+ * again, so the keyboard can carry on where it was (Enter on "Stop recording", for example). */
+let focusReturn = null;
+const FOCUS_CONTROLS = new Set(["recordBtn", "pauseBtn", "comboBtn", "subLangSelect", "filebtn", "micSel", "editBtn", "copyBtn", "clearBtn"]);
 function updateUI() {
   const busy = !!recording || fileBusy || starting;
+  const active = document.activeElement;
+  if (active && FOCUS_CONTROLS.has(active.id)) focusReturn = { el: active, t: performance.now() };
   $("recordBtn").disabled = !engine.ready || fileBusy || starting;
   $("recordBtn").classList.toggle("is-recording", !!recording);
   $("recordBtn").classList.toggle("is-loading", !engine.ready);
@@ -469,6 +506,7 @@ function updateUI() {
   $("micSel").disabled = busy;
   $("editBtn").disabled = !!recording || fileBusy || !transcript.text().trim();
   $("livePill").classList.toggle("live", !!recording);
+  if (focusReturn && !focusReturn.el.disabled && focusReturn.el.isConnected && document.activeElement === document.body && performance.now() - focusReturn.t < 15000) focusReturn.el.focus();
 }
 // ---- waveform (real amplitude; rAF only while recording) ----
 let waveRaf = 0;
@@ -846,10 +884,10 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
   $("langBtn").textContent = shortName(nextUI());
-  $("langSearch").placeholder = t("searchLang");
-  $("libSearch").placeholder = t("searchLib");
-  $("q").placeholder = t("searchText");
-  $("docTitle").placeholder = t("docTitlePh");
+  $("langSearch").placeholder = t("searchLang"); $("langSearch").setAttribute("aria-label", t("searchLang"));
+  $("libSearch").placeholder = t("searchLib"); $("libSearch").setAttribute("aria-label", t("searchLib"));
+  $("q").placeholder = t("searchText"); $("q").setAttribute("aria-label", t("searchText"));
+  $("docTitle").placeholder = t("docTitlePh"); $("docTitle").setAttribute("aria-label", t("docTitlePh"));
   $("transcript").setAttribute("data-placeholder", t("prosePh"));
   $("fontSel").innerHTML = `<option value="">وزیرمتن / Vazirmatn</option><option value="estedad">استعداد / Estedad</option><option value="shabnam">شبنم / Shabnam</option><option value="system">${isRTL() ? "فونت سیستم" : "System font"}</option>`;
   $("fontSel").value = $set("font", "");
@@ -895,14 +933,14 @@ $("fontDownBtn").addEventListener("click", () => fsStep(-1));
 $("fontUpBtn").addEventListener("click", () => fsStep(1));
 $("focusBtn").addEventListener("click", () => { document.body.classList.toggle("focus-mode"); $("focusBtn").classList.toggle("active"); });
 $("libraryToggleBtn").addEventListener("click", () => { const closed = $("workspace").classList.toggle("library-closed"); $("libraryToggleBtn").classList.toggle("active", !closed); });
-$("modelsBtn").addEventListener("click", () => { renderManager(); $("modelsModal").classList.add("open"); });
-$("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); $("modelsModal").classList.add("open"); });
+$("modelsBtn").addEventListener("click", () => { renderManager(); openModal("modelsModal"); });
+$("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); openModal("modelsModal"); });
 $("openSettingsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openSettings(); });
 $("settingsBtn").addEventListener("click", () => openSettings());
-$("helpBtn").addEventListener("click", () => $("helpModal").classList.add("open"));
-$("openHelpMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); $("helpModal").classList.add("open"); });
-document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $(b.dataset.close).classList.remove("open")));
-document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); }));
+$("helpBtn").addEventListener("click", () => openModal("helpModal"));
+$("openHelpMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openModal("helpModal"); });
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
+document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd && bd.id !== "obModal") closeModal(bd.id); }));
 $("moreBtn").addEventListener("click", e => { e.stopPropagation(); $("moreMenu").classList.toggle("open"); });
 $("expBtn").addEventListener("click", e => { e.stopPropagation(); $("expMenu").classList.toggle("open"); });
 document.addEventListener("click", e => {
@@ -965,7 +1003,7 @@ document.addEventListener("keydown", ev => {
   else if (k === "l") $("langBtn").click();
   else if (ev.key === "Escape") {
     const open = document.querySelector(".modal-backdrop.open");
-    if (open) open.classList.remove("open");
+    if (open) closeModal(open.id);
     else if ($("comboPopover").classList.contains("open")) $("comboPopover").classList.remove("open");
     else if ($("expMenu").classList.contains("open") || $("moreMenu").classList.contains("open")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
     else if (document.body.classList.contains("focus-mode")) { document.body.classList.remove("focus-mode"); $("focusBtn").classList.remove("active"); }
@@ -973,7 +1011,7 @@ document.addEventListener("keydown", ev => {
 });
 // ---- settings modal ----
 function openSettings() {
-  $("settingsModal").classList.add("open");
+  openModal("settingsModal");
   renderShortcuts();
 }
 // ---- onboarding (first run) ----
@@ -1023,7 +1061,7 @@ function maybeOnboard() {
   if ($set("onboarded", false)) return;
   $("obHelloSub").textContent = "";
   obPage(1);
-  $("obModal").classList.add("open");
+  openModal("obModal");
   obRefresh();
 }
 for (const b of document.querySelectorAll("[data-ob-ui]")) b.addEventListener("click", () => {
@@ -1034,8 +1072,8 @@ for (const b of document.querySelectorAll("[data-ob-ui]")) b.addEventListener("c
 $("obBack").addEventListener("click", () => obPage(1));
 $("obModelSel").addEventListener("change", () => { obModelChosen = true; modelSel = String(MODELS.indexOf(obModel())); Settings.set("modelSel", modelSel); renderComboLabel(); obRefresh(); });
 $("obInstall").addEventListener("click", obInstall);
-$("obStart").addEventListener("click", () => { Settings.set("onboarded", true); $("obModal").classList.remove("open"); });
-$("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); $("obModal").classList.remove("open"); });
+$("obStart").addEventListener("click", () => { Settings.set("onboarded", true); closeModal("obModal"); });
+$("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); closeModal("obModal"); });
 store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); if ($("obModal").classList.contains("open")) obRefresh(); };
 setInterval(() => { if ($("obModal").classList.contains("open")) obRefresh(); }, 1000);  // the readiness line follows the engine
 
