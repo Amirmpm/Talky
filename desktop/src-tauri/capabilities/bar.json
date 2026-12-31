@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "bar",
+  "description": "The Flow Bar window: it only listens to the app's own 'talky-bar' events. No filesystem, HTTP, shell or window access is granted to the page; the app positions and shows the window itself.",
+  "windows": ["bar"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

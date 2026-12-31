@@ -1,7 +1,0 @@
-{
-  "bundle": {
-    "resources": {
-      "../flowbar/dist/talky-flowbar.tar.gz": "flowbar/talky-flowbar.tar.gz"
-    }
-  }
-}

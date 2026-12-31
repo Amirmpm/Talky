@@ -1,6 +1,6 @@
 # Talky — Offline & Network Audit (desktop app, with the web app summary)
 
-Scope: the desktop app (Tauri shell, Rust backend, the bundled Flow Bar) at commit `361c5ce` and later, plus the web app's request list. Question: does anything talk to the network other than a model download the user starts?
+Scope: the desktop app (Tauri shell, Rust backend, the Flow Bar window) at commit `361c5ce` and later, plus the web app's request list. Question: does anything talk to the network other than a model download the user starts?
 
 ## 1. Method
 
@@ -14,7 +14,7 @@ Scope: the desktop app (Tauri shell, Rust backend, the bundled Flow Bar) at comm
 |---|---|---|
 | Rust backend | `ureq` 2 (TLS via `rustls`, `native-certs`) is the only HTTP client compiled on Linux and Windows. It is called in exactly one function, `models::download`, which is reached only from `downloader::ensure_pack` ← `downloader::start` ← the `download_model` command, i.e. a click on **Download** / **Resume** / **Retry** in the window. | The `reqwest`/`hyper` entries in `Cargo.lock` belong to Tauri's Android/iOS targets (`cfg(any(target_os = "android", all(target_vendor = "apple", not(target_os = "macos"))))`) and are not compiled for desktop; `cargo tree -i reqwest` prints nothing for the Linux target. |
 | Window | `connect-src 'self' ipc: http://ipc.localhost` (full CSP in `tauri.conf.json`): the page cannot fetch any external URL; its assets are bundled into the app (`frontendDist`), so no script, style or font is loaded from the network. No `fetch`, `XMLHttpRequest`, `WebSocket` or `sendBeacon` in `desktop/ui`. | No network path from the window. |
-| Flow Bar | `desktop/flowbar` imports `json`, `os`, `sys`, `threading`, `ctypes`, `math`, `time` and PySide6 Core/Gui/Widgets; the bundle excludes QtNetwork, QtWebEngine and the other Qt modules (`build_linux.sh`, `build_windows.ps1`). | No network code, no network module in the bundle. |
+| Flow Bar | a second window of the app (`ui/bar.html`, `css/bar.css`, `js/bar.js`; no separate process since the Python/Qt bundle was replaced): the page only listens to the app's own `talky-bar` events, has no `fetch`/`XMLHttpRequest` and runs under the same CSP (`connect-src 'self' ipc:`); its capability grants nothing but listening. | No network path from the bar. |
 | Everything else | No updater, no analytics or telemetry SDK, no crash reporter, no advertising or attribution identifiers. The complete dependency list is Tauri 2, `tauri-plugin-global-shortcut`, `tauri-plugin-dialog`, `serde`, `serde_json`, `talky-core`, `tinyasr`, `cpal`, `enigo`, `arboard`, `dirs`, `sha2`, `flate2`, `ureq`. | Only the model downloader can open a connection. |
 
 **Model downloads are never automatic.** A recording, a transcription or the engine that needs a file which is not installed stops with a `need-model` message and the window offers the download (`recorder::require_pack`, `state::engine_of`); during a recording, a language whose model is missing is reported (`noinstall`) and the recording stays on its language instead of downloading. Test: with an empty models directory, pressing the global shortcut logs `recording 1 could not start: … is not installed` and the directory stays empty (Linux, headless).

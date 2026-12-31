@@ -113,12 +113,8 @@ jobs:
         with: { node-version: 22 }
       - name: Linux dependencies
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libxdo-dev
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Flow Bar (the bundled Python/Qt recording bar, built first)
-        run: bash desktop/flowbar/build_linux.sh
-      - name: Build installers (with the Flow Bar bundled)
-        run: npx -y @tauri-apps/cli@^2 build --bundles $BUNDLES --config desktop/src-tauri/tauri.flowbar.conf.json
+      - name: Build installers (the Flow Bar is a window of the app itself)
+        run: npx -y @tauri-apps/cli@^2 build --bundles $BUNDLES
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
@@ -154,13 +150,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Flow Bar (the bundled Python/Qt recording bar, built first)
-        shell: bash
-        run: powershell -ExecutionPolicy Bypass -File desktop/flowbar/build_windows.ps1
-      - name: Build installers (with the Flow Bar bundled)
-        run: npx -y @tauri-apps/cli@^2 build --bundles $BUNDLES --config desktop/src-tauri/tauri.flowbar.conf.json
+      - name: Build the installer
+        run: npx -y @tauri-apps/cli@^2 build --bundles $BUNDLES
       - name: Model files for the network audit (official GitHub Pages source, sha256-verified)
         shell: bash
         run: |
@@ -171,31 +162,32 @@ jobs:
             want=$(python3 -c "import json,os;print(json.load(open(os.path.join(os.environ['GITHUB_WORKSPACE'],'desktop','models.json'), encoding='utf-8'))['known_sha256']['$f'])")
             echo "$want  $f" | sha256sum -c -
           done
-      - name: "Network audit on Windows (startup and idle — no connections at all)"
+      - name: "Install the app silently (as a user would), then start it and test it: Flow Bar, text insertion, network"
         shell: pwsh
         run: |
           $models = Join-Path $env:LOCALAPPDATA "Talky\models"
           New-Item -ItemType Directory -Force $models | Out-Null
           New-Item -ItemType Directory -Force (Join-Path $env:APPDATA "Talky") | Out-Null
           Copy-Item (Join-Path $env:RUNNER_TEMP "talky-models\*") $models
-          Set-Content (Join-Path $env:APPDATA "Talky\settings.json") '{"ui":"en","onboarded":true}'
-          $exe = Resolve-Path desktop\src-tauri\target\release\talky.exe
-          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardError "$env:RUNNER_TEMP\app.err" -RedirectStandardOutput "$env:RUNNER_TEMP\app.out"
-          Start-Sleep -Seconds 20
-          $tree = @($p.Id) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | ForEach-Object { $_.ProcessId })
-          $seen = @{}
-          for ($i = 0; $i -lt 40; $i++) {
-            Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $seen["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.OwningProcess }
-            Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $seen["UDP $($_.LocalAddress):$($_.LocalPort)"] = $_.OwningProcess }
-            Start-Sleep -Milliseconds 250
-          }
-          $ready = Select-String -Path "$env:RUNNER_TEMP\app.err" -Pattern "talky: ready" -Quiet
-          $names = $tree | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName }
-          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          $lines = @("network audit (Windows): processes = $($names -join ', '); backend ready = $ready; internet sockets seen during startup and 10 s idle = $($seen.Count)") + @($seen.Keys | ForEach-Object { "  $_ (pid $($seen[$_]))" })
-          $lines | ForEach-Object { Add-Content "$env:GITHUB_STEP_SUMMARY" $_; Write-Host $_ }
-          if (-not $ready) { Get-Content "$env:RUNNER_TEMP\app.err" | Select-Object -Last 20; throw "the app did not become ready" }
-          if ($seen.Count -gt 0) { throw "network activity without a download" }
+          Set-Content (Join-Path $env:APPDATA "Talky\settings.json") '{"ui":"fa","onboarded":true}'
+          $setup = Get-ChildItem desktop\src-tauri\target\release\bundle\nsis\*.exe | Select-Object -First 1
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -PassThru -Wait
+          "installer exit code: $($install.ExitCode)" | Add-Content $env:GITHUB_STEP_SUMMARY
+          $exe = Join-Path $env:LOCALAPPDATA "Talky\talky.exe"
+          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Talky" -Recurse -Filter talky.exe | Select-Object -First 1).FullName }
+          if (-not $exe) { throw "the installer did not put talky.exe where a per-user install goes" }
+          "installed: $exe ($([math]::Round((Get-Item $exe).Length / 1MB, 1)) MB)" | Add-Content $env:GITHUB_STEP_SUMMARY
+          $size = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Talky") -Recurse -File | Measure-Object Length -Sum
+          "installed size: $([math]::Round($size.Sum / 1MB, 1)) MB in $((Get-ChildItem (Join-Path $env:LOCALAPPDATA "Talky") -Recurse -File).Count) files" | Add-Content $env:GITHUB_STEP_SUMMARY
+          pwsh -NoProfile -File tests/desktop/windows_check.ps1 -Exe $exe -Clip "$env:GITHUB_WORKSPACE\tests\desktop\jfk16k.wav" -OutDir "$env:RUNNER_TEMP\windows-test"
+          Get-Content "$env:RUNNER_TEMP\windows-test\windows-test.txt" | ForEach-Object { Add-Content $env:GITHUB_STEP_SUMMARY $_ }
+      - name: Upload the Windows test evidence (screenshots, results)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: talky-Windows-test
+          path: ${{ runner.temp }}/windows-test/
+          if-no-files-found: ignore
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:

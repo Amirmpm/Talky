@@ -11,9 +11,9 @@ pipeline and the same language auto-detection as the web app, running as native 
 | Languages | auto-detect (tinylid) or a fixed language; 75 languages in 37 packs, downloaded **only when you ask for it** from the official TinyASR sources and sha256-verified; nothing is downloaded at startup, on a hotkey or when a language is detected — a recording that needs a missing model stops and offers the download |
 | Model manager | sizes, stored/verified/damaged state, progress with speed and remaining time, pause/resume (resumed downloads continue from the partial file), cancel, retry; stored files are verified once per app start in the background, never hashed on every UI refresh |
 | First run | "Hello" → interface language (Persian, English, Russian — the whole window changes at once) → the essentials and the model download → a clear "Ready" state |
-| Flow Bar | while recording, a small floating bar at the bottom of the screen shows the state (listening with a wave that follows the voice, the detected language, writing the text, done with the word count, errors) without taking the keyboard focus; a separate Python/Qt process (`desktop/flowbar`) bundled with the app — users do not need Python; can be switched off in Settings |
-| Inserting text | "Insert into app" hides the window, puts the transcript on the clipboard, sends Ctrl+V (⌘V) to the previously focused app and restores the clipboard; or types the text directly |
-| Tray | start/stop, show, insert, quit; closing the window keeps Talky in the tray |
+| Flow Bar | while recording, a small floating bar at the bottom of the screen shows the state (listening with a wave that follows the voice, the detected language, writing the text, done with the word count, errors) without taking the keyboard focus. It is a second window of the app itself (`ui/bar.html`, the design of the supplied `flow.py`) — no Python runtime, no extra download; can be switched off in Settings |
+| Inserting text | a session started from a shortcut or the tray ends with the transcript typed into the app you were working in (Windows: typed directly; Linux: clipboard + Ctrl+V with the clipboard restored afterwards); "Insert into app" does the same on demand; both can be switched off in Settings |
+| Tray | show, start/stop, insert, quit; closing the window keeps Talky in the tray; a second launch brings the running app to the front instead of starting a second copy |
 | Files | WAV files transcribed in the app (other formats: convert to WAV first) |
 | Privacy | 100 % on-device. The page cannot use the network (CSP `connect-src 'self' ipc:`); the only network access is the Rust model downloader, and it runs only for a download the user started. No telemetry, no analytics, no other requests (see `docs/engineering/NETWORK_AUDIT.md`) |
 
@@ -25,11 +25,15 @@ desktop/src-tauri/        the Rust app: recorder (cpal → resampler → session
 desktop/ui/               the window: index.html + js/app.js on top of shared/* (byte-identical copies of
                           the web app's transcript.js, i18n.js and app.css — run `node desktop/sync.js`)
 desktop/models.json       generated from js/models.js: packs, official sources, pinned sha256 values
-desktop/flowbar/          the Flow Bar: the Python/Qt recording bar (flowbar/flow.py, used unchanged), its
-                          stdin/stdout bridge (flowbar/__main__.py) and the PyInstaller build scripts
+desktop/ui/bar.html,      the Flow Bar: a transparent, always-on-top, never-focused second window of the app
+  css/bar.css, js/bar.js  (the design of the supplied flow.py, rebuilt as a page; desktop/design/ keeps the
+                          original flow.py and an eframe/egui port of it as references)
 desktop/selftest.sh       headless end-to-end test (Xvfb + fake microphone + global shortcut)
 tests/desktop/ui_check.py the window against a mocked backend (first run, model manager, downloads, languages)
-tests/desktop/flowbar_check.py  the Flow Bar driven over stdin (states, level, hide, quit, no orphan)
+tests/desktop/bar_check.py       the Flow Bar in the running app (appears, Persian texts, position, stays on top,
+                                 never focused, hides afterwards; Xvfb + fake microphone)
+tests/desktop/windows_check.ps1  on a Windows machine: the installed app starts, shows the bar, types the
+                                 transcript into another window, opens no connection (screenshots as evidence)
 desktop/build-linux.sh    local Linux build without root (user-space sysroot)
 ```
 
@@ -39,12 +43,9 @@ Standard Tauri prerequisites: Rust, the [Tauri 2 system dependencies](https://v2
 (On Linux: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libxdo-dev`).
 
 ```bash
-# the Flow Bar first (Python 3.11+ with venv): bundles the Python runtime and PySide6
-bash desktop/flowbar/build_linux.sh          # Windows: powershell -ExecutionPolicy Bypass -File desktop/flowbar/build_windows.ps1
-# then the installers with the bar bundled: .deb/.AppImage, .exe (NSIS);
-# desktop/src-tauri/tauri.flowbar.conf.json is merged over tauri.conf.json and only adds the bundle resources
-npx -y @tauri-apps/cli@^2 build --config desktop/src-tauri/tauri.flowbar.conf.json
-# or just the binary (runs without the bar; set TALKY_FLOWBAR=<program> to use one):
+# the installers: .deb/.AppImage, .exe (NSIS) — the Flow Bar is a window of the app, nothing else to build
+npx -y @tauri-apps/cli@^2 build
+# or just the binary:
 cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
 ```
 
@@ -60,8 +61,8 @@ The engine dependency is pinned to the same upstream revision as the WebAssembly
 pipeline (capture → resampling → recognition → events → window) can be exercised on machines without audio
 hardware. `desktop/selftest.sh` uses it together with Xvfb and xdotool to start and stop a recording through the
 global toggle shortcut and checks the transcript. The hook reads a file only; it is never active unless the
-variable is set. `TALKY_FLOWBAR=<program>` points the app at a Flow Bar program of your choice (a development
-checkout, for example); without it the bundled one next to the app is used.
+variable is set. `TALKY_TEST_SESSION=1` starts one session six seconds after the app is ready, as a shortcut
+would (used by the Windows build test; never active unless set).
 `TALKY_TEST_PANIC=1` makes the recorder fail right after the microphone was opened, to check that the busy
 state and the microphone are released even then (used by the microphone lifecycle test; never active unless set).
 

@@ -121,19 +121,20 @@ once this way. Packs are loaded by path when first needed and unloaded when memo
 
 ## 5a. The Flow Bar
 
-`desktop/flowbar` is the supplied Python/Qt recording bar (`flowbar/flow.py`, used unchanged) plus a small
-bridge: `flowbar/__main__.py` reads one JSON object per line from the standard input (`state`, `level`, `quit`)
-and drives the bar through its thread-safe signal; the standard output carries `ready` / `exit`. PyInstaller
-bundles the Python runtime and PySide6 (Core, Gui, Widgets) into `talky-flowbar` (`build_linux.sh`,
-`build_windows.ps1`), so users do not need Python; the installer builds add it with
-`--config desktop/src-tauri/tauri.flowbar.conf.json`.
+The bar is a second window of the app (`bar.rs` creates it on the first recording; the page is
+`desktop/ui/bar.html` + `css/bar.css` + `js/bar.js`, the design of the supplied `flow.py` rebuilt as a page —
+`desktop/design/` keeps the original and an eframe/egui port of it as references). It is transparent, without
+decorations, always on top, absent from the taskbar, not focusable and (on Windows) transparent to the mouse, so
+the keyboard focus and the clicks stay with the application the user is working in; the page anchors the pill to
+the bottom edge and the app places that edge on the taskbar of the monitor the mouse is on. Nothing else is
+shipped: no Python runtime, no separate program.
 
-The Rust app starts the bar once at launch (`flowbar.rs`), finds it in the packaged resources, next to its own
-program or through `TALKY_FLOWBAR`, and translates its own `talky` messages for it: recording (with the fixed or
-detected language as the subtitle), level (at most every 40 ms), the final pass (`busy`), the end (`done` with the
-word count, or "nothing was heard"), a missing model (`warning`) and errors. The bar never takes the keyboard
-focus (frameless, no-activate, transparent to clicks on Windows) and makes no network request. It is closed on
-exit; if the app dies, the closed pipe ends it too. Without the bar the app runs normally.
+The app translates its own `talky` messages for the bar: recording (with the fixed or detected language as the
+subtitle), level (at most every 40 ms), the final pass (`busy`), the end (`done` with the word count, or
+"nothing was heard"), a missing model (`warning`) and errors. A state of a known length fades after the same
+linger as the original (`done` 1.35 s, `info` 3.5 s, `warning` 4 s, `error` 4.5 s); a page that is still
+loading gets the state again (the app asks the page what it shows). The page mirrors what it shows into the
+window title (`talky-bar:<state>:<title>:<subtitle>`), which is how the tests read it from outside.
 
 ## 6. Status
 

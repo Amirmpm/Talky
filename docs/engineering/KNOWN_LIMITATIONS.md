@@ -27,7 +27,7 @@ Honest list of limitations of the current product. Updated as limitations are fi
 - Language detection gives no verdict on strongly reverberant speech; the app then keeps the last detected language, or the interface language for the first recording.
 
 ## Desktop app
-- The Flow Bar needs a display session (X11 or Wayland on Linux; always available on Windows). It is bundled with the installer builds; a plain `cargo build` runs the app without it.
+- The Flow Bar needs a display session (X11 or Wayland on Linux; always available on Windows). On Linux the bar's window is not click-through (a click on it does nothing) and a toolkit may make it taller than the pill, which is why the pill is anchored to its bottom edge.
 - Device loss during a recording (unplugged microphone) is handled in code (`DeviceNotAvailable` ends the recording with a message and releases the stream) but could only be reviewed, not exercised, in the test environment, which has no audio hardware.
 - Builds are not code-signed: Windows SmartScreen and macOS Gatekeeper warn on first launch.
 - The Linux packages (`.deb`, `.AppImage`) are built on Ubuntu 24.04 and need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40, …); they do not run on Ubuntu 22.04 or Debian 12. The first publication of v3.0.0 came from a 26.04 runner (glibc 2.43) and was replaced by the packages built on 24.04.

@@ -1,2 +1,0 @@
-# The Flow Bar only needs Qt Widgets, GUI and Core; PySide6-Essentials is enough (no WebEngine, no Addons).
-PySide6-Essentials>=6.7,<6.10

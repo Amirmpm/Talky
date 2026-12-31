@@ -2,8 +2,8 @@
 //! same pipeline as the web app): system tray, global hold-to-record and toggle shortcuts, live transcript,
 //! word-level playback, verified model downloads and text insertion into other apps. Everything runs on the
 //! device; the only network requests are model downloads from the official TinyASR sources.
+mod bar;
 mod downloader;
-mod flowbar;
 mod manifest;
 mod models;
 mod recorder;
@@ -221,12 +221,22 @@ pub(crate) fn start_recording_sync(app: &AppHandle, lang: Option<String>) -> Res
 
 #[tauri::command]
 async fn start_recording(app: AppHandle, lang: Option<String>) -> Result<u64, String> {
+    // started from the window: the transcript is shown here, not typed into whatever is behind it
+    app.state::<AppState>().hotkey_session.store(false, Ordering::SeqCst);
     start_recording_sync(&app, lang)
 }
 
 /// The recording thread's last message: the transcript becomes the "last transcript", the state returns to
 /// idle and the optional auto-insert runs.
 pub(crate) fn finish(app: &AppHandle, msg: Msg) {
+    {
+        // decided before the messages go out, so the Flow Bar can say whether the text will be inserted
+        let state = app.state::<AppState>();
+        let s = state.settings.get();
+        let from_outside = state.hotkey_session.swap(false, Ordering::SeqCst);
+        let planned = s.auto_insert && from_outside && msg.text.as_deref().map(|t| !t.trim().is_empty()).unwrap_or(false);
+        state.insert_planned.store(planned, Ordering::SeqCst);
+    }
     let _ = app.emit("talky", msg.clone());
     on_stopped(app, &msg);
 }
@@ -263,10 +273,12 @@ fn toggle(app: &AppHandle) {
     } else if matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. }) {
         let _ = stop_recording(app.clone());
     } else {
+        state.hotkey_session.store(true, Ordering::SeqCst); // the shortcut and the tray start from outside the window
         let lang = state.settings.get().lang;
         let app2 = app.clone();
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = start_recording(app2.clone(), Some(lang)).await {
+        // the plain start, not the window's command (which marks a session as started from the window)
+        tauri::async_runtime::spawn_blocking(move || {
+            if let Err(e) = start_recording_sync(&app2, Some(lang)) {
                 let _ = app2.emit("talky", Msg::error(e));
             }
         });
@@ -306,10 +318,10 @@ fn on_stopped(app: &AppHandle, msg: &Msg) {
     if !lang.is_empty() {
         let _ = state.settings.update(serde_json::json!({ "lastLang": lang }));
     }
-    let auto_insert = state.settings.get().auto_insert;
+    let planned = state.insert_planned.swap(false, Ordering::SeqCst);
     let _ = app.emit("talky", Msg::recording(false));
     update_tray(app);
-    if auto_insert {
+    if planned {
         insert_last(app);
     }
 }
@@ -408,9 +420,16 @@ fn save_text(path: String, text: String) -> Result<(), String> {
 #[tauri::command]
 fn show_window(app: AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
         let _ = w.unminimize();
+        let _ = w.show();
+        // Windows does not let a background process take the foreground: a moment on top of everything
+        // lifts the window, then the normal stacking order is restored
+        let _ = w.set_always_on_top(true);
         let _ = w.set_focus();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            let _ = w.set_always_on_top(false);
+        });
     }
 }
 
@@ -452,6 +471,7 @@ fn register_shortcuts(app: &AppHandle, s: &Settings) -> Result<(), String> {
         gs.on_shortcut(sc, |app, _sc, event| match event.state() {
             ShortcutState::Pressed => {
                 // a second press while a recording is on its way changes nothing (no error for the user)
+                app.state::<AppState>().hotkey_session.store(true, Ordering::SeqCst);
                 if let Err(e) = start_recording_sync(app, None) {
                     if e != "already recording" {
                         eprintln!("talky: hold shortcut: {e}");
@@ -528,6 +548,10 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 pub fn run() {
     let shortcut_plugin = tauri_plugin_global_shortcut::Builder::new().build();
     let app = tauri::Builder::default()
+        // a second launch does not start a second copy: it brings the running one to the front
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_window(app.clone());
+        }))
         .plugin(shortcut_plugin)
         .plugin(tauri_plugin_dialog::init())
         .manage(new_state())
@@ -543,8 +567,26 @@ pub fn run() {
                 eprintln!("talky: tray unavailable: {e}");
             }
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
-            flowbar::start(&handle);
+            bar::start(&handle);
             eprintln!("talky: ready");
+            // TALKY_TEST_SESSION=1 (build tests): one session started from outside the window, as a shortcut
+            // would start it, a few seconds after the app is ready — the transcript is typed into the
+            // foreground window (the test puts a text box there)
+            if std::env::var("TALKY_TEST_SESSION").as_deref() == Ok("1") {
+                let app = handle.clone();
+                let _ = std::thread::Builder::new().name("talky-test-session".into()).spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(6));
+                    app.state::<AppState>().hotkey_session.store(true, Ordering::SeqCst);
+                    eprintln!("talky: test session starting");
+                    if let Err(e) = start_recording_sync(&app, None) {
+                        eprintln!("talky: test session: {e}");
+                        return;
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(4));
+                    let _ = stop_recording(app.clone());
+                    eprintln!("talky: test session stopped");
+                });
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -561,7 +603,7 @@ pub fn run() {
         .expect("error while building Talky");
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
-            flowbar::shutdown(handle); // the bar leaves with the app
+            bar::shutdown(handle); // the bar leaves with the app
         }
     });
 }

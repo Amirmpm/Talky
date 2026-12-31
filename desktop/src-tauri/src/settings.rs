@@ -34,6 +34,14 @@ pub struct Settings {
     pub flow_bar: bool,
     /// the first-run welcome (language, models) was finished
     pub onboarded: bool,
+    /// settings layout version; 0 = written before this field existed (migrated on load)
+    #[serde(default = "legacy_schema")]
+    pub schema: u32,
+}
+
+/// A file without `schema` predates it (the container default would otherwise fill in the current version).
+fn legacy_schema() -> u32 {
+    0
 }
 
 impl Default for Settings {
@@ -44,15 +52,17 @@ impl Default for Settings {
             final_pass: true, // measured on the benchmark set: a small, consistent gain for a fraction of a second
             hold_key: "Ctrl+Alt+Space".into(),
             toggle_key: "Ctrl+Alt+R".into(),
-            insert_mode: "paste".into(),
+            // Windows: direct typing needs no clipboard round trip; X11: the paste key is the reliable route
+            insert_mode: if cfg!(windows) { "type".into() } else { "paste".into() },
             close_to_tray: true,
-            auto_insert: false,
+            auto_insert: true, // a session started from a shortcut ends in the app the user is working in
             keep_audio: true,
             threads: 0,
             theme: "system".into(),
             last_lang: String::new(),
             flow_bar: true,
             onboarded: false,
+            schema: 1,
         }
     }
 }
@@ -83,10 +93,21 @@ pub struct SettingsStore {
 impl SettingsStore {
     pub fn load(dir: &Path) -> SettingsStore {
         let path = dir.join("settings.json");
-        let settings = std::fs::read_to_string(&path)
+        let mut settings = std::fs::read_to_string(&path)
             .ok()
             .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
             .unwrap_or_default();
+        if settings.schema == 0 {
+            // a file written before auto-insert existed: its "off" was the old default, not a choice
+            settings.auto_insert = true;
+            if cfg!(windows) && settings.insert_mode == "paste" {
+                settings.insert_mode = "type".into();
+            }
+            settings.schema = 1;
+            if let Ok(text) = serde_json::to_string_pretty(&settings) {
+                let _ = std::fs::write(&path, text);
+            }
+        }
         SettingsStore { path, settings: Mutex::new(settings) }
     }
 

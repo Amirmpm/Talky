@@ -37,6 +37,11 @@ pub struct AppState {
     pub rec: Mutex<RecState>,
     pub last: Mutex<Last>,
     pub next_id: AtomicU64,
+    /// the running session was started from outside the window (a global shortcut or the tray), so the
+    /// user is working in another app and the transcript belongs there
+    pub hotkey_session: AtomicBool,
+    /// the transcript of the session that just ended is being typed into the user's app
+    pub insert_planned: AtomicBool,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -79,6 +84,8 @@ pub fn new_state() -> AppState {
         rec: Mutex::new(RecState::Idle),
         last: Mutex::new(Last { lang: "en".into(), ..Default::default() }),
         next_id: AtomicU64::new(1),
+        hotkey_session: AtomicBool::new(false),
+        insert_planned: AtomicBool::new(false),
     }
 }
 

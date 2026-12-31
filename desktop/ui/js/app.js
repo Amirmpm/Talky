@@ -538,28 +538,39 @@ $("obStart").addEventListener("click", async () => {
   closeModal("obModal"); renderLangs();
 });
 
-const row = (label, hint, control) => `<div class="setrow"><div class="lbl"><span>${esc(label)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</div>${control}</div>`;
+// `tone` names the pastel colour of a switch (and of the dot before its label): mint | lavender | peach | sky
+const row = (label, hint, control, tone) => `<div class="setrow"><div class="lbl"><span>${tone ? `<i class="dot ${tone}"></i>` : ""}${esc(label)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</div>${control}</div>`;
 function renderSettings() {
   const s = st.settings, body = $("settingsBody");
-  const chk = (key, on) => `<input type="checkbox" data-k="${key}" ${on ? "checked" : ""}>`;
+  // a pastel iOS-style switch: the hidden checkbox keeps the keyboard and screen-reader access of a plain one
+  const chk = (key, on, tone = "mint") => `<label class="switch ${tone}"><input type="checkbox" data-k="${key}" ${on ? "checked" : ""}><span class="track"><span class="thumb"></span></span></label>`;
   const sel = (key, val, opts) => `<select class="styled-select" data-k="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   const key = (k, v) => `<div class="shortcut-row"><button class="keybtn" data-cap="${k}">${esc(pretty(v))}</button><small>${esc(T.disable)}</small></div>`;
   body.innerHTML =
     row(T.uiLang, "", sel("ui", s.ui, [["fa", "فارسی"], ["en", "English"], ["ru", "Русский"]])) +
     row(T.langLabel, T.langHint, sel("lang", s.lang, [["auto", T.langAuto], ...st.langs.map(l => [l.code, l.name])])) +
-    row(T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass)) +
+    row(T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint"), "mint") +
     row(T.holdKey, T.holdKeyHint, key("holdKey", s.holdKey)) +
     row(T.toggleKey, T.toggleKeyHint, key("toggleKey", s.toggleKey)) +
     row(T.insertMode, T.insertModeHint, sel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type]])) +
-    row(T.autoInsert, "", chk("autoInsert", s.autoInsert)) +
-    row(T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar)) +
-    row(T.keepAudio, "", chk("keepAudio", s.keepAudio)) +
-    row(T.closeToTray, T.trayHint, chk("closeToTray", s.closeToTray)) +
+    row(T.autoInsert, "", chk("autoInsert", s.autoInsert, "sky"), "sky") +
+    row(T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "lavender"), "lavender") +
+    row(T.keepAudio, "", chk("keepAudio", s.keepAudio, "peach"), "peach") +
+    row(T.closeToTray, T.trayHint, chk("closeToTray", s.closeToTray, "mint"), "mint") +
     row(T.theme, "", sel("theme", s.theme, [["system", T.system], ["light", T.light], ["dark", T.dark]])) +
     row(T.threads, "", sel("threads", String(s.threads), [["0", T.auto], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]));
   body.querySelectorAll("input[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.checked })));
+  paintDots();
+
   body.querySelectorAll("select[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.dataset.k === "threads" ? +el.value : el.value })));
   body.querySelectorAll("button[data-cap]").forEach(b => b.addEventListener("click", () => capture(b.dataset.cap, b)));
+}
+// The pastel dot before a switched setting is coloured while the switch is on (as the switch's own colour).
+function paintDots() {
+  document.querySelectorAll("#settingsBody .setrow, #settingsBody .setrow").forEach(r => {
+    const input = r.querySelector("input[data-k]"), dot = r.querySelector(".lbl .dot");
+    if (input && dot) dot.classList.toggle("on", input.checked);
+  });
 }
 function capture(key, btn) {
   btn.classList.add("capturing"); btn.textContent = T.pressKeys;

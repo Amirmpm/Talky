@@ -24,6 +24,13 @@ PORT = 8768
 results = []
 
 
+def shot(page, name):
+    """UI_CHECK_SHOTS=<dir>: a screenshot of the window at this point (for looking at a design)"""
+    if os.environ.get("UI_CHECK_SHOTS"):
+        os.makedirs(os.environ["UI_CHECK_SHOTS"], exist_ok=True)
+        page.screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], f"{name}.png"))
+
+
 def check(name, ok, info=""):
     results.append(bool(ok)); print(("PASS " if ok else "FAIL ") + name + (f" — {info}" if info else ""), flush=True)
 
@@ -53,26 +60,34 @@ window.__TAURI__ = {
           m.failNext = false; const tr = { file, state: "failed", current: "", bytes: 0, total: 0, error: "HTTP 503" }; s.downloads.push(tr);
           emit("download-state", { file, state: "failed", text: "HTTP 503" }); return null;
         }
-        const tr = { file, state: "queued", current: "", bytes: 0, total: 0, error: "" }; s.downloads.push(tr);
+        const tr = { file, state: "queued", current: "", bytes: 0, total: 0, error: "", pct: 0, timers: [] }; s.downloads.push(tr);
         emit("download-state", { file, state: "queued" });
-        // the transfer runs step by step: three progress messages for the pack file, then verification and done
-        setTimeout(() => { tr.state = "downloading"; emit("download-state", { file, state: "downloading" }); }, 30);
-        const steps = [10, 45, 90];
-        steps.forEach((pct, i) => setTimeout(() => { tr.current = file; tr.bytes = Math.round(38e6 * pct / 100); tr.total = 38e6; emit("progress", { file, bytes: tr.bytes, total: tr.total }); }, 150 * (i + 1)));
-        setTimeout(() => { tr.state = "verifying"; emit("download-state", { file, state: "verifying" }); }, 650);
-        setTimeout(() => {
+        // the transfer runs step by step (10 % every 350 ms, then verification and done); pause stops its
+        // timers and resume continues from where it was — slow enough for a person to click Pause
+        const later = (ms, fn) => tr.timers.push(setTimeout(fn, ms));
+        const finish = () => {
           tr.state = "done"; emit("download-state", { file, state: "done" });
           const pack = s.packs.find(p => p.file === file); pack.stored = true; pack.ok = true; pack.bytes = 38257705;
           s.aux.forEach(a => { a.stored = true; a.ok = true; a.bytes = a.mb * 1e6; });
           s.downloads = []; emit("models", {});
-        }, 900);
+        };
+        const step = () => {
+          if (tr.pct === 0) { tr.state = "downloading"; emit("download-state", { file, state: "downloading" }); }
+          tr.pct = Math.min(tr.pct + 10, 90); tr.current = file; tr.bytes = Math.round(38e6 * tr.pct / 100); tr.total = 38e6;
+          emit("progress", { file, bytes: tr.bytes, total: tr.total });
+          if (tr.pct < 90) later(350, step);
+          else later(350, () => { tr.state = "verifying"; emit("download-state", { file, state: "verifying" }); later(400, finish); });
+        };
+        later(30, step);
         return null;
       }
       case "pause_download": {
-        const tr = s.downloads.find(d => d.file === args.file); if (tr) { tr.state = "paused"; emit("download-state", { file: args.file, state: "paused" }); } return null;
+        const tr = s.downloads.find(d => d.file === args.file);
+        if (tr) { tr.timers.forEach(clearTimeout); tr.timers = []; tr.state = "paused"; emit("download-state", { file: args.file, state: "paused" }); }
+        return null;
       }
       case "cancel_download": {
-        const tr = s.downloads.find(d => d.file === args.file); s.downloads = s.downloads.filter(d => d.file !== args.file);
+        const tr = s.downloads.find(d => d.file === args.file); if (tr && tr.timers) { tr.timers.forEach(clearTimeout); tr.timers = []; } s.downloads = s.downloads.filter(d => d.file !== args.file);
         emit("download-state", { file: args.file, state: "cancelled" }); return null;
       }
       case "start_recording": {
@@ -129,6 +144,7 @@ with sync_playwright() as p:
     # ---- first run: Hello → the language (everything changes at once) → the essentials and the model → ready
     ctx, page, errors = open_window(browser, fixture())
     check("first run opens on the greeting 'Hello'", page.inner_text("#obHello") == "Hello" and page.is_visible("#obPage1"))
+    shot(page, "onboarding-hello")
     check("the language buttons are offered", page.locator("[data-ob-ui]").count() == 3)
     page.click("[data-ob-ui='ru']")
     page.wait_for_function("() => document.documentElement.lang === 'ru'")
@@ -143,12 +159,15 @@ with sync_playwright() as p:
     check("the status says no model is installed yet", "No model installed yet" in page.inner_text("#obStatus"))
     en_pack = page.evaluate("() => window.__mock.state.packs.find(p => p.file === 'en-ru-uk.tzf').file")
     page.select_option("#obModelSel", en_pack)
+    shot(page, "onboarding-model")
     page.click("#obInstall")
     page.wait_for_function("() => document.getElementById('obProgressText').textContent.includes('%')", timeout=10000)
+    shot(page, "onboarding-downloading")
     progress = page.inner_text("#obProgressText")
     check("the download shows its progress", "%" in progress and "MB" in progress, progress)
     page.wait_for_function("() => document.getElementById('obStatus').classList.contains('ready')", timeout=10000)
     check("the ready state is shown once the model is installed", "Ready" in page.inner_text("#obStatus") and page.inner_text("#obInstall") == "Installed", page.inner_text("#obStatus"))
+    shot(page, "onboarding-ready")
     page.click("#obStart")
     page.wait_for_function("() => !document.getElementById('obModal').classList.contains('open')")
     onboarded = page.evaluate("() => window.__mock.state.settings.onboarded")
@@ -157,6 +176,7 @@ with sync_playwright() as p:
     # ---- the model manager: download, pause, resume, cancel, retry; nothing downloads on its own
     page.click("#modelsBtn")
     page.wait_for_selector("#modelsModal.open")
+    shot(page, "models")
     first = page.locator("[data-pack='en-ru-uk.tzf']")
     check("an installed pack shows as verified with a Remove button", "Verified" in first.inner_text() and first.locator("[data-rm]").count() == 1, first.inner_text()[:80])
     calls = page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'download_model').length")
@@ -184,6 +204,19 @@ with sync_playwright() as p:
     page.wait_for_selector("#settingsModal.open")
     check("Settings open with the interface language, the language and the Flow Bar switch",
           page.locator("#settingsBody select[data-k='ui']").count() == 1 and page.locator("#settingsBody input[data-k='flowBar']").count() == 1 and page.is_checked("#settingsBody input[data-k='flowBar']"))
+    # ---- the pastel switches: a click on the switch flips the setting and saves it; the dot follows
+    dots_on = page.locator("#settingsBody .dot.on").count()
+    page.click("#settingsBody .switch:has(input[data-k='keepAudio'])")
+    page.wait_for_timeout(300)
+    saved_keep = [p for p in page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'set_settings').map(c => c[1].patch)") if "keepAudio" in p]
+    check("Clicking a pastel switch flips the setting and saves it", bool(saved_keep) and saved_keep[-1]["keepAudio"] is False
+          and not page.is_checked("#settingsBody input[data-k='keepAudio']") and page.locator("#settingsBody .dot.on").count() == dots_on - 1,
+          f"{len(saved_keep)} save(s), {page.locator('#settingsBody .dot.on').count()} of {dots_on} coloured dots left")
+    page.click("#settingsBody .switch:has(input[data-k='keepAudio'])")
+    page.wait_for_timeout(300)
+    if os.environ.get("UI_CHECK_SHOTS"):
+        os.makedirs(os.environ["UI_CHECK_SHOTS"], exist_ok=True)
+        page.locator("#settingsModal").screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], "settings-switches.png"))
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
     check("Escape closes the settings dialog", not page.evaluate("() => document.getElementById('settingsModal').classList.contains('open')"))
@@ -198,6 +231,7 @@ with sync_playwright() as p:
     # ---- a language whose model is missing is offered, never downloaded
     page.select_option("#langSel", "de")
     page.wait_for_timeout(200)
+    shot(page, "notice")
     check("choosing a language without a model shows the offer", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "Deutsch" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
     check("no download was started by choosing a language", page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'download_model' && c[1].file === 'fr-de.tzf').length") == 0)
     page.click("#noticeBtn")
@@ -216,6 +250,7 @@ with sync_playwright() as p:
     page.click("#recordBtn")
     page.wait_for_function("() => document.getElementById('transcript').textContent.includes('And')", timeout=10000)
     page.wait_for_function("() => document.getElementById('pill').classList.contains('done')", timeout=10000)
+    shot(page, "main-after-recording")
     check("a recording fills the transcript and ends with the word count", "1 word ·" in page.inner_text("#pill"), page.inner_text("#pill"))
     check("no page errors", not errors, str(errors)[:200])
     ctx.close()
