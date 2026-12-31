@@ -19,7 +19,7 @@ export const I18N = {
     helpKeys: "میان‌برهای کیبورد",
     helpCredits: "ساخته‌شده بر پایهٔ پروژهٔ متنباز tinyasr اثر dkaraush (Apache-2.0) — اجزا: tinylid، tinypar، Silero VAD؛ داده‌ها: YODAS (CC-BY).",
     footer1: "تاکی — تبدیل گفتار به نوشتار کاملاً خصوصی؛ میزبانی: Cloudflare Pages. ساخته‌شده بر پایهٔ tinyasr (Apache-2.0).",
-    dismiss: "بستن", saved: "ذخیره‌شده", download: "دانلود", remove: "حذف", retry: "تلاش مجدد", cont: "ادامه",
+    pauseDl: "مکث", restartDl: "شروع دوباره از ابتدا", dlLeft: (s) => s < 60 ? `حدود ${s} ثانیه مانده` : `حدود ${Math.ceil(s / 60)} دقیقه مانده`,    dismiss: "بستن", saved: "ذخیره‌شده", download: "دانلود", remove: "حذف", retry: "تلاش مجدد", cont: "ادامه",
     processing: "در حال پردازش صدا…", streaming: "در حال تبدیل لحظه‌ای…", detecting: "در حال تشخیص زبان…",
     done: "آماده", copied: "متن کپی شد", copyFail: "کپی نشد", cleared: "متن پاک شد",
     undo: "بازگردانی", deleted: "مورد حذف شد", untitled: "یادداشت بدون عنوان",
@@ -75,7 +75,7 @@ export const I18N = {
     fa: "فارسی", en: "انگلیسی",
     edit: "ویرایش", editDone: "پایان ویرایش", editHint: "متن ویرایش‌شده زمان‌بندی کلمات را حفظ نمی‌کند؛ برای زیرنویس، متن اصلی را نگه دارید.",
     clickWordHint: "روی هر کلمه بزنید تا همان بخش از صدا پخش شود",
-    obTitle: "به تاکی خوش آمدید", obPrivacy: "همه‌چیز روی دستگاه شما می‌ماند: صدا و متن هرگز ارسال نمی‌شود. مدل زبان (حدود ۳۵ مگابایت) فقط یک‌بار دانلود می‌شود.",
+    obStepRecord: "با یک کلیک ضبط کنید یا فایل صوتی را بیندازید: تاکی گفتار را به نوشتار تبدیل می‌کند.", obStepPrivate: "همه‌چیز روی دستگاه شما می‌ماند: صدا و متن هیچ‌جا ارسال نمی‌شود.", obStepKeys: "میان‌برها: R شروع/توقف، P مکث، / جستجو — بعداً در تنظیمات قابل تغییرند.", obInstall: "نصب مدل", obInstalling: "در حال نصب…", obInstalled: "نصب شد ✓", obBack: "بازگشت", obReady: "تاکی آماده است.", obNotReady: "مدل هنوز نصب نشده؛ هر زمان از بخش «مدل‌ها» می‌توانید نصب کنید.", obTitle: "به تاکی خوش آمدید", obPrivacy: "همه‌چیز روی دستگاه شما می‌ماند: صدا و متن هرگز ارسال نمی‌شود. مدل زبان (حدود ۳۵ مگابایت) فقط یک‌بار دانلود می‌شود.",
     obLang: "زبان گفتار را انتخاب کنید؛ یا «تشخیص خودکار» را نگه دارید تا خود تاکی زبان را بشناسد.", obKeys: "میان‌برها: R شروع/توقف ضبط، P توقف موقت، / جستجو. بعداً می‌توانید تغییرشان دهید.",
     obStart: "شروع", skip: "رد کردن",
     langTitle: "زبان گفتار", setGeneral: "عمومی", setRecording: "ضبط", setShortcuts: "میان‌برهای کیبورد",
@@ -107,7 +107,7 @@ export const I18N = {
     helpKeys: "Keyboard shortcuts",
     helpCredits: "Built on the open-source tinyasr project by dkaraush (Apache-2.0) — components: tinylid, tinypar, Silero VAD; data: YODAS (CC-BY).",
     footer1: "Talky — fully private speech-to-text; hosted on Cloudflare Pages. Built on tinyasr (Apache-2.0).",
-    dismiss: "Dismiss", saved: "Saved", download: "Download", remove: "Remove", retry: "Retry", cont: "Resume",
+    pauseDl: "Pause", restartDl: "Start over", dlLeft: (s) => s < 60 ? `~${s} s left` : `~${Math.ceil(s / 60)} min left`, dismiss: "Dismiss", saved: "Saved", download: "Download", remove: "Remove", retry: "Retry", cont: "Resume",
     processing: "Analyzing audio…", streaming: "Transcribing live…", detecting: "Detecting language…",
     done: "Ready", copied: "Copied to clipboard", copyFail: "Could not copy", cleared: "Cleared",
     undo: "Undo", deleted: "Item deleted", untitled: "Untitled note",
@@ -160,10 +160,10 @@ export const I18N = {
     tipClear: "Clear text", tipFocus: "Focus mode", tipFontDown: "Decrease font size", tipFontUp: "Increase font size",
     tipPause: "Pause / resume (P)", tipStop: "Stop recording", tipEdit: "Edit text", tipPlay: "Play audio",
     kRecord: "Start / stop recording", kPause: "Pause / resume", kSearch: "Search in transcript", kTheme: "Light / dark", kLang: "UI language", kEsc: "Close dialogs / leave editing",
-    fa: "Persian", en: "English",
+    fa: "Persian", en: "English", ru: "Russian",
     edit: "Edit", editDone: "Done editing", editHint: "Edited text loses word timing; keep the original for subtitles.",
     clickWordHint: "Click any word to hear that part of the recording",
-    obTitle: "Welcome to Talky", obPrivacy: "Everything stays on your device: audio and text are never uploaded. The language model (~35 MB) downloads only once.",
+    obStepRecord: "Record with one click, or drop an audio file: Talky turns speech into text.", obStepPrivate: "Everything stays on your device: audio and text are never uploaded.", obStepKeys: "Shortcuts: R start/stop, P pause, / search — you can change them in Settings.", obInstall: "Install model", obInstalling: "Installing…", obInstalled: "Installed ✓", obBack: "Back", obReady: "Talky is ready.", obNotReady: "The model is not installed yet; you can do it any time from Models.", obTitle: "Welcome to Talky", obPrivacy: "Everything stays on your device: audio and text are never uploaded. The language model (~35 MB) downloads only once.",
     obLang: "Choose the spoken language, or keep Auto-detect and let Talky recognise it.", obKeys: "Shortcuts: R start/stop, P pause, / search. You can change them later.",
     obStart: "Start", skip: "Skip",
     langTitle: "Spoken language", setGeneral: "General", setRecording: "Recording", setShortcuts: "Keyboard shortcuts",
@@ -176,14 +176,106 @@ export const I18N = {
     dropHere: "Drop an audio file here", newNote: "New note", deleteAudio: "Delete audio",
     noAudioEdited: "Edited text has no timing",
   },
+  // Russian. plural(n, "слово", "слова", "словов") picks the Russian form for n.
+  ru: {
+    brandTitle: "Talky", brandSub: "Частное распознавание речи в браузере",
+    libraryBtn: "Библиотека", libTitle: "Голос и заметки", newItem: "Новая",
+    modelsBtn: "Модели", startRec: "Начать запись", stopRec: "Остановить запись", engineLoading: "Подготовка движка…", audioNotStored: "Запись не удалось сохранить (нет места или настройки браузера); текст сохранён.", notesDamaged: "Не удалось прочитать заметки; повреждённые данные сохранены в исходном виде.", setData: "Данные", backupTitle: "Резервная копия", backupHint: "Сохраните заметки в один файл JSON или восстановите их из него (записи остаются на этом устройстве).", exportNotes: "Скачать копию", importNotes: "Восстановить из файла", importNotesBad: "Это не файл резервной копии.", engineQueued: "Движок подготавливается; файл будет расшифрован, когда он будет готов.",
+    audioFile: "Добавить аудио", install: "Установить", cancel: "Отмена", close: "Закрыть",
+    searchLang: "Поиск языков…", searchLib: "Поиск в библиотеке…", searchText: "Поиск…", autoModel: "Определять язык автоматически",
+    copy: "Копировать", share: "Поделиться", export: "Экспорт",
+    expTxt: "Простой текст", expSrt: "Субтитры SubRip", expVtt: "WebVTT", expJson: "JSON",
+    emptyTitle: "Готово к расшифровке аудио", emptyDesc: "Нажмите «Начать запись» или перетащите сюда аудиофайл.",
+    docTitlePh: "Название заметки или записи…", prosePh: "Здесь появится расшифровка…",
+    modelsModalTitle: "Управление моделями речи",
+    modelsModalSub: "75 языков в 37 официальных пакетах TinyASR — с проверкой, для работы офлайн.",
+    storageLabel: "Место под модели", storageTotal: (v) => `Хранилище браузера: ${v}`,
+    storagePersistent: "Постоянное хранилище: да", storageVolatile: "Постоянное хранилище: нет — браузер может удалить данные при нехватке места",
+    helpModalTitle: "О программе и помощь", helpModalSub: "100 % частное распознавание речи офлайн в браузере.",
+    helpBody: "Аудио и текст не покидают ваше устройство — распознавание идёт целиком в браузере (WebAssembly). Модели один раз скачиваются с официальных источников и проверяются, дальше всё работает без интернета. Записи и заметки хранятся только на вашем устройстве.",
+    helpKeys: "Горячие клавиши",
+    helpCredits: "Создано на открытом проекте tinyasr (dkaraush, Apache-2.0): tinylid, tinypar, Silero VAD; данные — YODAS (CC-BY).",
+    footer1: "Talky — полностью частное распознавание речи; размещено на Cloudflare Pages. На основе tinyasr (Apache-2.0).",
+    pauseDl: "Пауза", restartDl: "Начать заново", dlLeft: (s) => s < 60 ? `осталось ~${s} с` : `осталось ~${Math.ceil(s / 60)} мин`, dismiss: "Скрыть", saved: "Сохранено", download: "Скачать", remove: "Удалить", retry: "Повторить", cont: "Продолжить",
+    processing: "Анализ аудио…", streaming: "Расшифровка в реальном времени…", detecting: "Определение языка…",
+    done: "Готово", copied: "Скопировано в буфер обмена", copyFail: "Не удалось скопировать", cleared: "Очищено",
+    undo: "Отменить", deleted: "Удалено", untitled: "Без названия",
+    libEmpty: "Сохранённых записей и заметок пока нет.",
+    words: (w, c) => `${w} ${plural(w, "слово", "слова", "слов")} • ${c} ${plural(c, "знак", "знака", "знаков")}`, matches: (n) => `${n} ${plural(n, "совпадение", "совпадения", "совпадений")}`,
+    exportedNoTs: "Для субтитров нужны времена слов; этот текст редактировался. Экспортируйте TXT.",
+    dlDone: (n) => `Модель ${n} скачана, проверена и сохранена`, removedModel: (n) => `Модель ${n} удалена`,
+    micErr: "Микрофон недоступен", micDenied: "Доступ к микрофону запрещён",
+    stNotDownloaded: "не скачана", stDownloading: "скачивается", stInterrupted: "прервано", stFailed: "ошибка",
+    stVerified: "сохранена ✓", stLoading: "загружается", stReady: "в памяти", stCorrupted: "повреждена — повторите",
+    mgrSettings: "Настройки", mgrBase: "Адрес источника моделей",
+    mgrBaseHint: "Авто: официальные Hugging Face + зеркало на GitHub — Свой: только ваш адрес",
+    mgrBaseUrl: "URL папки с моделями", saveBtn: "Сохранить",
+    baseAuto: "Автоматически (официальные источники)", baseCustom: "Свой адрес…",
+    mgrUnload: "Выгружать модели из памяти", mgrUnloadHint: "В памяти остаётся только используемая модель; остальные освобождаются и загружаются из кэша.",
+    mgrFont: "Шрифт интерфейса и расшифровки", mgrPurge: "Управление кэшем и памятью",
+    purgeBtn: "Очистить загрузки", unloadAllBtn: "Освободить память", importModel: "Импорт файла модели (TZF)", importModel2: "Импорт модели…",
+    toastPurged: "Кэш моделей очищен", toastUnloaded: "Неиспользуемые модели выгружены из памяти",
+    toastBaseSaved: "Источник моделей сохранён", stopFirst: "Сначала остановите запись или расшифровку",
+    importOk: (n) => `Файл модели ${n} импортирован и сохранён`, importBad: "Это не файл модели TinyASR (TZF)",
+    dlMB: (a, b, s) => s ? `${a} / ${b} МБ • ${s} МБ/с` : `${a} / ${b} МБ`,
+    noModelSource: "Нет доступного источника моделей; проверьте подключение или свой адрес",
+    errModel: (m) => `Ошибка модели: ${m}`,
+    statusReady: (n) => n > 1 ? `Готово (${n} ${plural(n, "поток", "потока", "потоков")})` : "Готово",
+    statusReadyST: "Готово (один поток — в этом браузере нет SharedArrayBuffer)",
+    listening: "Слушаю…", listeningLang: (l) => `Слушаю… ${l}`, listeningDetect: (l) => `Слушаю… ${l}, определяю язык`,
+    detecting: (l, p) => `Слушаю… ${l} (определён, ${p}%)`,
+    switching: (l, p) => `Переключаюсь на ${l} (${p}%)…`,
+    noModelLang: (l, p, c) => `Похоже на ${l} (${p}%), но модели для этого языка пока нет; остаюсь на ${c}`,
+    transcribing: "Расшифровываю…", decoding: (n) => `Декодирую ${n}…`,
+    finalizing: "Финальный проход…", refined: "Уточнено более точным проходом ✓",
+    detectedFile: (l, p) => `Определён язык ${l} (${p}%)`,
+    unsureFile: (l, p) => `Язык неясен; вероятнее всего ${l} (${p}%)`,
+    unsureFileCur: (l) => `Язык неясен; использую ${l}…`,
+    soundsLikeNoModel: (l, c) => `Похоже на ${l}, модели для этого языка нет; использую ${c}…`,
+    noSoundMic: (n, r, p) => `Нет звука с микрофона «${n}» (${r} Гц, пик ${p})`,
+    micFail: (m) => `Микрофон: ${m}`, fileFail: (m) => `Не удалось декодировать файл: ${m}`,
+    fileBig: "Файл больше лимита (2 ГБ)",
+    doneRtf: (l, x) => `Готово (${l}): в ${x}× быстрее реального времени`,
+    whatDetected: (l, p) => `${l} (определён, ${p}%)`, whatLikeliest: (l, p) => `${l} (вероятный, ${p}%)`,
+    stDur: "Длительность", stLang: "Язык", micDefault: "Микрофон системы по умолчанию", micN: (n) => `Микрофон ${n}`,
+    micLost: "Микрофон отключился; расшифровка сохранена", micStalled: "Нет звука с микрофона; запись остановлена", micSysMuted: "Микрофон отключён в системе",
+    workerCrash: "Движок аварийно завершился; обновите страницу",
+    tipInstall: "Установить приложение", tipLibrary: "Показать или скрыть библиотеку", tipNewNote: "Создать заметку",
+    tipModels: "Управление моделями речи", tipHelp: "Помощь и конфиденциальность",
+    tipLangSwitch: "Язык интерфейса", tipTheme: "Светлая / тёмная тема",
+    tipRecord: "Начать / остановить запись (R)", tipUpload: "Загрузить аудиофайл",
+    tipSelectLang: "Выбрать язык или модель", tipMore: "Ещё", tipMic: "Выбрать микрофон",
+    tipCopy: "Копировать расшифровку", tipShare: "Поделиться расшифровкой", tipExport: "Экспорт TXT/SRT/VTT/JSON",
+    tipClear: "Очистить текст", tipFocus: "Режим фокуса", tipFontDown: "Уменьшить шрифт", tipFontUp: "Увеличить шрифт",
+    tipPause: "Пауза / продолжить (P)", tipStop: "Остановить запись", tipEdit: "Редактировать текст", tipPlay: "Воспроизвести аудио",
+    kRecord: "Начать / остановить запись", kPause: "Пауза / продолжить", kSearch: "Поиск в расшифровке", kTheme: "Светлая / тёмная", kLang: "Язык интерфейса", kEsc: "Закрыть диалог / выйти из редактирования",
+    fa: "Персидский", en: "Английский", ru: "Русский",
+    edit: "Изменить", editDone: "Готово", editHint: "В отредактированном тексте теряются времена слов; для субтитров сохраните оригинал.",
+    clickWordHint: "Нажмите на любое слово, чтобы услышать этот фрагмент записи",
+    obStepRecord: "Записывайте одним кликом или перетащите аудиофайл: Talky превращает речь в текст.", obStepPrivate: "Всё остаётся на вашем устройстве: аудио и текст никуда не отправляются.", obStepKeys: "Горячие клавиши: R — начать/остановить, P — пауза, / — поиск; их можно изменить в настройках.", obInstall: "Установить модель", obInstalling: "Установка…", obInstalled: "Установлена ✓", obBack: "Назад", obReady: "Talky готов.", obNotReady: "Модель ещё не установлена; это можно сделать в любой момент в разделе «Модели».", obTitle: "Добро пожаловать в Talky", obPrivacy: "Всё остаётся на вашем устройстве: аудио и текст никуда не отправляются. Языковая модель (~35 МБ) скачивается один раз.",
+    obLang: "Выберите язык речи или оставьте автоопределение.", obKeys: "Горячие клавиши: R — начать/остановить, P — пауза, / — поиск. Их можно изменить позже.",
+    obStart: "Начать", skip: "Пропустить",
+    langTitle: "Язык речи", setGeneral: "Общие", setRecording: "Запись", setShortcuts: "Горячие клавиши",
+    keyRecord: "Начать / остановить запись", keyPause: "Пауза / продолжить", keySearch: "Поиск", pressKey: "Нажмите клавишу…", keyConflict: "Эта клавиша конфликтует с редактированием текста",
+    finalPass: "Более точный финальный проход (медленнее)", finalPassHint: "После остановки вся запись декодируется ещё раз с более широким поиском (beam 4), и итоговый текст заменяется.",
+    keepAudio: "Хранить записи в библиотеке", keepAudioHint: "Запись хранится на этом устройстве для прослушивания по словам и скачивания.",
+    shaMismatch: "Этот файл модели отличается от проверенной версии (источник мог обновиться). Использовать его?", useAnyway: "Использовать",
+    offline: "Офлайн", online: "Онлайн",
+    themeLight: "Светлая", themeDark: "Тёмная",
+    dropHere: "Перетащите аудиофайл сюда", newNote: "Новая заметка", deleteAudio: "Удалить аудио",
+    noAudioEdited: "У отредактированного текста нет временных меток",
+    exported: (n) => `Заметок записано в файл копии: ${n}`, imported: (n) => `Восстановлено заметок: ${n}`,
+  },
 };
 
+export const LANGS = ["fa", "en", "ru"];
 let UI = "fa";
-try { const s = localStorage.getItem("talky.ui"); if (s === "en" || s === "fa") UI = s; else UI = (navigator.language || "fa").toLowerCase().startsWith("fa") ? "fa" : "en"; } catch {}
+try { const s = localStorage.getItem("talky.ui"), nav = (navigator.language || "fa").toLowerCase(); UI = LANGS.includes(s) ? s : nav.startsWith("fa") ? "fa" : nav.startsWith("ru") ? "ru" : "en"; } catch {}
 const nfCache = {};
 export const nf = n => { const k = UI === "fa" ? "fa-IR" : "en-US"; return (nfCache[k] ||= new Intl.NumberFormat(k, { maximumFractionDigits: 1 })).format(n); };
 export const nfi = n => { const k = UI === "fa" ? "fa-IR-digit" : "en-US-digit"; return (nfCache[k] ||= new Intl.NumberFormat(UI === "fa" ? "fa-IR" : "en-US")).format(n); };
 export const pct = () => UI === "fa" ? "٪" : "%";
+export function plural(n, one, few, many) { const n10 = n % 10, n100 = n % 100; return n10 === 1 && n100 !== 11 ? one : n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20) ? few : many; }
 export function t(key, ...args) {
   const d = I18N[UI] || I18N.en;
   let s = d[key] != null ? d[key] : (I18N.en[key] != null ? I18N.en[key] : key);
@@ -191,7 +283,10 @@ export function t(key, ...args) {
   return s;
 }
 export const getUI = () => UI;
-export function setUI(lang) { UI = lang === "en" ? "en" : "fa"; try { localStorage.setItem("talky.ui", UI); } catch {} }
+export function setUI(lang) { UI = LANGS.includes(lang) ? lang : "fa"; try { localStorage.setItem("talky.ui", UI); } catch {} }
+// the next language of the switch button: Persian, English, Russian, Persian…
+export const nextUI = () => LANGS[(LANGS.indexOf(UI) + 1) % LANGS.length];
+export const shortName = lang => lang === "fa" ? "فا" : lang === "ru" ? "RU" : "EN";
 export const isRTL = () => UI === "fa";
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

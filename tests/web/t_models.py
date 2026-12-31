@@ -88,7 +88,7 @@ with sync_playwright() as p:
     check("resume uses HTTP Range from the .part length", len(r["ranges"]) >= 1 and r["ranges"][0] == f"bytes={r['part']}-", f"ranges {r['ranges']}")
     check("resumed download yields the verified sha256", r["sha"] == "a80a02ad9ebf8d07b44ab748f7117a76406dab060b4db24d919095e4aab18d8e" and r["len"] == 40114515, f"len {r['len']} sha {str(r['sha'])[:16]}…")
     # B2. cache hit: no network
-    r = page.evaluate("""async () => { const s = window.talky.store; let n = 0; const of = window.fetch; window.fetch = (...a) => { n++; return of(...a); };
+    r = page.evaluate("""async () => { const s = window.talky.store; let n = 0; const of = window.fetch; window.fetch = (...a) => { if (String(a[0]).includes("fa.tzf")) n++; return of(...a); };  // only this file: other components may load in the background
       const bytes = await s.getBytes("fa.tzf"); window.fetch = of; return { n, len: bytes.byteLength }; }""")
     check("cached model is served without any network request", r["n"] == 0 and r["len"] == 40114515, f"fetches {r['n']}")
     # B3. corrupted cache entry (bad magic) is dropped and re-downloaded

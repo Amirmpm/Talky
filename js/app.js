@@ -4,7 +4,7 @@ import { MODELS, MODEL_OF, AUX, code, langName, base, ModelStore, LANG_COUNT, SR
 import { Engine } from "./engine.js";
 import { Recorder, listMicrophones, wavBlob, f32FromI16, i16FromF32 } from "./recorder.js";
 import { Transcript, TranscriptView, WordPlayer, plain } from "./transcript.js";
-import { I18N, t, nf, nfi, pct, getUI, setUI, isRTL, $, esc } from "./i18n.js";
+import { I18N, t, nf, nfi, pct, getUI, setUI, nextUI, shortName, isRTL, $, esc } from "./i18n.js";
 import { Settings, Notes, AudioStore } from "./store.js";
 
 // ---------------------------------------------------------------- state
@@ -624,19 +624,20 @@ function dlBarShow(name, got, total) {
   $("dlBarFill").style.width = (total ? Math.min(100, got / total * 100) : 5) + "%";
   const spd = performance.now() - dlT0 > 800 ? (got / 1e6 / ((performance.now() - dlT0) / 1000)).toFixed(1) : "";
   const M = MODELS.find(m => m.file === name);
-  $("dlBarText").textContent = `${M ? packTitle(M) : name} — ${t("dlMB", nf(got / 1e6), nf(total / 1e6), spd)}`;
+  const st = { name, got, total };
+  $("dlBarText").textContent = `${M ? packTitle(M) : name} — ${t("dlMB", nf(got / 1e6), nf(total / 1e6), spd)}` + (spd && total > got ? ` • ${t("dlLeft", Math.ceil((total - got) / (parseFloat(spd) * 1e6)))}` : "");
 }
 store.hooks.onProgress = (name, got, total) => { if (!dlBarShow.on) { dlT0 = performance.now(); dlBarShow.on = true; } dlBarShow(name, got, total); };
-store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); };
 $("dlCancel").addEventListener("click", () => store.cancel());
 function syncModelUI() { renderComboLabel(); if ($("comboPopover").classList.contains("open")) renderComboList(); if ($("modelsModal").classList.contains("open")) renderManager(); }
+setInterval(() => { if ($("modelsModal").classList.contains("open") && MODELS.some(m => store.get(m.file).state === "downloading")) renderManager(); }, 700);
 
 // ---------------------------------------------------------------- model manager
 const stateKey = s => ({ not_downloaded: "stNotDownloaded", downloading: "stDownloading", interrupted: "stInterrupted", failed: "stFailed", verified: "stVerified", loading: "stLoading", ready: "stReady", corrupted: "stCorrupted" }[s] || "stNotDownloaded");
 const badgeFor = s => `<span class="badge-state${["downloading", "failed", "corrupted", "interrupted", "ready"].includes(s) ? " " + s : ""}">${esc(t(stateKey(s)))}</span>`;
 async function renderManager() {
   const u = await store.usage();
-  $("storageText").innerHTML = `<bdi dir="ltr">${nf(u.total / 1e6).toFixed(1)} MB</bdi> — ${esc(t("storageTotal", ""))} <bdi dir="ltr">${nf(u.quota / 1e6).toFixed(0)} MB</bdi>`;
+  $("storageText").innerHTML = `<bdi dir="ltr">${nf(u.total / 1e6)} MB</bdi> — ${esc(t("storageTotal", ""))} <bdi dir="ltr">${nfi(Math.round(u.quota / 1e6))} MB</bdi>`;
   $("storageFill").style.width = Math.min(100, Math.max(1.5, u.quota ? u.total / u.quota * 100 : 1.5)) + "%";
   $("storagePersist").textContent = u.persistent ? t("storagePersistent") : t("storageVolatile");
   $("modelGrid").innerHTML = MODELS.map(M => {
@@ -644,15 +645,33 @@ async function renderManager() {
     const act = s === "verified" || s === "loading" || s === "ready"
       ? `<button class="t-btn" data-mrm="${esc(M.file)}">${esc(t("remove"))}</button>`
       : s === "downloading"
-        ? `<div class="mtrack"><div class="fill" style="width:${st.total ? Math.min(100, st.got / st.total * 100) : 3}%"></div></div>`
-        : `<button class="t-btn" data-mdl="${esc(M.file)}">${esc(s === "not_downloaded" ? t("download") : t("retry"))}</button>`;
+        ? `<div class="mtrack"><div class="fill" style="width:${st.total ? Math.min(100, st.got / st.total * 100) : 3}%"></div></div><span class="mprog" dir="ltr">${esc(dlStatus(st))}</span><button class="t-btn" data-mpause="${esc(M.file)}">${esc(t("pauseDl"))}</button>`
+        : `<button class="t-btn" data-mdl="${esc(M.file)}">${esc(s === "not_downloaded" ? t("download") : s === "interrupted" ? t("cont") : t("retry"))}</button>`
+          + (s === "interrupted" ? `<button class="t-btn" data-mrst="${esc(M.file)}">${esc(t("restartDl"))}</button>` : "");
     return `<div class="model-card" data-f="${esc(M.file)}"><div><div class="model-card-head"><span class="model-name">${esc(packTitle(M))}</span><span class="model-size"><bdi dir="ltr">~${M.mb.toFixed(1)} MB</bdi></span></div>
       <div class="model-langs">${esc(M.langs.slice(0, 8).map(langName).join(" · "))}${M.langs.length > 8 ? " …" : ""}</div></div>
       <div class="model-actions">${badgeFor(s)}${act}</div></div>`;
   }).join("");
 }
+// download status text: megabytes, speed and, from the speed, the time left
+function dlStatus(st) {
+  const spd = dlSpeed(st.name, st.got);
+  const left = spd > 0 && st.total > st.got ? Math.ceil((st.total - st.got) / spd) : null;
+  return t("dlMB", nf(st.got / 1e6), nf(st.total / 1e6), spd ? (spd / 1e6).toFixed(1) : "") + (left != null ? " • " + t("dlLeft", left) : "");
+}
+const dlSpeeds = new Map(), dlSpeedLast = new Map();  // per file: the last progress point, and the speed measured over the last interval
+function dlSpeed(name, got) {
+  const now = performance.now(), prev = dlSpeeds.get(name);
+  if (!prev || now - prev[0] >= 400) {
+    if (prev) dlSpeedLast.set(name, Math.max(0, (got - prev[1]) / ((now - prev[0]) / 1000)));
+    dlSpeeds.set(name, [now, got]);
+  }
+  return dlSpeedLast.get(name) || 0;
+}
 $("modelGrid").addEventListener("click", ev => {
   const get = ev.target.closest("[data-mdl]"); if (get) { queuePreload(get.dataset.mdl); return; }
+  const pause = ev.target.closest("[data-mpause]"); if (pause) { store.cancel(pause.dataset.mpause); return; }  // keeps the partial file: Resume continues it
+  const rst = ev.target.closest("[data-mrst]"); if (rst) { store.remove(rst.dataset.mrst).then(() => queuePreload(rst.dataset.mrst)); return; }
   const rm = ev.target.closest("[data-mrm]"); if (!rm) return;
   const file = rm.dataset.mrm;
   (async () => {
@@ -684,7 +703,7 @@ importPicker.addEventListener("change", async () => {
 $("importModelBtn").addEventListener("click", () => importPicker.click());
 
 // ---------------------------------------------------------------- library
-const fmtDate = ts => { try { return new Intl.DateTimeFormat(getUI() === "fa" ? "fa-IR" : "en-GB", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+const fmtDate = ts => { try { return new Intl.DateTimeFormat(getUI() === "fa" ? "fa-IR" : getUI() === "ru" ? "ru-RU" : "en-GB", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
 const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 function renderLibrary() {
   const q = $("libSearch").value.trim().toLowerCase(), list = $("libList");
@@ -826,7 +845,7 @@ function applyI18n() {
   document.documentElement.dir = isRTL() ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
-  $("langBtn").textContent = isRTL() ? "EN" : "فا";
+  $("langBtn").textContent = shortName(nextUI());
   $("langSearch").placeholder = t("searchLang");
   $("libSearch").placeholder = t("searchLib");
   $("q").placeholder = t("searchText");
@@ -841,7 +860,7 @@ function applyI18n() {
   renderShortcuts(); renderComboLabel(); renderLibrary(); updateStats(); syncModelUI(); updateUI();
   if (notes.active) loadNoteIntoEditor(notes.active);
 }
-$("langBtn").addEventListener("click", () => { setUI(isRTL() ? "en" : "fa"); applyI18n(); });
+$("langBtn").addEventListener("click", () => { setUI(nextUI()); applyI18n(); });
 function applyTheme() {
   const pref = $set("theme", "auto");
   const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -958,16 +977,68 @@ function openSettings() {
   renderShortcuts();
 }
 // ---- onboarding (first run) ----
+// ---- onboarding: "Hello", the interface language (the whole interface changes at once), the essentials,
+// an explicit model installation, and whether Talky is ready ----
+const OB_PACKS = { fa: "fa.tzf", en: "en-ru-uk.tzf", ru: "en-ru-uk.tzf" };  // the pack of the chosen language
+function obModel() { return MODELS.find(m => m.file === $("obModelSel").value) || MODELS.find(m => m.file === OB_PACKS[getUI()]) || MODELS[0]; }
+function obPage(n) {
+  $("obPage1").classList.toggle("hidden", n !== 1); $("obPage2").classList.toggle("hidden", n !== 2);
+  $("obBack").classList.toggle("hidden", n !== 2);
+  $("obStatus").classList.toggle("hidden", n === 1);  // readiness belongs to the second page
+  $("obHello").textContent = n === 1 ? "Hello" : t("obTitle");
+  if (n === 2) { fillObModels(); obRefresh(); }
+}
+let obModelChosen = false;  // the user picked a pack in the wizard: later language changes do not replace it
+function fillObModels() {
+  const cur = obModelChosen ? $("obModelSel").value : OB_PACKS[getUI()];
+  const wanted = [OB_PACKS.fa, OB_PACKS.en, "ar.tzf", "fr-de.tzf", "tr-az.tzf", "zh.tzf", "es.tzf"].filter((f, i, a) => MODELS.some(m => m.file === f) && a.indexOf(f) === i);
+  if (!wanted.includes(cur)) wanted.unshift(cur);
+  $("obModelSel").innerHTML = wanted.map(f => { const M = MODELS.find(m => m.file === f); return `<option value="${f}">${esc(packTitle(M))} · ${M.mb.toFixed(0)} MB</option>`; }).join("");
+  $("obModelSel").value = wanted.includes(cur) ? cur : wanted[0];
+}
+function obRefresh() {
+  const M = obModel(), st = store.get(M.file);
+  $("obModelName").textContent = packTitle(M);
+  $("obModelSize").textContent = `~${M.mb.toFixed(0)} MB`;
+  const installing = st.state === "downloading" || st.state === "loading";
+  $("obInstall").disabled = installing || st.state === "verified";
+  $("obInstall").textContent = t(st.state === "verified" ? "obInstalled" : installing ? "obInstalling" : "obInstall");
+  const pctDone = st.total ? Math.min(100, st.got / st.total * 100) : st.state === "verified" ? 100 : 0;
+  $("obProgress").classList.toggle("hidden", st.state !== "downloading");
+  $("obProgressFill").style.width = pctDone + "%";
+  $("obProgress").setAttribute("aria-valuenow", String(Math.round(pctDone)));
+  $("obProgressText").textContent = st.state === "downloading" ? t("dlMB", nf(st.got / 1e6), nf(st.total / 1e6), "") : "";
+  const status = $("obStatus");
+  if (!engine.ready) { status.className = "ob-status busy"; status.textContent = t("engineLoading"); }
+  else if (st.state === "verified" || st.state === "loading" || st.state === "ready") { status.className = "ob-status ready"; status.textContent = t("obReady"); }
+  else { status.className = "ob-status warn"; status.textContent = t("obNotReady"); }
+}
+async function obInstall() {
+  const M = obModel();
+  try { await store.getBytes(M.file); toast(t("dlDone", packTitle(M))); }
+  catch (e) { if (e.message === "sha256-mismatch") promptShaMismatch(e, M.file, () => obInstall()); else if (e.message !== "interrupted") toast(t("errModel", e.message || "?"), "err"); }
+  obRefresh();
+}
 function maybeOnboard() {
   if ($set("onboarded", false)) return;
+  $("obHelloSub").textContent = "";
+  obPage(1);
   $("obModal").classList.add("open");
+  obRefresh();
 }
-for (const b of document.querySelectorAll("[data-ob-lang]")) b.addEventListener("click", () => {
-  const v = b.dataset.obLang; modelSel = v; Settings.set("modelSel", v); renderComboLabel();
-  document.querySelectorAll("[data-ob-lang]").forEach(x => x.classList.toggle("sel", x === b));
+for (const b of document.querySelectorAll("[data-ob-ui]")) b.addEventListener("click", () => {
+  setUI(b.dataset.obUi); applyI18n();  // the whole interface changes at once
+  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("sel", x === b));
+  setTimeout(() => obPage(2), 250);
 });
+$("obBack").addEventListener("click", () => obPage(1));
+$("obModelSel").addEventListener("change", () => { obModelChosen = true; modelSel = String(MODELS.indexOf(obModel())); Settings.set("modelSel", modelSel); renderComboLabel(); obRefresh(); });
+$("obInstall").addEventListener("click", obInstall);
 $("obStart").addEventListener("click", () => { Settings.set("onboarded", true); $("obModal").classList.remove("open"); });
 $("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); $("obModal").classList.remove("open"); });
+store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); if ($("obModal").classList.contains("open")) obRefresh(); };
+setInterval(() => { if ($("obModal").classList.contains("open")) obRefresh(); }, 1000);  // the readiness line follows the engine
+
 // ---- PWA install ----
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").classList.remove("hidden"); });

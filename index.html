@@ -179,14 +179,36 @@ html[data-font="estedad"] { }
 </div>
 
 <!-- ONBOARDING -->
-<div class="modal-backdrop" id="obModal" role="dialog" aria-modal="true">
-  <div class="modal-panel" style="width:min(560px,100%)">
-    <div class="modal-header"><div><h3 class="modal-title" data-i18n="obTitle">به تاکی خوش آمدید</h3></div><button class="modal-close" id="obSkip" type="button" aria-label="Close">×</button></div>
-    <div class="modal-body ob-steps">
-      <div class="ob-step"><span class="ob-num">1</span><div><span data-i18n="obPrivacy"></span></div></div>
-      <div class="ob-step"><span class="ob-num">2</span><div><span data-i18n="obLang"></span><div class="ob-langs"><button class="ob-lang sel" type="button" data-ob-lang="auto" data-i18n="autoModel"></button><button class="ob-lang" type="button" data-ob-lang="3" data-i18n="fa"></button><button class="ob-lang" type="button" data-ob-lang="0" data-i18n="en"></button><button class="ob-lang" type="button" data-ob-lang="0" data-i18n="ru" style="display:none"></button></div></div></div>
-      <div class="ob-step"><span class="ob-num">3</span><div><span data-i18n="obKeys"></span></div></div>
-      <div class="ob-actions"><button class="btn-ghost" id="obSkip2" type="button" data-i18n="skip"></button><button class="btn-primary" id="obStart" type="button" data-i18n="obStart"></button></div>
+<div class="modal-backdrop" id="obModal" role="dialog" aria-modal="true" aria-labelledby="obHello">
+  <div class="modal-panel ob-panel" style="width:min(560px,100%)">
+    <div class="modal-header"><div><h3 class="modal-title" id="obHello">Hello</h3><p class="modal-sub" id="obHelloSub"></p></div><button class="modal-close" id="obSkip" type="button" aria-label="Close" data-tip-key="skip">×</button></div>
+    <div class="modal-body ob-body">
+      <!-- page 1: the interface language; the whole interface changes at once -->
+      <section class="ob-page" id="obPage1">
+        <p class="ob-lead" id="obChoose">Choose your language<br>زبان خود را انتخاب کنید<br>Выберите язык</p>
+        <div class="ob-langs" role="group" aria-labelledby="obChoose">
+          <button class="ob-lang" type="button" data-ob-ui="fa" lang="fa">فارسی</button>
+          <button class="ob-lang" type="button" data-ob-ui="en" lang="en">English</button>
+          <button class="ob-lang" type="button" data-ob-ui="ru" lang="ru">Русский</button>
+        </div>
+      </section>
+      <!-- page 2: the essentials, the model (explicit), and whether Talky is ready -->
+      <section class="ob-page hidden" id="obPage2">
+        <div class="ob-step"><span class="ob-num">1</span><div><span data-i18n="obStepRecord"></span></div></div>
+        <div class="ob-step"><span class="ob-num">2</span><div><span data-i18n="obStepPrivate"></span></div></div>
+        <div class="ob-step"><span class="ob-num">3</span><div><span data-i18n="obStepKeys"></span></div></div>
+        <div class="ob-model">
+          <div class="ob-model-info"><b id="obModelName"></b><span id="obModelSize"></span></div>
+          <div class="ob-model-actions">
+            <select id="obModelSel" class="styled-select" aria-label="model"></select>
+            <button class="btn-primary" id="obInstall" type="button" data-i18n="obInstall"></button>
+          </div>
+          <div class="ob-progress hidden" id="obProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="ob-progress-fill" id="obProgressFill"></div></div>
+          <div class="ob-progress-text" id="obProgressText"></div>
+        </div>
+      </section>
+      <div class="ob-status" id="obStatus" role="status" aria-live="polite"></div>
+      <div class="ob-actions"><button class="btn-ghost" id="obBack" type="button" data-i18n="obBack"></button><span class="ob-spacer"></span><button class="btn-primary" id="obStart" type="button" data-i18n="obStart"></button></div>
     </div>
   </div>
 </div>
