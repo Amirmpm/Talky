@@ -1,5 +1,4 @@
 {
-  "$comment": "Merged over tauri.conf.json (--config desktop/src-tauri/tauri.flowbar.conf.json) for installer builds: bundles the Flow Bar (desktop/flowbar, built first with build_linux.sh / build_windows.ps1). Without it the app runs without the bar.",
   "bundle": {
     "resources": {
       "../flowbar/dist/talky-flowbar/": "flowbar/"

@@ -41,7 +41,8 @@ Standard Tauri prerequisites: Rust, the [Tauri 2 system dependencies](https://v2
 ```bash
 # the Flow Bar first (Python 3.11+ with venv): bundles the Python runtime and PySide6
 bash desktop/flowbar/build_linux.sh          # Windows: powershell -ExecutionPolicy Bypass -File desktop/flowbar/build_windows.ps1
-# then the installers with the bar bundled: .deb/.AppImage, .exe (NSIS)
+# then the installers with the bar bundled: .deb/.AppImage, .exe (NSIS);
+# desktop/src-tauri/tauri.flowbar.conf.json is merged over tauri.conf.json and only adds the bundle resources
 npx -y @tauri-apps/cli@^2 build --config desktop/src-tauri/tauri.flowbar.conf.json
 # or just the binary (runs without the bar; set TALKY_FLOWBAR=<program> to use one):
 cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
