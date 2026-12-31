@@ -135,20 +135,26 @@ fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
 }
 
-/// Downloads every file of `pack` that is not stored and valid yet, reporting `progress` messages.
-pub fn ensure_pack(app: &AppHandle, m: &Manifest, pack: usize) -> Result<(), String> {
+/// Every file of `pack` is stored and valid. A missing file is never downloaded here: the window gets a
+/// `need-model` message and the recording (or transcription) does not start.
+pub fn require_pack(app: &AppHandle, m: &Manifest, pack: usize) -> Result<(), String> {
     for name in m.files_for(pack) {
-        if models::stored(&name)?.is_some() {
-            continue;
+        match models::stored(&name)? {
+            Some(_) => {}
+            None => {
+                let _ = app.emit("talky", Msg::need_model(&name));
+                return Err(format!("{name} is not installed (download it from the Models window)"));
+            }
         }
-        let n = name.clone();
-        let _ = app.emit("talky", Msg::progress(&n, 0, 0));
-        let nn = n.clone();
-        models::download(&n, move |bytes, total| {
-            let _ = app.emit("talky", Msg::progress(&nn, bytes, total));
-        })?;
     }
     Ok(())
+}
+
+/// Why a language switch during a recording did not happen.
+enum NoSwitch {
+    /// the other language's model is not installed (the recording simply stays on its language)
+    NotInstalled(String),
+    Failed(String),
 }
 
 /// Loads the pack into the engine (its files must be stored) and unloads the other packs.
@@ -225,7 +231,7 @@ pub fn start(app: &AppHandle, control: Control, requested: Option<String>) -> Re
     };
     let pack = m.pack_of_lang(&start_lang).ok_or_else(|| format!("no model pack for language {start_lang}"))?;
     let _ = app.emit("talky", Msg::status("loading", Some(start_lang.clone()), None, None));
-    ensure_pack(app, m, pack)?;
+    require_pack(app, m, pack)?;
     let engine = engine_of(app)?;
     let threads = if settings.threads > 0 { settings.threads } else { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(4) };
     let _ = engine.set_threads(threads);
@@ -233,10 +239,20 @@ pub fn start(app: &AppHandle, control: Control, requested: Option<String>) -> Re
 
     let app2 = app.clone();
     let thread_lang = start_lang.clone();
+    let done_after = done.clone();
     std::thread::Builder::new()
         .name("talky-recorder".into())
         .spawn(move || {
-            run(&app2, id, engine, model_id, pack, thread_lang, auto, settings, stop, done)
+            // whatever goes wrong inside, the microphone (dropped while unwinding) and the busy state are released
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                run(&app2, id, engine, model_id, pack, thread_lang, auto, settings, stop, done)
+            }));
+            if outcome.is_err() {
+                eprintln!("talky: recording {id} failed unexpectedly");
+                let _ = app2.emit("talky", Msg::error("the recording stopped unexpectedly".into()));
+                done_after.store(true, Ordering::SeqCst);
+                crate::finish(&app2, Msg::stopped(id, "", "", None, 0.0, false));
+            }
         })
         .map_err(|e| format!("cannot start the recorder thread: {e}"))?;
     Ok(Started { id, lang: start_lang })
@@ -247,6 +263,8 @@ struct Capture {
     rate: u32,
     rx: mpsc::Receiver<Vec<f32>>,
     dropped: Arc<AtomicU64>,
+    /// set by the audio driver's error callback when the device is gone
+    lost: Arc<AtomicBool>,
     /// dropped by the caller when recording ends (closes the device)
     stream: Option<cpal::Stream>,
 }
@@ -266,7 +284,7 @@ fn open_capture() -> Result<Capture, String> {
                 std::thread::sleep(Duration::from_millis(10));
             }
         }).map_err(|e| e.to_string())?;
-        return Ok(Capture { channels: ch, rate, rx, dropped: Arc::new(AtomicU64::new(0)), stream: None });
+        return Ok(Capture { channels: ch, rate, rx, dropped: Arc::new(AtomicU64::new(0)), lost: Arc::new(AtomicBool::new(false)), stream: None });
     }
     let host = cpal::default_host();
     let device = host.default_input_device().ok_or("No microphone is available")?;
@@ -278,6 +296,8 @@ fn open_capture() -> Result<Capture, String> {
     let (tx, rx) = mpsc::sync_channel::<Vec<f32>>(4096);
     let dropped = Arc::new(AtomicU64::new(0));
     let dropped_cb = dropped.clone();
+    let lost = Arc::new(AtomicBool::new(false));
+    let lost_cb = lost.clone();
     let stream = device
         .build_input_stream_raw(
             &scfg,
@@ -287,13 +307,19 @@ fn open_capture() -> Result<Capture, String> {
                     dropped_cb.fetch_add(1, Ordering::Relaxed);
                 }
             },
-            |err| eprintln!("microphone: {err}"),
+            move |err| {
+                eprintln!("microphone: {err}");
+                // a device that disappeared (unplugged, disabled) ends the recording instead of leaving it silent
+                if matches!(err, cpal::StreamError::DeviceNotAvailable) {
+                    lost_cb.store(true, Ordering::SeqCst);
+                }
+            },
             None,
         )
         .map_err(|e| format!("Cannot open the microphone: {e}"))?;
     stream.play().map_err(|e| format!("Cannot start the microphone: {e}"))?;
     eprintln!("microphone: {} Hz, {} channel(s), {:?}", src_rate, channels, fmt);
-    Ok(Capture { channels, rate: src_rate, rx, dropped, stream: Some(stream) })
+    Ok(Capture { channels, rate: src_rate, rx, dropped, lost, stream: Some(stream) })
 }
 
 /// A WAV file as (channels, rate, interleaved f32), PCM 16-bit or 32-bit float.
@@ -345,12 +371,17 @@ struct Live {
 
 /// Language switch (web app's `switchTo`): load the other pack, start a new session and replay everything
 /// captured so far; the returned events rewrite the live paragraph (`reset`).
-fn switch(app: &AppHandle, engine: &Engine, m: &Manifest, live: &mut Live, lang: &str, pcm: &[f32]) -> Result<serde_json::Value, String> {
-    let pack = m.pack_of_lang(lang).ok_or_else(|| format!("no model pack for language {lang}"))?;
-    ensure_pack(app, m, pack)?;
-    let model_id = load_pack(engine, m, pack)?;
+fn switch(app: &AppHandle, engine: &Engine, m: &Manifest, live: &mut Live, lang: &str, pcm: &[f32]) -> Result<serde_json::Value, NoSwitch> {
+    let failed = |e: String| NoSwitch::Failed(e);
+    let pack = m.pack_of_lang(lang).ok_or_else(|| failed(format!("no model pack for language {lang}")))?;
+    match require_pack(app, m, pack) {
+        Ok(()) => {}
+        Err(e) if e.contains("is not installed") => return Err(NoSwitch::NotInstalled(e)),
+        Err(e) => return Err(failed(e)),
+    }
+    let model_id = load_pack(engine, m, pack).map_err(failed)?;
     let code = m.code(pack, lang);
-    let mut session = engine.session(model_id, &code, 1).map_err(|e| format!("engine: {e}"))?;
+    let mut session = engine.session(model_id, &code, 1).map_err(|e| failed(format!("engine: {e}")))?;
     let mut events: Vec<serde_json::Value> = Vec::new();
     for seg in pcm.chunks(PUSH) {
         let json = session.push_json(seg).to_string();
@@ -382,7 +413,7 @@ fn run(
     let m = manifest();
     // ---- open the microphone on this thread (a cpal stream is not Send). TALKY_FAKE_MIC=<wav> is a test
     // hook: it feeds a WAV file at the microphone's pace so the whole pipeline can run headlessly. ----
-    let Capture { channels, rate: src_rate, rx, dropped, stream } = match open_capture() {
+    let Capture { channels, rate: src_rate, rx, dropped, lost, stream } = match open_capture() {
         Ok(c) => c,
         Err(e) => {
             fail(app, id, &lang, &e, &done);
@@ -420,6 +451,8 @@ fn run(
     let mut last_level = Instant::now();
     let start = Instant::now();
     let mut switched = false;
+    let mut device_lost = false;
+    let mut missing_pack: Option<String> = None;
     let _ = app.emit("talky", Msg::status("recording", Some(lang), None, None));
 
     // ---- capture loop: resample → accumulate → push 0.32 s chunks → emit the engine's events ----
@@ -457,10 +490,14 @@ fn run(
                 }
             }
         }
-        if last_level.elapsed() >= Duration::from_millis(100) {
+        if last_level.elapsed() >= Duration::from_millis(40) {  // smooth enough for the Flow Bar (25 values per second)
             last_level = Instant::now();
             let lvl = if pcm.len() > 1600 { rms(&pcm[pcm.len() - 1600..]) } else { 0.0 };
             let _ = app.emit("talky", Msg::level(id, lvl));
+        }
+        if lost.load(Ordering::SeqCst) {
+            device_lost = true;
+            break;
         }
         if auto && step < LID_AT.len() {
             let (sec, min_p) = LID_AT[step];
@@ -482,7 +519,13 @@ fn run(
                                 switched = true;
                                 let _ = app.emit("talky", Msg::events(id, events, true, Some(live.lang.clone())));
                             }
-                            Err(e) => {
+                            Err(NoSwitch::NotInstalled(_)) => {
+                                // no download behind the user's back: keep the language, offer the model afterwards
+                                pushed = pcm.len();
+                                missing_pack = m.pack_of_lang(&l).map(|p| m.models[p].file.clone());
+                                let _ = app.emit("talky", Msg::status("noinstall", Some(l.clone()), Some(p), Some(live.lang.clone())));
+                            }
+                            Err(NoSwitch::Failed(e)) => {
                                 pushed = pcm.len();
                                 let _ = app.emit("talky", Msg::error(e));
                             }
@@ -498,6 +541,12 @@ fn run(
     }
     // ---- stop: release the microphone first, then finish ----
     drop(stream);
+    if device_lost {
+        let _ = app.emit("talky", Msg::error("the microphone was disconnected; the recording was stopped".into()));
+    }
+    if let Some(file) = missing_pack {
+        let _ = app.emit("talky", Msg::need_model(&file));
+    }
     let elapsed = start.elapsed().as_secs_f64();
     let drops = dropped.load(Ordering::Relaxed);
     if drops > 0 {
@@ -537,7 +586,12 @@ fn run(
             if let Some(l) = target.filter(|l| *l != live.lang) {
                 match switch(app, &engine, m, &mut live, &l, &pcm) {
                     Ok(events) => fin = events.as_array().cloned().unwrap_or_default(),
-                    Err(e) => {
+                    Err(NoSwitch::NotInstalled(_)) => {
+                        if let Some(file) = m.pack_of_lang(&l).map(|p| m.models[p].file.clone()) {
+                            let _ = app.emit("talky", Msg::need_model(&file));
+                        }
+                    }
+                    Err(NoSwitch::Failed(e)) => {
                         let _ = app.emit("talky", Msg::error(e));
                     }
                 }
@@ -670,7 +724,7 @@ pub fn transcribe_path(app: AppHandle, path: PathBuf) -> Result<(), String> {
                     return;
                 }
             };
-            if let Err(e) = ensure_pack(&app, m, pack) {
+            if let Err(e) = require_pack(&app, m, pack) {
                 let _ = app.emit("talky", Msg::error(e));
                 return;
             }

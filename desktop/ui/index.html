@@ -14,24 +14,28 @@
       <div class="brand-text"><b>Talky</b><span class="brand-sub" id="brandSub"></span></div>
     </div>
     <div class="topbar-actions">
-      <select id="langSel" class="styled-select" title=""></select>
+      <select id="langSel" class="styled-select" title="" aria-label="language"></select>
       <button class="h-btn" id="fileBtn"><span class="lbl"></span></button>
       <button class="h-btn" id="modelsBtn"><span class="lbl"></span></button>
       <button class="h-btn" id="settingsBtn"><span class="lbl"></span></button>
-      <button class="h-btn icon" id="uiBtn" title="فارسی / English">EN</button>
+      <button class="h-btn icon" id="uiBtn" title="فارسی / English / Русский">EN</button>
     </div>
   </header>
-  <div class="dlbar" id="dlbar">
+  <!-- downloads (progress of the current file) and the "model not installed" offer -->
+  <div class="dlbar" id="dlbar" role="status" aria-live="off">
     <div class="lbl"><span id="dlText"></span><span id="dlPct"></span></div>
     <div class="fill" id="dlFill"></div>
   </div>
+  <div class="dlbar notice" id="notice" role="status" aria-live="polite">
+    <div class="lbl"><span id="noticeText"></span><span class="notice-actions"><button class="mini" id="noticeBtn" type="button"></button><button class="mini" id="noticeClose" type="button" aria-label="×">×</button></span></div>
+  </div>
   <div class="control-bar">
-    <button class="btn-record" id="recordBtn"><span class="rec-dot"></span><span id="recordLbl"></span></button>
-    <canvas class="wave" id="wave" width="280" height="60"></canvas>
-    <span class="live-pill" id="pill"><span class="dot"></span><span id="pillText"></span></span>
+    <button class="btn-record" id="recordBtn" aria-describedby="shortcutHint"><span class="rec-dot"></span><span id="recordLbl"></span></button>
+    <canvas class="wave" id="wave" width="280" height="60" aria-hidden="true"></canvas>
+    <span class="live-pill" id="pill" role="status" aria-live="polite"><span class="dot"></span><span id="pillText"></span></span>
     <span class="spacer"></span>
     <span class="hint" id="shortcutHint"></span>
-    <span class="count-pill" id="count">0</span>
+    <span class="count-pill" id="count" aria-label="words">0</span>
   </div>
   <section class="doc-card">
     <div class="doc-toolbar">
@@ -56,11 +60,11 @@
   <div class="site-footer"><span id="footLeft"></span><span class="spacer"></span><button class="link-btn" id="openRecBtn"></button></div>
 
   <!-- models -->
-  <div class="modal-backdrop" id="modelsModal">
+  <div class="modal-backdrop" id="modelsModal" role="dialog" aria-modal="true" aria-labelledby="modelsTitle" aria-hidden="true">
     <div class="modal-panel">
       <div class="modal-header">
         <div><h3 class="modal-title" id="modelsTitle"></h3><p class="modal-sub" id="modelsSub"></p></div>
-        <button class="modal-close" data-close="modelsModal">×</button>
+        <button class="modal-close" data-close="modelsModal" type="button" aria-label="Close">×</button>
       </div>
       <div class="modal-body">
         <div class="storage-box">
@@ -80,30 +84,52 @@
   </div>
 
   <!-- settings -->
-  <div class="modal-backdrop" id="settingsModal">
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
     <div class="modal-panel">
       <div class="modal-header">
         <div><h3 class="modal-title" id="settingsTitle"></h3><p class="modal-sub" id="settingsSub"></p></div>
-        <button class="modal-close" data-close="settingsModal">×</button>
+        <button class="modal-close" data-close="settingsModal" type="button" aria-label="Close">×</button>
       </div>
       <div class="modal-body" id="settingsBody"></div>
     </div>
   </div>
 
   <!-- first run -->
-  <div class="modal-backdrop open" id="obModal">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <div><h3 class="modal-title" id="obTitle"></h3><p class="modal-sub" id="obSub"></p></div>
-      </div>
-      <div class="modal-body">
-        <div class="ob-steps" id="obSteps"></div>
-        <div class="ob-actions"><button class="btn-ghost" id="obModels"></button><button class="btn-primary" id="obStart"></button></div>
+  <div class="modal-backdrop open" id="obModal" role="dialog" aria-modal="true" aria-labelledby="obHello" aria-hidden="true">
+    <div class="modal-panel ob-panel" style="width:min(560px,100%)">
+      <div class="modal-header"><div><h3 class="modal-title" id="obHello">Hello</h3><p class="modal-sub" id="obHelloSub"></p></div></div>
+      <div class="modal-body ob-body">
+        <!-- page 1: the interface language; the whole interface changes at once -->
+        <section class="ob-page" id="obPage1">
+          <p class="ob-lead" id="obChoose">Choose your language<br>زبان خود را انتخاب کنید<br>Выберите язык</p>
+          <div class="ob-langs" role="group" aria-labelledby="obChoose">
+            <button class="ob-lang" type="button" data-ob-ui="fa" lang="fa">فارسی</button>
+            <button class="ob-lang" type="button" data-ob-ui="en" lang="en">English</button>
+            <button class="ob-lang" type="button" data-ob-ui="ru" lang="ru">Русский</button>
+          </div>
+        </section>
+        <!-- page 2: the essentials, the model (installed only on request) and whether Talky is ready -->
+        <section class="ob-page hidden" id="obPage2">
+          <div class="ob-step"><span class="ob-num">1</span><div><span id="obStep1"></span></div></div>
+          <div class="ob-step"><span class="ob-num">2</span><div><span id="obStep2"></span></div></div>
+          <div class="ob-step"><span class="ob-num">3</span><div><span id="obStep3"></span></div></div>
+          <div class="ob-model">
+            <div class="ob-model-info"><b id="obModelName"></b><span id="obModelSize"></span></div>
+            <div class="ob-model-actions">
+              <select id="obModelSel" class="styled-select" aria-label="model"></select>
+              <button class="btn-primary" id="obInstall" type="button"></button>
+            </div>
+            <div class="ob-progress hidden" id="obProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="ob-progress-fill" id="obProgressFill"></div></div>
+            <div class="ob-progress-text" id="obProgressText"></div>
+          </div>
+        </section>
+        <div class="ob-status" id="obStatus" role="status" aria-live="polite"></div>
+        <div class="ob-actions"><button class="btn-ghost" id="obBack" type="button"></button><span class="ob-spacer"></span><button class="btn-primary" id="obStart" type="button"></button></div>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <audio id="player" preload="auto"></audio>
   <script type="module" src="js/app.js"></script>
 </body>

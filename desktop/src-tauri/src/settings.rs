@@ -8,7 +8,7 @@ use std::sync::Mutex;
 pub struct Settings {
     /// "auto" (tinylid decides) or a language code of a pack ("fa", "en", "ru", ...)
     pub lang: String,
-    /// interface language: "fa" | "en"
+    /// interface language: "fa" | "en" | "ru"
     pub ui: String,
     /// higher-accuracy final pass (beam 4) after recording stops
     pub final_pass: bool,
@@ -30,6 +30,10 @@ pub struct Settings {
     pub theme: String,
     /// last language tinylid was sure of (the starting pack of the next auto-detected recording)
     pub last_lang: String,
+    /// the floating recording bar (the Python/Qt Flow Bar) is shown while recording
+    pub flow_bar: bool,
+    /// the first-run welcome (language, models) was finished
+    pub onboarded: bool,
 }
 
 impl Default for Settings {
@@ -47,6 +51,8 @@ impl Default for Settings {
             threads: 0,
             theme: "system".into(),
             last_lang: "en".into(),
+            flow_bar: true,
+            onboarded: false,
         }
     }
 }

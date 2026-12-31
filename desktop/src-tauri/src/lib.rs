@@ -2,6 +2,8 @@
 //! same pipeline as the web app): system tray, global hold-to-record and toggle shortcuts, live transcript,
 //! word-level playback, verified model downloads and text insertion into other apps. Everything runs on the
 //! device; the only network requests are model downloads from the official TinyASR sources.
+mod downloader;
+mod flowbar;
 mod manifest;
 mod models;
 mod recorder;
@@ -40,9 +42,26 @@ struct FileInfo {
     bytes: u64,
     sha256: Option<String>,
     pinned: bool,
-    ok: bool,
+    /// `None` while the file is still being checked (in the background; the window refreshes when done)
+    ok: Option<bool>,
     problem: Option<String>,
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DownloadInfo {
+    /// the pack file the download was started for
+    file: String,
+    state: String,
+    /// the file being downloaded right now
+    current: String,
+    bytes: u64,
+    total: u64,
+    error: String,
+}
+
+/// Background checks still running; the window is told once the last one has finished.
+static CHECKS_RUNNING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,6 +74,9 @@ struct PackInfo {
     stored: bool,
     bytes: u64,
     pinned: bool,
+    /// `None` while still being checked
+    ok: Option<bool>,
+    problem: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -82,17 +104,33 @@ struct StateInfo {
     model_src: Vec<String>,
     /// every language tinylid can detect and a pack recognises
     langs: Vec<LangInfo>,
+    /// the downloads the user started (queued, running, paused, failed)
+    downloads: Vec<DownloadInfo>,
 }
 
-fn file_info(name: &str) -> FileInfo {
+/// The file's state without hashing it: the result of an earlier check is reused while the file keeps its
+/// size and modification time; a file not checked yet is checked on a background thread, and the window is
+/// told when the checks have finished.
+fn file_info(app: &AppHandle, name: &str) -> FileInfo {
     let m = manifest::manifest();
     let pinned = m.known_sha256.contains_key(name);
     let mb = m.aux.get(name).copied().or_else(|| m.models.iter().find(|p| p.file == name).map(|p| p.mb)).unwrap_or(0.0);
     let path = models::path_of(name);
     let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    let (ok, sha256, problem) = match models::verify(&path, name) {
-        Ok(sha) => (true, Some(sha), None),
-        Err(e) => (false, None, Some(e)),
+    let (ok, sha256, problem) = if bytes == 0 {
+        (Some(false), None, None)
+    } else {
+        let handle = app.clone();
+        CHECKS_RUNNING.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        match models::verify_cached(&path, name, move |_result| {
+            if CHECKS_RUNNING.fetch_sub(1, std::sync::atomic::Ordering::SeqCst) == 1 {
+                let _ = handle.emit("talky", Msg::models_changed());
+            }
+        }) {
+            Some(Ok(sha)) => (Some(true), Some(sha), None),
+            Some(Err(e)) => (Some(false), None, Some(e)),
+            None => (None, None, None),
+        }
     };
     FileInfo { name: name.to_string(), mb, stored: bytes > 0, bytes, sha256, pinned, ok, problem }
 }
@@ -108,11 +146,15 @@ fn state_info(app: &AppHandle) -> StateInfo {
     };
     let last = state.last.lock().unwrap_or_else(|e| e.into_inner()).clone();
     StateInfo {
+        downloads: downloader::snapshot(app)
+            .into_iter()
+            .map(|(file, state, current, bytes, total, error)| DownloadInfo { file, state: state.as_str().to_string(), current, bytes, total, error })
+            .collect(),
         packs: m.models.iter().map(|p| {
-            let f = file_info(&p.file);
-            PackInfo { file: p.file.clone(), fa: p.fa.clone(), en: p.en.clone(), langs: p.langs.clone(), mb: p.mb, stored: f.stored, bytes: f.bytes, pinned: f.pinned }
+            let f = file_info(app, &p.file);
+            PackInfo { file: p.file.clone(), fa: p.fa.clone(), en: p.en.clone(), langs: p.langs.clone(), mb: p.mb, stored: f.stored, bytes: f.bytes, pinned: f.pinned, ok: f.ok, problem: f.problem }
         }).collect(),
-        aux: m.aux_files().map(file_info).collect(),
+        aux: m.aux_files().map(|f| file_info(app, f)).collect(),
         recording,
         starting,
         last,
@@ -215,8 +257,10 @@ fn stop_recording(app: AppHandle) -> Result<(), String> {
 
 fn toggle(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let recording = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. });
-    if recording {
+    let starting = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Starting { .. });
+    if starting {
+        let _ = stop_recording(app.clone()); // honoured as soon as the microphone is open
+    } else if matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. }) {
         let _ = stop_recording(app.clone());
     } else {
         let lang = state.settings.get().lang;
@@ -279,11 +323,22 @@ fn transcribe_file(app: AppHandle, path: String) -> Result<(), String> {
     recorder::transcribe_path(app, std::path::PathBuf::from(path))
 }
 
+/// Starts (or resumes) the download of a language pack in the background; progress arrives as messages.
 #[tauri::command]
-async fn download_model(app: AppHandle, file: String) -> Result<(), String> {
-    let m = manifest::manifest();
-    let pack = m.pack_of_file(&file).ok_or_else(|| format!("unknown model {file}"))?;
-    tauri::async_runtime::spawn_blocking(move || recorder::ensure_pack(&app, m, pack)).await.map_err(|e| e.to_string())?
+fn download_model(app: AppHandle, file: String) -> Result<(), String> {
+    downloader::start(&app, &file)
+}
+
+#[tauri::command]
+fn pause_download(app: AppHandle, file: String) -> Result<(), String> {
+    downloader::pause(&app, &file);
+    Ok(())
+}
+
+#[tauri::command]
+fn cancel_download(app: AppHandle, file: String) -> Result<(), String> {
+    downloader::cancel(&app, &file);
+    Ok(())
 }
 
 #[tauri::command]
@@ -292,7 +347,10 @@ fn delete_model(app: AppHandle, file: String) -> Result<(), String> {
     if matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. } | RecState::Starting { .. }) {
         return Err("cannot remove models while recording".into());
     }
-    models::remove(&file)
+    downloader::forget(&app, &file);
+    models::remove(&file)?;
+    let _ = app.emit("talky", Msg::models_changed());
+    Ok(())
 }
 
 #[tauri::command]
@@ -301,7 +359,12 @@ fn delete_all_models(app: AppHandle) -> Result<(), String> {
     if matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. } | RecState::Starting { .. }) {
         return Err("cannot remove models while recording".into());
     }
-    models::remove_all()
+    for p in manifest::manifest().models.iter() {
+        downloader::forget(&app, &p.file);
+    }
+    models::remove_all()?;
+    let _ = app.emit("talky", Msg::models_changed());
+    Ok(())
 }
 
 #[tauri::command]
@@ -388,9 +451,12 @@ fn register_shortcuts(app: &AppHandle, s: &Settings) -> Result<(), String> {
     if let Some(sc) = parse_shortcut(&s.hold_key)? {
         gs.on_shortcut(sc, |app, _sc, event| match event.state() {
             ShortcutState::Pressed => {
+                // a second press while a recording is on its way changes nothing (no error for the user)
                 if let Err(e) = start_recording_sync(app, None) {
-                    eprintln!("talky: hold shortcut: {e}");
-                    let _ = app.emit("talky", Msg::error(e));
+                    if e != "already recording" {
+                        eprintln!("talky: hold shortcut: {e}");
+                        let _ = app.emit("talky", Msg::error(e));
+                    }
                 }
             }
             ShortcutState::Released => {
@@ -461,13 +527,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let shortcut_plugin = tauri_plugin_global_shortcut::Builder::new().build();
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(shortcut_plugin)
         .plugin(tauri_plugin_dialog::init())
         .manage(new_state())
         .invoke_handler(tauri::generate_handler![
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
-            insert_text, delete_model, delete_all_models, read_wav, save_text, show_window, quit, open_recordings
+            pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text,
+            show_window, quit, open_recordings
         ])
         .setup(move |app| {
             eprintln!("talky: setup");
@@ -476,6 +543,7 @@ pub fn run() {
                 eprintln!("talky: tray unavailable: {e}");
             }
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
+            flowbar::start(&handle);
             eprintln!("talky: ready");
             Ok(())
         })
@@ -489,6 +557,11 @@ pub fn run() {
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Talky");
+        .build(tauri::generate_context!())
+        .expect("error while building Talky");
+    app.run(|handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            flowbar::shutdown(handle); // the bar leaves with the app
+        }
+    });
 }

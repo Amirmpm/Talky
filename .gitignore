@@ -20,3 +20,10 @@ core/target/
 models-test/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+
+# Flow Bar build outputs (desktop/flowbar)
+desktop/flowbar/.venv/
+desktop/flowbar/dist/
+desktop/flowbar/build/
+desktop/flowbar/flowbar/__pycache__/
+desktop/src-tauri/core

@@ -1,12 +1,12 @@
 //! Shared application state (managed by Tauri) and the messages sent to the window.
 use crate::models;
 use crate::settings::SettingsStore;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex};
 use talky_core::Engine;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub fn config_dir() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(std::env::temp_dir);
@@ -31,6 +31,8 @@ pub enum RecState {
 
 pub struct AppState {
     pub settings: SettingsStore,
+    /// the model downloads the user asked for (one background thread runs them)
+    pub downloads: Mutex<crate::downloader::Queue>,
     engine: Mutex<Option<Arc<Engine>>>,
     pub rec: Mutex<RecState>,
     pub last: Mutex<Last>,
@@ -56,8 +58,9 @@ pub fn engine_of(app: &tauri::AppHandle) -> Result<Arc<Engine>, String> {
     let m = crate::manifest::manifest();
     for name in m.aux_files() {
         if models::stored(name)?.is_none() {
-            crate::recorder::ensure_pack(app, m, 0)?;
-            break;
+            // nothing is downloaded on its own: the window offers it
+            let _ = app.emit("talky", Msg::need_model(name));
+            return Err(format!("{name} is not installed (download it from the Models window)"));
         }
     }
     let engine = Engine::new(models::dir()).map_err(|e| format!("engine: {e}"))?;
@@ -71,6 +74,7 @@ pub fn new_state() -> AppState {
     std::fs::create_dir_all(models::dir()).ok();
     AppState {
         settings: SettingsStore::load(&config_dir()),
+        downloads: Mutex::new(crate::downloader::Queue::default()),
         engine: Mutex::new(None),
         rec: Mutex::new(RecState::Idle),
         last: Mutex::new(Last { lang: "en".into(), ..Default::default() }),
@@ -78,8 +82,9 @@ pub fn new_state() -> AppState {
     }
 }
 
-/// Every message the backend sends to the window (`listen("talky")`).
-#[derive(Serialize, Clone, Default)]
+/// Every message the backend sends to the window (`listen("talky")`); the Flow Bar listens to the same
+/// messages, so they are deserialised as well as serialised.
+#[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Msg {
     pub kind: String,
@@ -113,6 +118,8 @@ pub struct Msg {
     pub words: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recording: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
 }
 
 impl Msg {
@@ -157,5 +164,19 @@ impl Msg {
     }
     pub fn recording(on: bool) -> Msg {
         Msg { recording: Some(on), ..Msg::base("recording-state") }
+    }
+    /// A recording (or the engine) needs a model file that is not installed: nothing is downloaded without
+    /// the user asking for it; the window offers the download.
+    pub fn need_model(file: &str) -> Msg {
+        Msg { file: Some(file.to_string()), ..Msg::base("need-model") }
+    }
+    /// A download's state changed: `state` is queued | downloading | verifying | paused | failed | done |
+    /// cancelled, `text` the error of a failed one.
+    pub fn download_state(file: &str, state: &str, error: &str) -> Msg {
+        Msg { file: Some(file.to_string()), state: Some(state.to_string()), text: (!error.is_empty()).then(|| error.to_string()), ..Msg::base("download-state") }
+    }
+    /// The stored models changed (a download finished, a file was removed): refresh the state.
+    pub fn models_changed() -> Msg {
+        Msg::base("models")
     }
 }
