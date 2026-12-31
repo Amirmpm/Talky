@@ -90,7 +90,7 @@ jobs:
   build-linux:
     name: Linux installer
     needs: selftest-linux
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') })
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     env:
       BUNDLES: deb,appimage
       OS_NAME: Linux
