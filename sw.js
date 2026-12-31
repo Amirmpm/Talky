@@ -5,7 +5,7 @@
 //    - Immutable fonts/wasm: cache-first (0ms load).
 //    - JS/CSS/images: stale-while-revalidate (instant 0ms paint + quiet background refresh).
 const VER = "talky-v5";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css",
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./css/wizard.css", "./assets/ghost.webp", "./assets/ghost-mini.webp", "./assets/loading.webp",
   "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js",
   "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
 

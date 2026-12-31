@@ -221,6 +221,7 @@ async function stopRecording(silent = false) {
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
   if (!silent) setPill("done", t("done"));
   view.sync(); updateStats(); updateUI(); scheduleSave();
+  obTryEnded();
   if ($set("finalPass", false) && rec.chunks.length && p.lang) runFinalPass(rec);
 }
 // optional higher-accuracy final pass: the whole recording through the file API (worker's beam),
@@ -497,6 +498,7 @@ function updateUI() {
   $("recordBtn").disabled = !engine.ready || fileBusy || starting;
   $("recordBtn").classList.toggle("is-recording", !!recording);
   $("recordBtn").classList.toggle("is-loading", !engine.ready);
+  $("recLoading").classList.toggle("hidden", engine.ready);
   $("recordBtnLabel").textContent = recordLabel();
   $("pauseBtn").disabled = !recording;
   $("pauseBtn").classList.toggle("is-paused", !!recording && recorder.paused);
@@ -899,6 +901,7 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
   $("langBtn").textContent = shortName(nextUI());
+  if ($("obModal") && $("obModal").classList.contains("open")) obTexts();
   $("langSearch").placeholder = t("searchLang"); $("langSearch").setAttribute("aria-label", t("searchLang"));
   $("libSearch").placeholder = t("searchLib"); $("libSearch").setAttribute("aria-label", t("searchLib"));
   $("q").placeholder = t("searchText"); $("q").setAttribute("aria-label", t("searchText"));
@@ -1029,17 +1032,23 @@ function openSettings() {
   openModal("settingsModal");
   renderShortcuts();
 }
-// ---- onboarding (first run) ----
-// ---- onboarding: "Hello", the interface language (the whole interface changes at once), the essentials,
-// an explicit model installation, and whether Talky is ready ----
+// ---- onboarding (first run): the wizard — language and theme, the model and a microphone test, a first
+// recording, done (the supplied design; css/wizard.css) ----
 const OB_PACKS = { fa: "fa.tzf", en: "en-ru-uk.tzf", ru: "en-ru-uk.tzf" };  // the pack of the chosen language
 function obModel() { return MODELS.find(m => m.file === $("obModelSel").value) || MODELS.find(m => m.file === OB_PACKS[getUI()]) || MODELS[0]; }
+function obModelReady() { return store.get(obModel().file).state === "verified"; }
+let obStep = 1, obMicTesting = false, obMicPeak = 0, obMicRec = null, obTryOn = false, obTryStarted = 0, obTryTimer = 0;
 function obPage(n) {
-  $("obPage1").classList.toggle("hidden", n !== 1); $("obPage2").classList.toggle("hidden", n !== 2);
-  $("obBack").classList.toggle("hidden", n !== 2);
-  $("obStatus").classList.toggle("hidden", n === 1);  // readiness belongs to the second page
-  $("obHello").textContent = n === 1 ? "Hello" : t("obTitle");
-  if (n === 2) { fillObModels(); obRefresh(); }
+  obStep = n;
+  for (const i of [1, 2, 3, 4]) $(`obPage${i}`).classList.toggle("active", i === n);
+  document.querySelectorAll("#obDots .dot-pill").forEach((d, i) => d.classList.toggle("active", i < n));
+  // page 1 has "Skip" in the footer's left slot, the other pages "Back"
+  $("obSkip").classList.toggle("hidden", n !== 1); $("obBack").classList.toggle("hidden", n === 1);
+  if (n === 2) fillObModels();
+  renderObStatus();
+}
+function renderObFooter() {
+  $("obStart").textContent = obStep === 4 ? t("obStart") : obStep === 2 && !obModelReady() ? t("wzOpenModels") : t("wzNext");
 }
 let obModelChosen = false;  // the user picked a pack in the wizard: later language changes do not replace it
 function fillObModels() {
@@ -1056,15 +1065,21 @@ function obRefresh() {
   const installing = st.state === "downloading" || st.state === "loading";
   $("obInstall").disabled = installing || st.state === "verified";
   $("obInstall").textContent = t(st.state === "verified" ? "obInstalled" : installing ? "obInstalling" : "obInstall");
-  const pctDone = st.total ? Math.min(100, st.got / st.total * 100) : st.state === "verified" ? 100 : 0;
   $("obProgress").classList.toggle("hidden", st.state !== "downloading");
+  $("obLoading").classList.toggle("hidden", st.state !== "downloading" && st.state !== "loading");
+  const pctDone = st.total ? Math.min(100, st.got / st.total * 100) : st.state === "verified" ? 100 : 0;
   $("obProgressFill").style.width = pctDone + "%";
   $("obProgress").setAttribute("aria-valuenow", String(Math.round(pctDone)));
-  $("obProgressText").textContent = st.state === "downloading" ? t("dlMB", nf(st.got / 1e6), nf(st.total / 1e6), "") : "";
+  $("obProgressText").textContent = st.state === "downloading" ? t("dlMB", nf(st.got / 1e6), nf(st.total / 1e6), "") : st.state === "loading" ? t("obInstalling") : "";
+  renderObStatus();
+}
+function renderObStatus() {
   const status = $("obStatus");
-  if (!engine.ready) { status.className = "ob-status busy"; status.textContent = t("engineLoading"); }
-  else if (st.state === "verified" || st.state === "loading" || st.state === "ready") { status.className = "ob-status ready"; status.textContent = t("obReady"); }
-  else { status.className = "ob-status warn"; status.textContent = t("obNotReady"); }
+  const off = obStep === 2 ? "" : " hidden";  // the readiness line belongs to the second page
+  if (!engine.ready) { status.className = "ob-status busy" + off; status.textContent = t("engineLoading"); }
+  else if (obModelReady()) { status.className = "ob-status ready" + off; status.textContent = t("obReady"); }
+  else { status.className = "ob-status warn" + off; status.textContent = t("obNotReady"); }
+  renderObFooter();
 }
 async function obInstall() {
   const M = obModel();
@@ -1072,23 +1087,108 @@ async function obInstall() {
   catch (e) { if (e.message === "sha256-mismatch") promptShaMismatch(e, M.file, () => obInstall()); else if (e.message !== "interrupted") toast(t("errModel", e.message || "?"), "err"); }
   obRefresh();
 }
+function obTexts() {  // the wizard's strings, in the interface language
+  const d = I18N[getUI()];
+  $("obHelloSub").textContent = d.wzHelloSub; $("obLight").textContent = d.wzLight; $("obDark").textContent = d.wzDark;
+  $("obS2Title").textContent = d.wzS2Title; $("obS2Sub").textContent = d.wzS2Sub;
+  $("obMicTitle").textContent = d.wzMicTitle; if (!obMicTesting && !$("obMicSub").className.includes("ok") && !$("obMicSub").className.includes("warn")) $("obMicSub").textContent = d.wzMicSub;
+  $("obS3Title").textContent = d.wzS3Title; $("obS3Sub").textContent = d.wzS3Sub;
+  $("obTryTitle").textContent = d.wzTryTitle; $("obTrySub").textContent = d.wzTrySub;
+  $("obDoneTitle").textContent = d.wzDoneTitle; $("obDoneSub").textContent = d.wzDoneSub;
+  $("obBack").textContent = d.obBack; $("obSkip").textContent = d.skip;
+  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("selected", x.dataset.obUi === getUI()));
+  renderObMic(); renderObTry(); renderObFooter();
+}
+// ---- the quick microphone test: the equalizer follows the loudness of the chosen input ----
+function renderObMic() {
+  $("obMicTest").textContent = t(obMicTesting ? "wzMicStop" : "wzMicStart");
+  $("obMicEq").classList.toggle("on", obMicTesting);
+}
+async function obMicToggle() {
+  if (obMicTesting) { await obMicRec?.stop(); return; }  // the loop below ends with it
+  obMicTesting = true; obMicPeak = 0;
+  $("obMicSub").textContent = t("wzMicSub"); $("obMicSub").className = "box-sub";
+  renderObMic();
+  const r = new Recorder(); obMicRec = r;
+  let error = "";
+  try {
+    await r.start({ deviceId: $("micSel").value || "", raw: true, onChunk() {} });  // nothing is kept
+    const t0 = performance.now();
+    while (r.state === "recording" && performance.now() - t0 < 6000) {
+      await new Promise(res => setTimeout(res, 40));
+      const level = r.level();
+      obMicPeak = Math.max(obMicPeak, level);
+      document.querySelectorAll("#obMicEq span").forEach((bar, i) => {
+        const v = Math.max(0.08, Math.min(1, level * (0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 130 + i * 0.9)))));
+        bar.style.transform = `scaleY(${v})`;
+      });
+    }
+  } catch (e) { error = e?.message || String(e); }
+  await r.stop().catch(() => {});
+  obMicRec = null; obMicTesting = false; renderObMic();
+  if (error) { $("obMicSub").textContent = error; $("obMicSub").className = "box-sub warn"; return; }
+  const heard = obMicPeak > 0.04;  // the level is the RMS of the last moment, scaled
+  $("obMicSub").textContent = t(heard ? "wzMicOk" : "wzMicNone");
+  $("obMicSub").className = `box-sub ${heard ? "ok" : "warn"}`;
+}
+// ---- the first recording: the real transcript, live; the wizard comes back on the done page ----
+function renderObTry() {
+  $("obTry").textContent = t(obTryOn ? "wzTryStop" : "wzTry");
+  $("obFlowDemo").classList.toggle("hidden", !obTryOn);
+  $("obFlowTxt").textContent = t("wzTryListening");
+}
+async function obTryToggle() {
+  if (obTryOn) { await stopRecording(); return; }
+  if (!engine.ready || recording) return;
+  obTryOn = true; obTryStarted = performance.now(); renderObTry();
+  closeModal("obModal");  // so the live transcript is visible
+  await startRecording();
+  if (!recording) { obTryOn = false; renderObTry(); if (!$set("onboarded", false)) return; openModal("obModal"); return; }
+  obTryTimer = setInterval(() => {
+    if (!obTryOn) return;
+    const s = Math.floor((performance.now() - obTryStarted) / 1000);
+    $("obFlowTime").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    if (s >= 6) stopRecording();
+  }, 250);
+}
+function obTryEnded() {  // the recording stopped: back to the wizard, on the done page
+  if (!obTryOn) return;
+  obTryOn = false; clearInterval(obTryTimer); renderObTry();
+  if (!$set("onboarded", false)) { openModal("obModal"); obPage(4); }
+}
 function maybeOnboard() {
   if ($set("onboarded", false)) return;
-  $("obHelloSub").textContent = "";
-  obPage(1);
+  // the card follows the theme in use (with "auto" it is the system's), and no card is marked unless it was chosen
+  const eff = document.documentElement.dataset.theme === "dark" ? "dark" : "light", chosen = $set("theme", "auto");
+  $("obModal").querySelector(".ob-panel").dataset.theme = eff;
+  document.querySelectorAll("[data-ob-theme]").forEach(x => x.classList.toggle("selected", x.dataset.obTheme === chosen));
+  obPage(1); obTexts();
   openModal("obModal");
   obRefresh();
 }
 for (const b of document.querySelectorAll("[data-ob-ui]")) b.addEventListener("click", () => {
   setUI(b.dataset.obUi); applyI18n();  // the whole interface changes at once
-  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("sel", x === b));
-  setTimeout(() => obPage(2), 250);
+  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("selected", x === b));
+  obTexts();
 });
-$("obBack").addEventListener("click", () => obPage(1));
+for (const b of document.querySelectorAll("[data-ob-theme]")) b.addEventListener("click", () => {
+  document.querySelectorAll("[data-ob-theme]").forEach(x => x.classList.toggle("selected", x === b));
+  Settings.set("theme", b.dataset.obTheme);
+  $("obModal").querySelector(".ob-panel").dataset.theme = b.dataset.obTheme;
+  applyTheme();
+});
+$("obBack").addEventListener("click", () => obPage(Math.max(1, obStep - 1)));
+$("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); closeModal("obModal"); });
 $("obModelSel").addEventListener("change", () => { obModelChosen = true; modelSel = String(MODELS.indexOf(obModel())); Settings.set("modelSel", modelSel); renderComboLabel(); obRefresh(); });
 $("obInstall").addEventListener("click", obInstall);
-$("obStart").addEventListener("click", () => { Settings.set("onboarded", true); closeModal("obModal"); });
-$("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); closeModal("obModal"); });
+$("obMicTest").addEventListener("click", obMicToggle);
+$("obTry").addEventListener("click", obTryToggle);
+$("obStart").addEventListener("click", () => {
+  if (obStep === 1) { obPage(2); return; }
+  if (obStep === 2 && !obModelReady()) { openModal("modelsModal"); return; }  // the model manager downloads it
+  if (obStep < 4) { obPage(obStep + 1); return; }
+  Settings.set("onboarded", true); closeModal("obModal");
+});
 store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); if ($("obModal").classList.contains("open")) obRefresh(); };
 setInterval(() => { if ($("obModal").classList.contains("open")) obRefresh(); }, 1000);  // the readiness line follows the engine
 

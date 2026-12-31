@@ -23,7 +23,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=120000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obStart")
+    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obSkip")
     page.evaluate("() => document.getElementById('comboBtn').click()")
     page.wait_for_selector(".combo-item[data-v='0']", state="attached"); page.click(".combo-item[data-v='0']")
     # count getUserMedia calls and live tracks via an init-time hook installed now

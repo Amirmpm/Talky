@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=180000)
     if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"):
         page.keyboard.press("Tab"); page.keyboard.press("Enter")  # the first control is a language button; Enter picks it
-        page.click("#obStart")
+        page.click("#obSkip")
     page.wait_for_function("() => document.getElementById('obModal') && !document.getElementById('obModal').classList.contains('open')", timeout=30000)
 
     # ---- every control that is visible has an accessible name

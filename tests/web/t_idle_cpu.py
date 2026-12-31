@@ -29,7 +29,7 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.goto(url)
     page.wait_for_function("() => window.talky && !document.getElementById('comboBtn').disabled", timeout=120000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obStart")
+    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obSkip")
     page.wait_for_timeout(4000)  # let boot, service worker and fonts settle
     procs = [int(x) for x in subprocess.check_output(["pgrep", "-f", "headless_shell|chrome"]).decode().split()]
     before = {pid: read_tasks(pid) for pid in procs}
