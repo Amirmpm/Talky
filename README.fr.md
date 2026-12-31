@@ -29,7 +29,7 @@
 - **Gestionnaire de modèles** — espace utilisé, suppression de paquets, import d'un fichier de modèle `.tzf`, choix de la source de téléchargement.
 - **Hors ligne** — une fois le modèle enregistré, Talky fonctionne sans internet ; installable comme PWA.
 - **Thèmes** (clair/sombre), interface en persan et en anglais, raccourcis clavier configurables.
-- **Applications bureau et Android** — voir [Bureau et mobile](#bureau-et-mobile).
+- **Application bureau** — voir [Bureau](#bureau).
 
 ## Pourquoi Talky est aussi rapide que la démo officielle
 
@@ -53,10 +53,9 @@ Talky utilise exactement les mêmes binaires WebAssembly et les mêmes scripts d
 - Les seules requêtes réseau concernent les fichiers de l'application elle-même et les modèles de langue depuis les sources officielles de TinyASR (Hugging Face, puis le miroir GitHub Pages). Aucune analytique, aucun cookie, aucun script tiers.
 - Audit complet : [SECURITY_AUDIT.md](docs/engineering/SECURITY_AUDIT.md).
 
-## Bureau et mobile
+## Bureau
 
 - **Bureau (Linux, Windows, macOS) :** une application native Tauri sur le même moteur — zone de notification, raccourcis globaux **maintenir pour enregistrer** et **démarrer/arrêter** (configurables), transcription en direct avec lecture par mot, téléchargements de modèles vérifiés et **insertion du texte dans n'importe quelle application** (le presse-papiers est restauré). La build Linux est compilée et testée ; les installeurs Windows et macOS sont produits par la CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)) et publiés sur [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) une fois leurs tests passés(les installateurs de 3.0.0 sont publiés, non signés).
-- **Android :** application native avec enregistrement et reconnaissance locaux, gestion des modèles, édition et lecture par mot. L'APK non signé de la version 3.0.0 est sur la page [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) (compilé par CI, pas encore testé sur appareil).
 
 ## Limitations connues
 

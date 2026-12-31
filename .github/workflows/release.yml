@@ -1,8 +1,8 @@
 name: release
 
 # Production release: every test job must pass before the installers are published. Triggered by a tag
-# `v*` (or by hand, as a draft). Publishes the Linux/Windows/macOS installers and the Android APK together
-# with SHA256SUMS.txt. Builds are NOT code-signed (no signing certificates are stored in the repository).
+# `v*` (or by hand with the tag name). Publishes the Linux and Windows installers together with
+# SHA256SUMS.txt. Builds are NOT code-signed (no signing certificates are stored in the repository).
 on:
   push:
     tags: ["v*"]
@@ -115,9 +115,6 @@ jobs:
           - name: Windows
             os: windows-latest
             bundles: nsis
-          - name: macOS
-            os: macos-latest
-            bundles: dmg
     runs-on: ${{ matrix.os }}
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
@@ -161,58 +158,11 @@ jobs:
             desktop/src-tauri/target/release/bundle/deb/*.deb
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/nsis/*.exe
-            desktop/src-tauri/target/release/bundle/dmg/*.dmg
-          if-no-files-found: error
-
-  android:
-    name: Android APK
-    needs: [core-tests, web-checks]
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
-    env:
-      # cargo builds into the cached directory of the core workspace (the Gradle task honours this variable)
-      TALKY_RUST_TARGET_DIR: ${{ github.workspace }}/core/target
-    steps:
-      - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
-        env:
-          TOKEN: ${{ github.token }}
-          REF: "${{ inputs.tag_name != '' && format('refs/tags/{0}', inputs.tag_name) || github.ref }}"
-        run: |
-          set -euo pipefail
-          git init -q --object-format=sha256 "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
-          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          host="${GITHUB_SERVER_URL#https://}"
-          git -c "http.https://${host}/.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+${REF}:${REF}"
-          git checkout -q --detach FETCH_HEAD
-          echo "checked out $(git rev-parse HEAD) (${REF})"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with: { workspaces: core -> target, key: android-apk, cache-on-failure: true }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
-      - uses: gradle/actions/setup-gradle@v4
-      # The NDK's clang links libtalky_jni.so for the Android targets (app/build.gradle.kts reads ANDROID_NDK_HOME).
-      # The same steps as android.yml; the Android SDK is preinstalled on the runner image.
-      - name: Android NDK r27c
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
-          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
-          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/ndk/android-ndk-r27c" >> "$GITHUB_ENV"
-      # assembleRelease has no signing config: app-release-unsigned.apk
-      - name: Build the APK
-        working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: talky-Android
-          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
   publish:
     name: Publish release with checksums
-    needs: [desktop, android]
+    needs: [desktop]
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
@@ -234,7 +184,7 @@ jobs:
       - name: SHA256SUMS.txt
         run: |
           cd artifacts && find . -mindepth 2 -type f -exec mv -t . {} + && ls -l
-          sha256sum *.deb *.AppImage *.exe *.dmg *.apk > ../SHA256SUMS.txt && cat ../SHA256SUMS.txt
+          sha256sum *.deb *.AppImage *.exe > ../SHA256SUMS.txt && cat ../SHA256SUMS.txt
       - name: Release notes (the template with the tag filled in)
         env:
           TAG: ${{ inputs.tag_name || github.ref_name }}
@@ -247,7 +197,5 @@ jobs:
             artifacts/*.deb
             artifacts/*.AppImage
             artifacts/*.exe
-            artifacts/*.dmg
-            artifacts/*.apk
             SHA256SUMS.txt
           body_path: RELEASE_NOTES.md

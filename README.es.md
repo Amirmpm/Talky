@@ -29,7 +29,7 @@
 - **Gestor de modelos** — espacio usado, eliminar paquetes, importar un archivo de modelo `.tzf`, elegir el origen de descarga.
 - **Sin conexión** — una vez guardado el modelo, Talky funciona sin internet; instalable como PWA.
 - **Temas** (claro/oscuro), interfaz en persa e inglés, atajos de teclado configurables.
-- **Aplicaciones de escritorio y Android** — véase [Escritorio y móvil](#escritorio-y-móvil).
+- **Aplicación de escritorio** — véase [Escritorio](#escritorio).
 
 ## Por qué Talky es tan rápido como la demo oficial
 
@@ -53,10 +53,9 @@ Talky usa exactamente los mismos binarios WebAssembly y scripts de worker que la
 - Las únicas peticiones de red son los archivos de la propia app y los modelos de lenguaje desde las fuentes oficiales de TinyASR (Hugging Face y luego el espejo de GitHub Pages). Sin analítica, sin cookies y sin scripts de terceros.
 - Auditoría completa: [SECURITY_AUDIT.md](docs/engineering/SECURITY_AUDIT.md).
 
-## Escritorio y móvil
+## Escritorio
 
 - **Escritorio (Linux, Windows, macOS):** una app nativa Tauri sobre el mismo motor — bandeja del sistema, atajos globales **mantener para grabar** y **iniciar/detener** (configurables), texto en vivo con reproducción por palabra, descargas de modelos verificadas e **insertar texto en cualquier aplicación** (el portapapeles se restaura). La compilación de Linux está construida y probada; los instaladores de Windows y macOS los genera CI ([desktop/README.md](desktop/README.md), [arquitectura](docs/engineering/DESKTOP_ARCHITECTURE.md)) y se publican en [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) cuando superan sus pruebas(los instaladores de 3.0.0 están publicados, sin firma).
-- **Android:** app nativa con grabación y reconocimiento locales, gestión de modelos, edición y reproducción por palabra. El APK sin firmar de la versión 3.0.0 está en la página [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) (compilado en CI; aún sin probar en un dispositivo).
 
 ## Limitaciones conocidas
 

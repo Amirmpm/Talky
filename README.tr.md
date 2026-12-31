@@ -29,7 +29,7 @@
 - **Model yöneticisi** — kullanılan alan, paketleri kaldırma, `.tzf` model dosyası içe aktarma, indirme kaynağını seçme.
 - **Çevrimdışı** — model bir kez kaydedildikten sonra Talky internet olmadan çalışır; PWA olarak kurulabilir.
 - **Temalar** (açık/koyu), Farsça ve İngilizce arayüz, değiştirilebilir klavye kısayolları.
-- **Masaüstü ve Android uygulamaları** — [Masaüstü ve mobil](#masaüstü-ve-mobil) bölümüne bakın.
+- **Masaüstü uygulaması** — [Masaüstü](#masaüstü) bölümüne bakın.
 
 ## Talky resmî demo kadar hızlı neden
 
@@ -53,10 +53,9 @@ Talky, resmî TinyASR web demosuyla birebir aynı WebAssembly ikililerini ve wor
 - Tek ağ istekleri uygulamanın kendi dosyaları ve resmî TinyASR kaynaklarından (Hugging Face, ardından GitHub Pages aynası) dil modelleridir. Analiz yok, çerez yok, üçüncü taraf betik yok.
 - Tam denetim: [SECURITY_AUDIT.md](docs/engineering/SECURITY_AUDIT.md).
 
-## Masaüstü ve mobil
+## Masaüstü
 
 - **Masaüstü (Linux, Windows, macOS):** aynı motor üzerinde yerel bir Tauri uygulaması — sistem tepsisi, genel **basılı tutarak kaydet** ve **başlat/durdur** kısayolları (değiştirilebilir), sözcük çalmalı canlı metin, doğrulanmış model indirmeleri ve **metni herhangi bir uygulamaya ekleme** (pano geri yüklenir). Linux derlemesi oluşturuldu ve sınandı; Windows ve macOS yükleyicilerini CI üretir ([desktop/README.md](desktop/README.md), [mimari](docs/engineering/DESKTOP_ARCHITECTURE.md)) ve testlerini geçince [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) sayfasında yayımlanır(3.0.0 yükleyicileri yayımlandı, imzasız).
-- **Android:** yerel kayıt ve tanıma, model yönetimi, düzenleme ve sözcük çalma özellikli yerel uygulama. 3.0.0 sürümünün imzasız APK'sı [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) sayfasında (CI'da derlendi, henüz aygıtta test edilmedi).
 
 ## Bilinen sınırlamalar
 

@@ -56,7 +56,7 @@ Known limitation: when the host cannot send these headers, `sw.js` adds COOP/COE
 
 - No build step: the repository content is served by Cloudflare Pages' GitHub integration; every deployment is a Git commit on `main`, and the deployed build is identified by `<meta name="talky-build">` in `index.html` (verified after each deployment by fetching the live page).
 - GitHub Actions: only CI workflows defined in `.github/workflows/` (model-hash parity, dataset relay, native core builds). Secrets: none stored in the repository; the deployment token used during this mission was a personal token stored only outside the repository and should be revoked by the owner after the mission.
-- Dependencies: none for the web app. The desktop/Android core depends on the `tinyasr` crate pinned to the same git revision as the WebAssembly build (`rev = c2e03f2`).
+- Dependencies: none for the web app. The desktop core depends on the `tinyasr` crate pinned to the same git revision as the WebAssembly build (`rev = c2e03f2`).
 
 ## 8. Residual risks / notes
 

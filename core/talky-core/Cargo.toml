@@ -3,14 +3,14 @@ name = "talky-core"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "Shared native speech-to-text core for Talky (desktop via Tauri, Android via JNI) on the tinyasr engine"
+description = "Native speech-to-text core for the Talky desktop app (Tauri) on the tinyasr engine"
 repository = "https://github.com/Amirmpm/Talky"
 publish = false
 
 [lib]
 name = "talky_core"
 # cdylib + staticlib: the C ABI of include/talky_core.h for hosts that link a library;
-# rlib: the Rust API for hosts written in Rust (Tauri, the Android JNI bridge).
+# rlib: the Rust API for hosts written in Rust (the Tauri app).
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]

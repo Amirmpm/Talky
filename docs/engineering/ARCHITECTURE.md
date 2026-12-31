@@ -58,4 +58,3 @@ Keep the engine scripts byte-identical with upstream; all Talky changes live in 
 
 ## 3. Desktop / mobile (planned)
 - Desktop: Tauri v2 shell + Rust core linking `tinyasr` (same library the wasm is built from) → tray, global shortcuts, local inference, text insertion into the focused app.
-- Android: Kotlin app + the same Rust core via JNI; model download/management, local inference, word playback.

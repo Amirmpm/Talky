@@ -1,6 +1,6 @@
-# Talky — Desktop and Android Architecture (the native core)
+# Talky — Desktop Architecture (the native core)
 
-> How the desktop (Tauri) and Android (JNI) apps consume `core/talky-core`, and how the native event flow mirrors the
+> How the desktop app (Tauri, Windows and Linux) consumes `core/talky-core`, and how the native event flow mirrors the
 > web app's worker protocol. Companion to `ARCHITECTURE.md` (web app, engine).
 
 ## 1. One core, three shells
@@ -13,7 +13,7 @@ transcript model the web app has.
 ```
                     ┌────────────────────────── talky-core ──────────────────────────┐
  Rust API           │  Engine      models of a directory: tinylid, packs, threads    │
- (Tauri, JNI bridge)│  Session     live audio in → events (commit / partial / eou /   │
+ (Tauri)           │  Session     live audio in → events (commit / partial / eou /   │
  ──────────────────▶│              replace), one language, beam width                 │
                     │  audio       any rate / channels → 16 kHz mono; WAV out         │
  C ABI              │  json        the events as the web worker's JSON                 │
@@ -24,13 +24,9 @@ transcript model the web app has.
 
 | shell | language | how it uses the core |
 |---|---|---|
-| Desktop (Windows, Linux, macOS) | Rust + web UI | a Tauri v2 app whose Rust backend depends on `talky-core` by path; Tauri **commands** start/stop things and Tauri **events** carry the engine's event JSON to the UI |
-| Android | Kotlin + Rust | a Kotlin app; a small Rust JNI bridge crate (`talky-jni`) depends on `talky-core` by path and is built into `libtalky_jni.so` for each ABI; Kotlin calls the bridge's `native` methods on a dedicated thread and gets the event JSON back |
+| Desktop (Windows, Linux) | Rust + web UI | a Tauri v2 app whose Rust backend depends on `talky-core` by path; Tauri **commands** start/stop things and Tauri **events** carry the engine's event JSON to the UI |
 
-The JNI bridge is the only Android-specific code: JNI signatures, turning the event JSON into Java strings, and
-calling Kotlin callbacks for progress. Everything else — model loading, sessions, language identification, audio
-conversion, the event text — is the core, shared with the desktop app. (The static library CI builds for Android,
-`libtalky_core.a`, is the same thing for an app that prefers to link the C ABI from its own CMake build.)
+(The static library CI builds, `libtalky_core.a`, is the same core for a host that prefers to link the C ABI.)
 
 ## 2. Event flow: engine events → transcript model
 
@@ -52,7 +48,6 @@ timestamps and the line-break words of tinypar (`"\n"`, `"\n\n"`) render as para
                                      json: [{"type":"commit","words":[...]}, {"type":"partial",...}, {"type":"eou",...}]
                                                                   │
                        desktop: Tauri event "engine://events" ◀──┤
-                       android: JNI callback / coroutine       │
                                                                   ▼
                                               transcript model (committed + partial)
                                                                   │ incremental render
@@ -97,17 +92,14 @@ replay; at stop, a final check. The host chooses the fallback language when tiny
 
 ## 4. Threads and audio, per shell
 
-- **One engine thread per shell.** All engine calls run on one thread (a Tauri async runtime task, an Android
-  `HandlerThread`); the UI never calls the engine. The engine's own worker threads (`set_threads`) do the heavy
+- **One engine thread.** All engine calls run on one thread (a Tauri async runtime task); the UI never calls the engine. The engine's own worker threads (`set_threads`) do the heavy
   steps. The push of a 40 ms chunk takes a fraction of real time on a desktop; on a phone the engine drops its
   streaming pass by itself when it cannot keep up (the full-context pass still gives the text).
 - **Capture → 16 kHz.** The microphone delivers the device's rate; one `Resampler` per recording converts each chunk
   (`expected`, then `process`; `flush` at the end). The 16 kHz chunks are what the session hears and what the app
   keeps for the replay and for playback (`wav_write_16k_mono` writes the recording as a WAV for the player).
-- **Android specifics** (from the engine's notes): pin the engine thread to the big cores (`sched_setaffinity` on the
+- **Hybrid cores (from the engine's notes):** pin the engine thread to the big cores (`sched_setaffinity` on the
   cores with the highest `cpu_capacity`) before the first session, then `set_threads(big-core count)`.
-- **Apple specifics:** run the engine thread at user-initiated quality of service; `set_threads` with
-  `hw.perflevel0.physicalcpu`.
 
 ## 5. Models
 
@@ -119,7 +111,6 @@ wanted. Nothing leaves the device: the core makes no network calls.
 ## 6. Status
 
 - `core/talky-core`: the engine wrapper (Rust API and C ABI), audio conversion, the event JSON, tests on the real
-  model; `core-ci.yml` builds and tests it on Linux, macOS and Windows and cross-compiles it for Android.
+  model; `core-ci.yml` builds and tests it on Linux and Windows.
 - `desktop/`: the Tauri 2 app (tray, global hold/toggle shortcuts, verified model store, live transcript, word playback, text insertion, WAV file transcription) — built and self-tested on Linux (EXECUTION_LOG §10); Windows/macOS builds are defined in `.github/workflows/desktop.yml` and wait for the Actions queue. See `desktop/README.md`.
-- `core/talky-jni` and `android/`: built and tested in CI (`android.yml`: Rust tests on the real models, Android cross-checks, unsigned release APK); not run on a device or emulator.
-- Installers for the three desktop platforms and the APK are published in the v3.0.0 release (unsigned; the Linux packages need glibc 2.39 or newer). The Linux binary of the published `.deb` was run and self-tested after download.
+- Installers for Linux, Windows and macOS and an Android APK were published in the v3.0.0 release (the Android app and the macOS build were removed from the project afterwards) (unsigned; the Linux packages need glibc 2.39 or newer). The Linux binary of the published `.deb` was run and self-tested after download.

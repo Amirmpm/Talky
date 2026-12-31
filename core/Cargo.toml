@@ -1,16 +1,13 @@
-# Talky native core: the crates shared by the desktop (Tauri) and Android (JNI) apps.
+# Talky native core: the crate the desktop app (Tauri) is built on.
 # Build / test from the repository root:
-#   cargo test  --release --manifest-path core/talky-core/Cargo.toml
+#   cargo test  --release --manifest-path core/talky-core/Cargo.toml   (TALKY_TEST_MODEL_DIR / TALKY_TEST_PCM for the engine test)
 #   cargo build --release --manifest-path core/talky-core/Cargo.toml
-#   cargo test  --manifest-path core/talky-jni/Cargo.toml    (TALKY_TEST_MODEL_DIR / TALKY_TEST_WAV for the engine test)
-#   cargo build --release --manifest-path core/talky-jni/Cargo.toml --target aarch64-linux-android   (libtalky_jni.so)
 [workspace]
-members = ["talky-core", "talky-jni"]
+members = ["talky-core"]
 resolver = "3"
 
 [profile.release]
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-# panic stays "unwind": the C ABI and the JNI bridge catch panics at their boundary and turn them into error
-# codes / Java exceptions.
+# panic stays "unwind": the C ABI catches panics at its boundary and turns them into error codes.

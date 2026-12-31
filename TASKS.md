@@ -67,12 +67,12 @@
 | T44 | P1 | Linux AppImage + DEB build + validation | Artifact built, launched, tested on linux runner (Xvfb) | VERIFIED | CI: release build on `ubuntu-latest`, self-test under Xvfb (global shortcut + fake microphone → expected transcript) green, `.deb` + `.AppImage` built (93 MB artifact) |
 | T45 | P1 | macOS DMG/APP build + validation | Artifact built, launched, tested on macos runner | DONE (built) / launch test pending | `desktop.yml` builds `Talky_3.0.0_aarch64.dmg` on `macos-latest` (green); not launched on the runner; unsigned |
 
-## Phase 5 — Android
+## Phase 5 — Android (removed from the project on 2027-01-01)
 
 | ID | Pri | Task | Acceptance criteria | Status | Evidence / commit |
 |---|---|---|---|---|---|
-| T50 | P1 | Android app (Kotlin + Rust core via JNI): record, local inference, model mgmt, edit, copy/share, word playback, permissions | APK builds; features tested (emulator if feasible, else documented) | DONE (APK built in CI) / device test pending | `core/talky-jni` (21 JNI functions; 11 unit + 6 integration tests green on the real models) and `android/` (Kotlin, Views: record, live transcript, word playback, language auto-detection, models, settings fa/en, copy/share). GitHub Actions (`android.yml`, green on `c1093b4`): Rust tests + Android cross-checks, then `gradlew assembleRelease` with the NDK → unsigned release APK. Not run on a device or emulator (`docs/engineering/ANDROID.md` §5) |
-| T51 | P2 | Android extras: Quick Settings tile, notification action, shortcut | Implemented or limitation documented | DONE (limitation documented) | Not implemented: the app records only while its screen is in the foreground (no foreground service, so no tile, notification action or shortcut); the limitation is documented in `docs/engineering/ANDROID.md` and `android/README.md` |
+| T50 | P1 | Android app (Kotlin + Rust core via JNI) | — | REMOVED | The Android app, its JNI bridge (`core/talky-jni`), workflow and documentation were removed from the project on 2027-01-01 at the owner's request; the v3.0.0 release keeps its APK as a historical artifact |
+| T51 | P2 | Android extras: Quick Settings tile, notification action, shortcut | — | REMOVED | Removed with the Android app (2027-01-01) |
 
 ## Phase 6 — 20-audio / 20-agent benchmark
 

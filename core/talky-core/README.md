@@ -1,6 +1,6 @@
 # talky-core
 
-The native speech-to-text core that Talky's desktop (Tauri) and Android (JNI) apps share. It wraps the
+The native speech-to-text core that the Talky desktop app (Tauri) is built on. It wraps the
 [tinyasr](https://github.com/dkaraush/tinyasr) engine — the library the web app's WebAssembly binaries were built
 from (upstream revision `c2e03f2`, engine version 10), pinned by git revision in `Cargo.toml` — with what the apps
 need around it:
@@ -11,7 +11,7 @@ need around it:
   previous one, end-of-turn probabilities.
 - **Audio** — a resampler from any sample rate and channel count to the engine's 16 kHz mono (one-shot or streaming,
   for a microphone), 16-bit PCM input, WAV output.
-- **Two APIs** — the Rust API (`src/lib.rs`) for hosts written in Rust (Tauri, the Android JNI bridge), and a C ABI
+- **Two APIs** — the Rust API (`src/lib.rs`) for hosts written in Rust (the Tauri app), and a C ABI
   (`include/talky_core.h`, `src/ffi.rs`) for everything else. Same engine, same results.
 
 Audio into the engine is mono float32, 16 kHz, in [-1, 1]. One language per recognition: the engine never guesses
@@ -32,7 +32,7 @@ The build writes `core/target/release/` (the workspace's `target` directory):
 | file | for |
 |---|---|
 | `libtalky_core.so` / `libtalky_core.dylib` / `talky_core.dll` | the C ABI as a dynamic library |
-| `libtalky_core.a` / `talky_core.lib` | the C ABI as a static library (what an Android app links into its JNI library) |
+| `libtalky_core.a` / `talky_core.lib` | the C ABI as a static library, for hosts that link it statically |
 | the crate as an `rlib` | the Rust API, from a path dependency |
 
 A Rust host depends on it directly:
@@ -62,9 +62,7 @@ ffmpeg -i jfk.flac -ac 1 -ar 16000 -f f32le -acodec pcm_f32le jfk.f32
 ```
 
 [`.github/workflows/core-ci.yml`](../../.github/workflows/core-ci.yml) does all of this on every push to `core/rust`
-and `main`: it tests and builds on ubuntu, macOS and Windows, cross-compiles the static library for Android
-(`aarch64-linux-android`, `x86_64-linux-android`), and uploads the libraries as artifacts (`talky-core-<os>`,
-`talky-core-android-<target>`).
+and `main`: it tests and builds on ubuntu and Windows and uploads the libraries as artifacts (`talky-core-<os>`).
 
 ## The models directory
 
@@ -148,7 +146,7 @@ wait for their slowest task, so mixing fast and slow cores (or two clusters) is 
 | device | threads |
 |---|---|
 | desktop CPU (one cluster, or Intel P/E cores) | the performance cores: `hw.perflevel0.physicalcpu` on Apple Silicon (4 on an M-series Pro), the P-core count elsewhere |
-| phones with big / little cores | the big (prime) cores; on Android pin the calling thread to them first (`sched_setaffinity` on the cores with the highest `cpu_capacity`) and give that many threads |
+| machines with hybrid cores (big / little) | the big (prime) cores; pin the calling thread to them first (`sched_setaffinity` on the cores with the highest `cpu_capacity`) and give that many threads |
 | a low-end device, or a laptop on battery | 1 (the default): the fastest per watt |
 
 Set it right after creating the engine, before loading packs: it applies to tinylid and to every pack loaded later.
@@ -165,7 +163,7 @@ The engine takes 16 kHz mono float32. What the apps capture is not that, so `src
   are no transients between chunks.
 - **A file** can be converted in one call with `tc_resample_16k` (which tells the output size needed when asked with a
   NULL buffer), or decoded to 16 kHz mono float32 directly (ffmpeg: `-ac 1 -ar 16000 -f f32le -acodec pcm_f32le`).
-- **16-bit PCM** (WAV, Android's `AudioRecord`): `tc_pcm16_to_float`.
+- **16-bit PCM** (WAV): `tc_pcm16_to_float`.
 
 The method: the channels are averaged, then a windowed-sinc polyphase filter band-limits the signal before it is
 resampled in one rational step (Kaiser window, 80 dB stopband, cut-off at 90% of the lower Nyquist frequency, the

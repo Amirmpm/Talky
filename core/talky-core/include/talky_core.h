@@ -1,4 +1,4 @@
-/* talky-core: Talky's shared native speech-to-text core (desktop via Tauri, Android via JNI) on the tinyasr engine.
+/* talky-core: Talky's native speech-to-text core (the Tauri desktop app) on the tinyasr engine.
  *
  * Audio into the engine is mono float32, 16 kHz, in [-1, 1]. One language per recognition: tinyasr never guesses
  * it; tinylid (tc_lid_detect) picks it once, before a session or a file transcription starts.

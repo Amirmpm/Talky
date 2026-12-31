@@ -29,7 +29,7 @@
 - **Model manager** — see what is stored, remove packs, import a `.tzf` model file, choose the model source.
 - **Offline** — once the model is cached, Talky works without internet; installable as a PWA.
 - **Themes** (light/dark), Persian and English interface, keyboard shortcuts you can change.
-- **Desktop and Android apps** — see [Desktop and mobile](#desktop-and-mobile).
+- **Desktop app** — see [Desktop](#desktop).
 
 ## Why Talky is as fast as the official demo
 
@@ -53,10 +53,9 @@ Talky uses the exact same WebAssembly binaries and worker scripts as the officia
 - The only network requests are the app's own files and the language models from the official TinyASR sources (Hugging Face, then the GitHub Pages mirror). There are no analytics, no cookies and no third-party scripts.
 - Full audit: [docs/engineering/SECURITY_AUDIT.md](docs/engineering/SECURITY_AUDIT.md).
 
-## Desktop and mobile
+## Desktop
 
 - **Desktop (Linux, Windows, macOS):** a native Tauri app on the same engine — system tray, global **hold-to-record** and **start/stop** shortcuts you can change, live transcript with word playback, verified model downloads and **insert into any app** (clipboard is restored). The Linux build is built and self-tested headlessly; Windows and macOS installers are produced by CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)); the v3.0.0 installers (`.deb`, `.AppImage`, `.exe`, `.dmg`; not code-signed) are on the [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) page with `SHA256SUMS.txt`. The Linux build is self-tested in CI; the Windows and macOS installers are built there, but the app was not launched on those runners.
-- **Android (v3.0.0):** a native app with local recording and inference, model management, editing and word playback — the unsigned APK is on the [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) page (built in CI; not yet tested on a device).
 
 ### Desktop app
 

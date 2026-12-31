@@ -310,7 +310,7 @@ fn session_transcription() {
     assert_eq!(unsafe { tc_engine_set_threads(ffi.0, 3) }, TC_OK);
     assert_eq!(engine.threads(), 3);
 
-    // the Rust API, as the Tauri and JNI hosts use it
+    // the Rust API, as the Tauri host uses it
     let mut session = engine.session(id, "en", 1).unwrap();
     assert_eq!(session.lang(), "en");
     assert!(session.chunk_ms() > 0);

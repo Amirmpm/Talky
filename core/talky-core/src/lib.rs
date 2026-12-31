@@ -1,4 +1,4 @@
-//! talky-core: the native speech-to-text core that Talky's desktop (Tauri) and Android (JNI) apps share.
+//! talky-core: the native speech-to-text core that the Talky desktop app (Tauri) is built on.
 //!
 //! It wraps the [tinyasr](https://github.com/dkaraush/tinyasr) engine — the library the web app's WebAssembly
 //! binaries were built from — with what the apps need around it:
