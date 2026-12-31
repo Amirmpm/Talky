@@ -166,6 +166,7 @@ export class ModelStore {
     for (const M of MODELS) this.state[M.file] = { state: "not_downloaded", got: 0, total: 0, error: "" };
     for (const a in AUX) this.state[a] = { state: "not_downloaded", got: 0, total: 0, error: "" };
     this.sameOriginDead = this.sameOriginDeadStored();
+    this.sessionVerified = new Set();  // files whose stored bytes were checked in this session
     this.ctrl = null;  // active download's AbortController
     this.base = (() => { try { return localStorage.getItem("talky.base") || ""; } catch { return ""; } })();
   }
@@ -209,10 +210,16 @@ export class ModelStore {
     const hit = await c.match(mkey(name));
     if (hit) {
       const raw = await hit.arrayBuffer();
+      // checked earlier in this session: trusted only while the stored entry still carries the digest and
+      // size recorded for it (an entry rewritten without them, e.g. by an older version, is checked again)
+      const meta0 = metaAll()[name], h = hit.headers;
+      if (magicOk(name, raw) && raw.byteLength >= minBytesFor(name) && this.sessionVerified.has(name) && meta0?.sha256 && h.get("x-talky-sha256") === meta0.sha256 && h.get("x-talky-bytes") === String(raw.byteLength)) {
+        this.set(name, "verified", { got: raw.byteLength, total: raw.byteLength, error: "" }); return raw;
+      }
       if (magicOk(name, raw) && raw.byteLength >= minBytesFor(name)) {
         const meta = metaAll()[name];
         // a cached file is trusted only with a stored record; without one (e.g. an old write) re-verify the hash
-        if (!meta?.sha256 || meta.sha256 === await sha256Hex(raw)) { this.set(name, "verified", { got: raw.byteLength, total: raw.byteLength, error: "" }); return raw; }
+        if (!meta?.sha256 || meta.sha256 === await sha256Hex(raw)) { this.sessionVerified.add(name); this.set(name, "verified", { got: raw.byteLength, total: raw.byteLength, error: "" }); return raw; }
         await c.delete(mkey(name));
       } else {
         await c.delete(mkey(name));
@@ -230,9 +237,10 @@ export class ModelStore {
         const err = new Error("sha256-mismatch"); err.digest = digest; err.known = known; err.bytes = bytes;
         throw err;
       }
-      try { await c.put(mkey(name), new Response(bytes.slice(0))); } catch {}
+      try { await c.put(mkey(name), new Response(bytes.slice(0), { headers: { "x-talky-sha256": digest, "x-talky-bytes": String(bytes.byteLength) } })); } catch {}
       const meta = metaAll(); meta[name] = { bytes: bytes.byteLength, sha256: digest, ts: Date.now(), source: this.state[name].source || "" }; metaPut(meta);
       try { await navigator.storage?.persist?.(); } catch {}
+      this.sessionVerified.add(name);
       this.set(name, "verified", { got: bytes.byteLength, total: bytes.byteLength, error: "" });
       return bytes;
     } catch (err) {
@@ -243,7 +251,7 @@ export class ModelStore {
   // user accepted a model whose hash differs from the verified one (upstream update): store it, remember its hash
   async acceptUnverified(name, err) {
     const bytes = err.bytes, c = await caches.open(MCACHE);
-    await c.put(mkey(name), new Response(bytes.slice(0)));
+    await c.put(mkey(name), new Response(bytes.slice(0), { headers: { "x-talky-sha256": err.digest, "x-talky-bytes": String(bytes.byteLength) } }));
     const meta = metaAll(); meta[name] = { bytes: bytes.byteLength, sha256: err.digest, ts: Date.now(), source: this.state[name].source || "", unverified: true }; metaPut(meta);
     this.set(name, "verified", { got: bytes.byteLength, total: bytes.byteLength, error: "" });
   }
@@ -352,6 +360,7 @@ export class ModelStore {
     throw lastErr || new Error("no source");
   }
   async remove(name) {
+    this.sessionVerified.delete(name);
     const c = await caches.open(MCACHE);
     await c.delete(mkey(name)); await c.delete(mkey(name + ".part"));
     const meta = metaAll(); delete meta[name]; metaPut(meta);
@@ -359,6 +368,7 @@ export class ModelStore {
     this.set(name, "not_downloaded", { got: 0, total: 0, error: "" });
   }
   async purge() {
+    this.sessionVerified.clear();
     await caches.delete(MCACHE);
     try { localStorage.removeItem(META); localStorage.removeItem(PARTS); } catch {}
     for (const name in this.state) this.set(name, "not_downloaded", { got: 0, total: 0, error: "" });
@@ -382,10 +392,11 @@ export class ModelStore {
     bytes = await gunzip(bytes);
     if (!magicOk(name, bytes) || bytes.byteLength < minBytesFor(name)) throw new Error("importBad");
     const c = await caches.open(MCACHE);
-    await c.put(mkey(name), new Response(bytes.slice(0)));
     const digest = await sha256Hex(bytes);
+    await c.put(mkey(name), new Response(bytes.slice(0), { headers: { "x-talky-sha256": digest, "x-talky-bytes": String(bytes.byteLength) } }));
     const meta = metaAll(); meta[name] = { bytes: bytes.byteLength, sha256: digest, ts: Date.now(), source: "import", imported: true }; metaPut(meta);
     if (!this.state[name]) this.state[name] = { got: 0, total: 0, error: "" };
+    this.sessionVerified.add(name);
     this.set(name, "verified", { got: bytes.byteLength, total: bytes.byteLength, error: "" });
     return name;
   }

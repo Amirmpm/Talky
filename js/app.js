@@ -18,7 +18,7 @@ const store = new ModelStore({
   onState: () => syncModelUI(),
 });
 const engine = new Engine({ store, hooks: {
-  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); },
+  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); setTimeout(preloadModel, 800); if (auto()) setTimeout(() => engine.ensureLid().catch(() => {}), 1500); },
   onEvents: (ev, info) => onEvents(ev, info),
   onProgress: (done) => setPill("", `${t("transcribing")} ${nfi(Math.round(done * 100))}${pct()}`),
   onFileDone: (r) => onFileDone(r),
@@ -447,7 +447,8 @@ function updateUI() {
   const busy = !!recording || fileBusy || starting;
   $("recordBtn").disabled = !engine.ready || fileBusy || starting;
   $("recordBtn").classList.toggle("is-recording", !!recording);
-  $("recordBtnLabel").textContent = recording ? t("stopRec") : t("startRec");
+  $("recordBtn").classList.toggle("is-loading", !engine.ready);
+  $("recordBtnLabel").textContent = recordLabel();
   $("pauseBtn").disabled = !recording;
   $("pauseBtn").classList.toggle("is-paused", !!recording && recorder.paused);
   $("comboBtn").disabled = !engine.ready || busy;
@@ -762,7 +763,7 @@ function applyI18n() {
   $("fontSel").value = $set("font", "");
   $("baseMode").options[0].textContent = t("baseAuto");
   $("baseMode").options[1].textContent = t("baseCustom");
-  $("recordBtnLabel").textContent = recording ? t("stopRec") : t("startRec");
+  $("recordBtnLabel").textContent = recordLabel();
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
   renderShortcuts(); renderComboLabel(); renderLibrary(); updateStats(); syncModelUI(); updateUI();
   if (notes.active) loadNoteIntoEditor(notes.active);
@@ -925,8 +926,21 @@ if (window.isSecureContext && "serviceWorker" in navigator) {
   if (notes.active?.hasAudio) loadNote(notes.active.id); else { view.setModel(transcript); }
   refreshMicList().catch(() => {});
   document.addEventListener("pointerup", () => refreshMicList().catch(() => {}), { once: true });
-  await store.init();
-  engine.boot().catch(err => { toast(t("errModel", err.message || "?"), "err"); setPill("err", String(err.message || err)); });
   maybeOnboard();
+  await store.init();
+  // the shell is interactive first; the engine starts in the next idle moment (or 1.2 s later at most)
+  const bootEngine = () => engine.boot().catch(err => { toast(t("errModel", err.message || "?"), "err"); setPill("err", String(err.message || err)); });
+  if (typeof requestIdleCallback === "function") requestIdleCallback(bootEngine, { timeout: 1200 }); else setTimeout(bootEngine, 50);
 })();
+function recordLabel() {
+  if (!engine.ready) return t("engineLoading");
+  return recording ? t("stopRec") : t("startRec");
+}
+// A pack that is already on the device is loaded into the engine before it is needed, so that the first
+// recording does not wait for it. Nothing is downloaded here: only verified local files are used.
+function preloadModel() {
+  if (!engine.ready || recording || fileBusy || starting) return;
+  const file = MODELS[auto() ? MODEL_OF[lastLang()] : +modelSel].file;
+  if (store.get(file).state === "verified") engine.ensureModel(file).catch(() => {});
+}
 window.talky = { transcript, view, engine, store, recorder, notes, player, get recording() { return recording; }, get fileBusy() { return fileBusy; }, get pendingFile() { return pendingFile; }, MODEL_OF, MODELS };

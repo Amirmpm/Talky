@@ -6,7 +6,7 @@
 //    "talky-models-v3") and never touched here.
 const VER = "talky-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./css/app.css",
-  "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js",
+  "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js",
   "./wasm/tinyasr.wasm", "./wasm/tinyasr-relaxed.wasm", "./wasm/tinyasr-mt.wasm", "./wasm/tinyasr-mt-relaxed.wasm",
   "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
 

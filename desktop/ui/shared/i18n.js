@@ -3,7 +3,7 @@ export const I18N = {
   fa: {
     brandTitle: "تاکی", brandSub: "گفتار به نوشتار خصوصی در مرورگر",
     libraryBtn: "آرشیو", libTitle: "ویس‌ها و متن‌ها", newItem: "جدید",
-    modelsBtn: "مدل‌ها", startRec: "شروع ضبط", stopRec: "توقف ضبط", audioFile: "افزودن ویس",
+    modelsBtn: "مدل‌ها", startRec: "شروع ضبط", stopRec: "توقف ضبط", engineLoading: "آماده‌سازی موتور…", audioFile: "افزودن ویس",
     install: "نصب", cancel: "لغو", close: "بستن",
     searchLang: "جستجوی زبان…", searchLib: "جستجو در آرشیو…", searchText: "جستجو…", autoModel: "تشخیص خودکار زبان",
     copy: "کپی", share: "اشتراک", export: "خروجی",
@@ -91,7 +91,7 @@ export const I18N = {
   en: {
     brandTitle: "Talky", brandSub: "Private in-browser speech to text",
     libraryBtn: "Library", libTitle: "Voices & Notes", newItem: "New",
-    modelsBtn: "Models", startRec: "Start Recording", stopRec: "Stop Recording", audioFile: "Add Audio",
+    modelsBtn: "Models", startRec: "Start Recording", stopRec: "Stop Recording", engineLoading: "Preparing the engine…", audioFile: "Add Audio",
     install: "Install", cancel: "Cancel", close: "Close",
     searchLang: "Search languages…", searchLib: "Search library…", searchText: "Search…", autoModel: "Auto-detect language",
     copy: "Copy", share: "Share", export: "Export",

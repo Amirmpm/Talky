@@ -22,6 +22,15 @@ with sync_playwright() as p:
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=120000)
     if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obStart")
+    # the one-time preparation that follows readiness (a pack already on the device is loaded into the engine,
+    # the language identifier starts in automatic mode) is not idle time: wait for it, up to 10 s
+    try:
+        page.wait_for_function("""() => { const e = talky.engine, f = talky.MODEL_OF && talky.store; const sel = localStorage.getItem('talky.set.modelSel');
+          const auto = !sel || sel === 'auto'; const pack = auto ? null : talky.MODELS[+JSON.parse(sel)]?.file;
+          return (!pack || e.loaded[pack] || talky.store.get(pack).state !== 'verified') && (!auto || e.lidLangs); }""", timeout=15000)
+    except Exception:
+        pass
+    page.wait_for_timeout(500)
     # idle CPU over 3 s (main thread + GPU process compositor), measured from /proc like the investigation
     idle = page.evaluate("""() => new Promise(res => { let busy = 0; const t0 = performance.now(); let last = t0;
         const tick = () => { const n = performance.now(); const gap = n - last - 16.7; if (gap > 5) busy += gap; last = n; if (n - t0 < 3000) requestAnimationFrame(tick); else res(busy / 3000); };
