@@ -41,7 +41,7 @@ impl Default for Settings {
         Settings {
             lang: "auto".into(),
             ui: "fa".into(),
-            final_pass: false,
+            final_pass: true, // measured on the benchmark set: a small, consistent gain for a fraction of a second
             hold_key: "Ctrl+Alt+Space".into(),
             toggle_key: "Ctrl+Alt+R".into(),
             insert_mode: "paste".into(),
@@ -50,7 +50,7 @@ impl Default for Settings {
             keep_audio: true,
             threads: 0,
             theme: "system".into(),
-            last_lang: "en".into(),
+            last_lang: String::new(),
             flow_bar: true,
             onboarded: false,
         }
@@ -58,6 +58,18 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// The language a recording starts with when nothing was detected yet: the last detected language, or
+    /// (before the first detection) the interface language — a Persian interface usually means Persian speech.
+    pub fn start_lang(&self, m: &crate::manifest::Manifest) -> String {
+        if m.pack_of_lang(&self.last_lang).is_some() {
+            return self.last_lang.clone();
+        }
+        if m.pack_of_lang(&self.ui).is_some() {
+            return self.ui.clone();
+        }
+        "en".to_string()
+    }
+
     pub fn is_auto(&self) -> bool {
         self.lang == "auto" || self.lang.is_empty()
     }

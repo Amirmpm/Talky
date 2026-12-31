@@ -223,10 +223,7 @@ pub fn start(app: &AppHandle, control: Control, requested: Option<String>) -> Re
     let auto = requested.as_deref().map(|l| l == "auto").unwrap_or_else(|| settings.is_auto());
     let start_lang = match requested.as_deref().filter(|l| *l != "auto") {
         Some(l) => l.to_string(),
-        None if auto => {
-            let last = settings.last_lang.clone();
-            if m.pack_of_lang(&last).is_some() { last } else { "en".to_string() }
-        }
+        None if auto => settings.start_lang(m),
         None => settings.lang.clone(),
     };
     let pack = m.pack_of_lang(&start_lang).ok_or_else(|| format!("no model pack for language {start_lang}"))?;
@@ -710,10 +707,7 @@ pub fn transcribe_path(app: AppHandle, path: PathBuf) -> Result<(), String> {
                     Ok(Some((l, _))) => l,
                     _ => match engine.lid_detect(probe, &names) {
                         Ok(Some((l, _))) if m.pack_of_lang(&l).is_some() => l,
-                        _ => {
-                            let last = settings.last_lang.clone();
-                            if m.pack_of_lang(&last).is_some() { last } else { "en".to_string() }
-                        }
+                        _ => settings.start_lang(m),
                     },
                 };
             }

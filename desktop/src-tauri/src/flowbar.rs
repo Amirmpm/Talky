@@ -332,6 +332,8 @@ fn on_msg(app: &AppHandle, bar: &FlowBar, m: &Msg) {
             bar.send(&line);
         }
         "need-model" => bar.state("warning", text(ui, "no_model"), text(ui, "no_model_sub"), false),
+        // the recording that could not start for a missing model is already explained by "need-model"
+        "error" if m.text.as_deref().unwrap_or("").contains("is not installed") => {}
         "error" => bar.state("error", text(ui, "error"), m.text.as_deref().unwrap_or(""), false),
         _ => {}
     }

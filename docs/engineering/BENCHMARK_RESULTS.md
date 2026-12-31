@@ -82,3 +82,53 @@ Each clip was re-evaluated by an independent agent (20 agents, one per clip, run
 
 All 20 agents confirmed the reference's provenance (dataset transcripts: FLEURS fa_ir / en_us test, LibriSpeech dev-clean; lyrics: the Wikimedia Commons lyrics/timed captions for the exact excerpt — `fa-hard-2` and `en-natural-4` were additionally matched byte-for-byte against the upstream dataset rows, and `en-natural-4`'s WAV was shown to be sample-identical to the original FLAC). Eighteen WER/CER pairs equal the driver's values; the two small differences (`en-hard-2` 0.132 vs 0.128, `en-song-2` 0.185 vs 0.186) come only from tokenising `RUGGEDO'S` / `Ev'ry` differently; several agents report a space-free CER that differs by a few thousandths. No agent could listen to the audio; every judgement of "is this what is spoken" is indirect (engine agreement, energy profile, upstream text). The three empty song outputs were each reproduced on 2–4 runs.
 
+
+## 5. Re-run of 2027-01-01 — the live (streaming) transcript, speech-only Persian figures, and what changed in the app
+
+Same 20 clips, same engine revision (`c2e03f2`), `tools/ci/benchmark.py` with two additions: the **streaming**
+column is the text a live recording shows before any final pass (the session is fed 0.32 s chunks exactly as
+the recorder does, and its `commit` / `replace` events are tracked as the transcript does), and the recurring
+word errors are listed per language. The normalisation now also unifies the hamza spellings
+(`تأثیر` = `تاثیر`, `ؤ` = `و`, `أ`/`إ` = `ا`). Raw data: `test-results/asr-benchmark-20.json`.
+
+| set | clips | beam 1 (file) | beam 4 (file = the final pass) | streaming (live) |
+|---|---|---|---|---|
+| all | 20 | WER 0.229 / CER 0.159 | 0.223 / 0.155 | 0.233 / 0.160 |
+| Persian, all | 10 | 0.296 / 0.225 | 0.284 / 0.221 | 0.292 / 0.219 |
+| **Persian speech (natural + hard)** | 8 | **0.150 / 0.066** | **0.135 / 0.061** | **0.145 / 0.066** |
+| Persian natural (clean read speech) | 4 | 0.037 / 0.008 | 0.012 / 0.005 | 0.037 / 0.008 |
+| Persian hard (noise, reverb, fast, quiet) | 4 | 0.224 / 0.102 | 0.216 / 0.096 | 0.216 / 0.102 |
+| English speech (natural + hard) | 8 | 0.076 / 0.032 | 0.070 / 0.031 | 0.086 / 0.037 |
+| songs | 4 | 0.637 / 0.607 | 0.643 / 0.600 | 0.643 / 0.600 |
+
+Reading the table honestly:
+
+- **The two Persian songs carry WER 1.000** (the engine returns no text for singing), which is what lifts
+  "Persian, all" to 0.296. On speech, Persian is at **15.0 % WER / 6.6 % CER**, and on clean read speech at
+  **3.7 % WER**. Singing is outside what a speech recogniser built for dictation can do; it is listed under
+  known limitations, not counted as a regression.
+- **The live transcript is as accurate as the whole-file decode** (Persian speech 0.145 vs 0.150; the two
+  texts are identical on 10 of 20 clips): the sentence re-decoding the streaming session does keeps the live
+  text close to the batch result, so users do not have to wait for a "real" transcript.
+- **The beam-4 final pass helps Persian speech** (0.150 → 0.135; clean speech 0.037 → 0.012; no Persian
+  clip gets worse) and costs a batch decode at 40× real time — about 0.4 s for a 16 s recording. On two
+  clean English clips it is slightly worse (`en-natural-1` 0.029 → 0.059, `en-natural-2` 0.047 → 0.070),
+  for an English speech average of 0.076 → 0.070. **Change made:** the desktop app now enables the final
+  pass by default (it was off); the setting stays available.
+- **Streaming costs about 15× more CPU per second of audio than the batch decode** (a 16.9 s clip: 7.9 s
+  of streaming work vs 0.53 s for the whole-file decode), which is the engine's sentence re-decoding; it
+  still runs at 2× real time, so a live recording keeps up using about half of one core.
+- **Language detection:** 16 of 18 verdicts correct; the misses are the same as before (`fa-hard-2` with
+  strong reverb and `en-song-2` get no verdict, the Persian songs are taken for English). **Change made:**
+  when no language can be detected, the app now starts with the interface language instead of always
+  English (a Persian interface usually means Persian speech); the last detected language still wins once
+  there is one.
+- **Recurring word errors (Persian, beam 1):** 68 substituted or dropped words over the 10 clips, 46 of
+  them distinct — no systematic, app-fixable pattern: the frequent ones are dropped short function words and
+  particles of compound verbs (`را`, `خود`, the `ای` of `ساده‌ای`) and proper nouns under reverb or fast
+  speech (`آتش‌فشان نیراگونگو` → `آرش‌پوشان نیا هنگ`, `بالاسوبرامانیان` → `بالاسوبر امانیان`). Orthographic
+  differences that are not recognition errors (ZWNJ placement, `تأثیر`/`تاثیر`) are neutralised by the
+  normalisation on both sides; the model itself writes ZWNJ correctly (`پرنده‌ها`, `می‌رسید`).
+- **What was not done:** no model, decoder or beam configuration was changed (the engine revision is pinned
+  to the WebAssembly build), and no transcript was edited or invented. The sample set is small (20 clips) and
+  the two songs dominate the "all" figure; the per-group numbers above are the ones to quote.

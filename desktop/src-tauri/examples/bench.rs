@@ -102,29 +102,35 @@ fn main() {
         s.push_str(&w.text);
         s
     });
-    // the streaming path (what live recording uses): 0.32 s pushes, then finish
+    // the streaming path (what a live recording shows before any final pass): 0.32 s pushes, then finish;
+    // the words are tracked the way the app's transcript does (commit appends, replace rewrites)
     let t1 = Instant::now();
-    let session_words = engine.session(model_id, &code, beam).ok().map(|mut sess| {
-        let mut n = 0usize;
-        let mut count = |json: &str, n: &mut usize| {
+    let mut stream_words: Vec<serde_json::Value> = Vec::new();
+    let session_ok = engine.session(model_id, &code, beam).map(|mut sess| {
+        let mut apply = |json: &str, out: &mut Vec<serde_json::Value>| {
             if let Ok(serde_json::Value::Array(evs)) = serde_json::from_str::<serde_json::Value>(json) {
                 for e in evs {
-                    if e["type"] == "commit" {
-                        *n += e["words"].as_array().map(|w| w.len()).unwrap_or(0);
-                    } else if e["type"] == "replace" {
-                        *n = e["words"].as_array().map(|w| w.len()).unwrap_or(0);
+                    match e["type"].as_str() {
+                        Some("commit") => out.extend(e["words"].as_array().cloned().unwrap_or_default()),
+                        Some("replace") => *out = e["words"].as_array().cloned().unwrap_or_default(),
+                        _ => {}
                     }
                 }
             }
         };
         for seg in pcm.chunks(5120) {
-            let json = sess.push_json(seg).to_string();
-            count(&json, &mut n);
+            apply(&sess.push_json(seg).to_string(), &mut stream_words);
         }
-        let json = sess.finish_json().to_string();
-        count(&json, &mut n);
-        n
+        apply(&sess.finish_json().to_string(), &mut stream_words);
+    }).is_ok();
+    let session_text = stream_words.iter().enumerate().fold(String::new(), |mut s, (i, w)| {
+        let text = w["text"].as_str().unwrap_or("");
+        if text == "\n" || text == "\n\n" { s.push_str(text); return s; }
+        if i > 0 && w["join"].as_bool() != Some(true) { s.push(' '); }
+        s.push_str(text);
+        s
     });
+    let session_words = stream_words.len();
     let session_sec = t1.elapsed().as_secs_f64();
     let word_json: Vec<serde_json::Value> = words.iter().map(|w| serde_json::json!({ "text": w.text, "start": w.start, "end": w.end, "join": w.join })).collect();
     println!(
@@ -133,7 +139,7 @@ fn main() {
             "file": file, "lang": lang, "pack": file_name, "beam": beam, "lid": lid, "lid_sec": lid_sec,
             "load_sec": load_sec, "audio_sec": audio_sec, "decode_sec": decode_sec,
             "rtf": if audio_sec > 0.0 { decode_sec / audio_sec } else { 0.0 }, "speed": if decode_sec > 0.0 { audio_sec / decode_sec } else { 0.0 },
-            "words": words.len(), "text": text, "timeline": word_json, "session_words": session_words, "session_sec": session_sec,
+            "words": words.len(), "text": text, "timeline": word_json, "session_words": session_words, "session_text": session_text, "session_ok": session_ok, "session_sec": session_sec,
         })
     );
 }

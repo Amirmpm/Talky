@@ -20,6 +20,7 @@ def normalise(text, lang):
     text = unicodedata.normalize("NFC", text)
     text = text.translate(DROPS)
     text = text.replace("ي", "ی").replace("ك", "ک").replace("ۀ", "ه").replace("ة", "ه")
+    text = text.replace("أ", "ا").replace("إ", "ا").replace("ؤ", "و").replace("ٱ", "ا").replace("\u0654", "")  # hamza spellings
     text = text.replace("\u200c", " ")  # ZWNJ
     text = text.lower()
     text = PUNCT.sub(" ", text)
@@ -42,6 +43,31 @@ def edit_distance(a, b):
             cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
         prev = cur
     return prev[-1]
+
+
+def align(rw, hw):
+    """Word alignment of the normalised texts: yields (ref word, hyp word) for substitutions and deletions
+    (hyp word None) — the basis of the error analysis."""
+    n, m = len(rw), len(hw)
+    d = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        d[i][0] = i
+    for j in range(m + 1):
+        d[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (rw[i - 1] != hw[j - 1]))
+    pairs, i, j = [], n, m
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and d[i][j] == d[i - 1][j - 1] + (rw[i - 1] != hw[j - 1]):
+            if rw[i - 1] != hw[j - 1]:
+                pairs.append((rw[i - 1], hw[j - 1]))
+            i, j = i - 1, j - 1
+        elif i > 0 and d[i][j] == d[i - 1][j] + 1:
+            pairs.append((rw[i - 1], None)); i -= 1
+        else:
+            j -= 1
+    return pairs
 
 
 def metrics(ref, hyp, lang):
@@ -101,6 +127,8 @@ def main():
             row[f"beam{beam}"] = {"text": r["text"], **m, "audio_sec": round(r["audio_sec"], 2), "decode_sec": round(r["decode_sec"], 3),
                                   "rtf": round(r["rtf"], 4), "speed": round(r["speed"], 1), "load_sec": round(r["load_sec"], 3),
                                   "hyp_words": r["words"], "session_words": r.get("session_words")}
+            if beam == beams[0] and r.get("session_text") is not None:  # what a live recording shows before a final pass
+                row["stream"] = {"text": r["session_text"], **metrics(s["reference"], r["session_text"], s["lang"]), "session_sec": round(r.get("session_sec", 0), 3)}
         results.append(row)
         b1 = row.get(f"beam{beams[0]}", {})
         print(f"{s['id']:<28} {s['lang']} WER {b1.get('wer', float('nan')):.3f} CER {b1.get('cer', float('nan')):.3f} speed {b1.get('speed', 0):>6.1f}x  auto={row.get('auto_lang')} {'ok' if row.get('auto_correct_lang') else 'WRONG'}", file=sys.stderr)
@@ -112,12 +140,24 @@ def main():
         ec = sum(r[beam]["cer"] * len(normalise(r["reference"], r["lang"])) for r in rows if "wer" in r.get(beam, {}))
         aud = sum(r[beam]["audio_sec"] for r in rows if "audio_sec" in r.get(beam, {})); dec = sum(r[beam]["decode_sec"] for r in rows if "decode_sec" in r.get(beam, {}))
         n = len([r for r in rows if "wer" in r.get(beam, {})])
-        return {"n": n, "wer": ew / rw if rw else None, "cer": ec / rc if rc else None, "rtf": dec / aud if aud else None, "speed": aud / dec if dec else None} if n else {}
-    summary = {"all": {f"beam{b}": agg(results, f"beam{b}") for b in beams}}
+        return {"n": n, "wer": ew / rw if rw else None, "cer": ec / rc if rc else None, "rtf": dec / aud if aud and dec else None, "speed": aud / dec if dec else None} if n else {}
+    keys = [f"beam{b}" for b in beams] + ["stream"]
+    summary = {"all": {k: agg(results, k) for k in keys}}
     for key in sorted({r["lang"] for r in results}):
-        summary[f"lang:{key}"] = {f"beam{b}": agg([r for r in results if r["lang"] == key], f"beam{b}") for b in beams}
+        summary[f"lang:{key}"] = {k: agg([r for r in results if r["lang"] == key], k) for k in keys}
     for key in sorted({r["group"] for r in results if r["group"]}):
-        summary[f"group:{key}"] = {f"beam{b}": agg([r for r in results if r["group"] == key], f"beam{b}") for b in beams}
+        summary[f"group:{key}"] = {k: agg([r for r in results if r["group"] == key], k) for k in keys}
+    # the most frequent word errors (reference word → recognised word, or → nothing when dropped) per language
+    for key in sorted({r["lang"] for r in results}):
+        counts = {}
+        for r in results:
+            if r["lang"] == key and "text" in r.get(f"beam{beams[0]}", {}):
+                rn, hn = normalise(r["reference"], key).split(), normalise(r[f"beam{beams[0]}"]["text"], key).split()
+                for ref_w, hyp_w in align(rn, hn):
+                    counts[(ref_w, hyp_w)] = counts.get((ref_w, hyp_w), 0) + 1
+        top = sorted(counts.items(), key=lambda kv: -kv[1])
+        summary[f"errors:{key}"] = {"substituted_or_dropped_words": sum(counts.values()), "distinct": len(counts),
+                                    "top": [{"reference": a, "recognised": b, "count": c} for (a, b), c in top[:25] if c > 1]}
     if not a.no_auto:
         ok = [r for r in results if r.get("auto_correct_lang") is not None]
         summary["lid_accuracy"] = {"n": len(ok), "correct": sum(1 for r in ok if r["auto_correct_lang"])}
@@ -136,8 +176,15 @@ def main():
             if k == "lid_accuracy":
                 L.append(f"- **Language auto-detection**: {v['correct']} / {v['n']} clips assigned the right language"); continue
             if k.startswith("beam"): continue
+            if k.startswith("errors:"):
+                L.append(f"- **Recurring word errors ({k[7:]})**: {v['substituted_or_dropped_words']} substituted or dropped words, {v['distinct']} distinct; "
+                         + ", ".join(f"{e['reference']} → {e['recognised'] or '∅'} ({e['count']}×)" for e in v["top"][:10]))
+                continue
             for bk, s in v.items():
-                if s: L.append(f"- **{k} {bk}**: WER {s['wer']:.3f}, CER {s['cer']:.3f}, RTF {s['rtf']:.4f} ({s['speed']:.1f}× real time), n = {s['n']}")
+                if not s:
+                    continue
+                timing = f", RTF {s['rtf']:.4f} ({s['speed']:.1f}× real time)" if s.get("rtf") is not None else ""
+                L.append(f"- **{k} {bk}**: WER {s['wer']:.3f}, CER {s['cer']:.3f}{timing}, n = {s['n']}  (stream = the live transcript before a final pass)")
         open(a.md, "w", encoding="utf-8").write("\n".join(L) + "\n"); print("wrote", a.md)
 
 

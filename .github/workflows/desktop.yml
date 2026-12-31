@@ -161,6 +161,41 @@ jobs:
         run: powershell -ExecutionPolicy Bypass -File desktop/flowbar/build_windows.ps1
       - name: Build installers (with the Flow Bar bundled)
         run: npx -y @tauri-apps/cli@^2 build --bundles $BUNDLES --config desktop/src-tauri/tauri.flowbar.conf.json
+      - name: Model files for the network audit (official GitHub Pages source, sha256-verified)
+        shell: bash
+        run: |
+          mkdir -p /tmp/talky-models && cd /tmp/talky-models
+          for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do
+            curl -fsSL -o "$f.gz" "https://dkaraush.github.io/tinyasr/models/$f.gz"
+            gunzip -f "$f.gz"
+            want=$(python3 -c "import json;print(json.load(open('$GITHUB_WORKSPACE/desktop/models.json'))['known_sha256']['$f'])")
+            echo "$want  $f" | sha256sum -c -
+          done
+      - name: "Network audit on Windows (startup and idle — no connections at all)"
+        shell: pwsh
+        run: |
+          $models = Join-Path $env:LOCALAPPDATA "Talky\models"
+          New-Item -ItemType Directory -Force $models | Out-Null
+          New-Item -ItemType Directory -Force (Join-Path $env:APPDATA "Talky") | Out-Null
+          Copy-Item C:\tmp\talky-models\* $models            # Git Bash's /tmp is C:\tmp on the runner
+          Set-Content (Join-Path $env:APPDATA "Talky\settings.json") '{"ui":"en","onboarded":true}'
+          $exe = Resolve-Path desktop\src-tauri\target\release\talky.exe
+          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardError "$env:RUNNER_TEMP\app.err" -RedirectStandardOutput "$env:RUNNER_TEMP\app.out"
+          Start-Sleep -Seconds 20
+          $tree = @($p.Id) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | ForEach-Object { $_.ProcessId })
+          $seen = @{}
+          for ($i = 0; $i -lt 40; $i++) {
+            Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $seen["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.OwningProcess }
+            Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $seen["UDP $($_.LocalAddress):$($_.LocalPort)"] = $_.OwningProcess }
+            Start-Sleep -Milliseconds 250
+          }
+          $ready = Select-String -Path "$env:RUNNER_TEMP\app.err" -Pattern "talky: ready" -Quiet
+          $names = $tree | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          $lines = @("network audit (Windows): processes = $($names -join ', '); backend ready = $ready; internet sockets seen during startup and 10 s idle = $($seen.Count)") + @($seen.Keys | ForEach-Object { "  $_ (pid $($seen[$_]))" })
+          $lines | ForEach-Object { Add-Content "$env:GITHUB_STEP_SUMMARY" $_; Write-Host $_ }
+          if (-not $ready) { Get-Content "$env:RUNNER_TEMP\app.err" | Select-Object -Last 20; throw "the app did not become ready" }
+          if ($seen.Count -gt 0) { throw "network activity without a download" }
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
