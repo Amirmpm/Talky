@@ -55,8 +55,8 @@ Talky utilise exactement les mêmes binaires WebAssembly et les mêmes scripts d
 
 ## Bureau et mobile
 
-- **Bureau (Linux, Windows, macOS) :** une application native Tauri sur le même moteur — zone de notification, raccourcis globaux **maintenir pour enregistrer** et **démarrer/arrêter** (configurables), transcription en direct avec lecture par mot, téléchargements de modèles vérifiés et **insertion du texte dans n'importe quelle application** (le presse-papiers est restauré). La build Linux est compilée et testée ; les installeurs Windows et macOS sont produits par la CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)) et publiés sur [Releases](https://github.com/Amirmpm/Talky/releases) une fois leurs tests passés.
-- **Android :** application native avec enregistrement et reconnaissance locaux, gestion des modèles, édition et lecture par mot. L'APK sera publié sur la même page Releases.
+- **Bureau (Linux, Windows, macOS) :** une application native Tauri sur le même moteur — zone de notification, raccourcis globaux **maintenir pour enregistrer** et **démarrer/arrêter** (configurables), transcription en direct avec lecture par mot, téléchargements de modèles vérifiés et **insertion du texte dans n'importe quelle application** (le presse-papiers est restauré). La build Linux est compilée et testée ; les installeurs Windows et macOS sont produits par la CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)) et publiés sur [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) une fois leurs tests passés(les installateurs de 3.0.0 sont publiés, non signés).
+- **Android :** application native avec enregistrement et reconnaissance locaux, gestion des modèles, édition et lecture par mot. L'APK non signé de la version 3.0.0 est sur la page [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) (compilé par CI, pas encore testé sur appareil).
 
 ## Limitations connues
 

@@ -10,6 +10,9 @@ Honest list of limitations of the current product. Updated as limitations are fi
 ## Browser / deployment
 - Cloudflare Pages returns `index.html` with HTTP 200 for missing files (SPA fallback); the model downloader must validate content (magic bytes), never trust status 200.
 - Cache Storage (models) and IndexedDB (recordings) can be evicted by the browser under storage pressure; Talky requests persistent storage but cannot guarantee it.
+- Model storage belongs to one origin: talky.kanar.ir, talky-ddm.pages.dev and a self-hosted copy each keep their own models. Private windows do not keep them, a browser set to clear site data on exit downloads again, and Safari may evict site data after seven days without use. The Models panel shows whether the browser granted persistent storage.
+- The model files are not hosted on the app's own origin (Cloudflare Pages serves files up to 25 MiB; the packs are 30–38 MB gzip). They come from huggingface.co or the GitHub Pages mirror: the source that last delivered is tried first, a host that gives no answer within 10 s or no HTTP response is skipped while another source is waiting. Where both are blocked, packs can be imported from a file in the Models panel.
+- First visit: about 4 MB of auxiliary files plus the WebAssembly engine are fetched before the engine is ready, and one language pack (30–38 MB gzip) before the first recording; later visits load all of it from the device.
 - Cross-origin isolation (multi-threaded wasm) depends on COOP/COEP headers; on hosts that cannot send them the service-worker fallback is used, and on browsers without SharedArrayBuffer the engine runs single-threaded.
 
 ## Talky v2 baseline defects (found in audit, being fixed)

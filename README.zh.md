@@ -55,8 +55,8 @@ Talky 使用的 WebAssembly 二进制文件和 worker 脚本与官方 TinyASR �
 
 ## 桌面与移动端
 
-- **桌面版（Linux、Windows、macOS）：** 基于同一引擎的原生 Tauri 应用 —— 系统托盘、可自定义的全局**按住说话**和**开始/停止**快捷键、带单词回放的实时文字、经校验的模型下载，以及**插入到任意应用**（剪贴板会被恢复）。Linux 版本已完成构建和测试；Windows 和 macOS 安装包由 CI 生成（[desktop/README.md](desktop/README.md)、[架构](docs/engineering/DESKTOP_ARCHITECTURE.md)），在通过测试后发布到 [Releases](https://github.com/Amirmpm/Talky/releases) 页面。
-- **Android：** 原生应用，支持本地录音与识别、模型管理、编辑和单词回放。APK 将发布在同一 Releases 页面。
+- **桌面版（Linux、Windows、macOS）：** 基于同一引擎的原生 Tauri 应用 —— 系统托盘、可自定义的全局**按住说话**和**开始/停止**快捷键、带单词回放的实时文字、经校验的模型下载，以及**插入到任意应用**（剪贴板会被恢复）。Linux 版本已完成构建和测试；Windows 和 macOS 安装包由 CI 生成（[desktop/README.md](desktop/README.md)、[架构](docs/engineering/DESKTOP_ARCHITECTURE.md)），在通过测试后发布到 [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) 页面（3.0.0 安装包已发布，未签名）。
+- **Android：** 原生应用，支持本地录音与识别、模型管理、编辑和单词回放。3.0.0 版的未签名 APK 已发布在 [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) 页面（由 CI 构建，尚未在设备上测试）。
 
 ## 已知限制
 

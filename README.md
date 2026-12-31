@@ -55,8 +55,8 @@ Talky uses the exact same WebAssembly binaries and worker scripts as the officia
 
 ## Desktop and mobile
 
-- **Desktop (Linux, Windows, macOS):** a native Tauri app on the same engine — system tray, global **hold-to-record** and **start/stop** shortcuts you can change, live transcript with word playback, verified model downloads and **insert into any app** (clipboard is restored). The Linux build is built and self-tested headlessly; Windows and macOS installers are produced by CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)); installers are published on the [Releases](https://github.com/Amirmpm/Talky/releases) page once their CI jobs pass.
-- **Android:** in development — a native app with local recording and inference, model management, editing and word playback. The APK will be published on the same Releases page.
+- **Desktop (Linux, Windows, macOS):** a native Tauri app on the same engine — system tray, global **hold-to-record** and **start/stop** shortcuts you can change, live transcript with word playback, verified model downloads and **insert into any app** (clipboard is restored). The Linux build is built and self-tested headlessly; Windows and macOS installers are produced by CI ([desktop/README.md](desktop/README.md), [architecture](docs/engineering/DESKTOP_ARCHITECTURE.md)); the v3.0.0 installers (`.deb`, `.AppImage`, `.exe`, `.dmg`; not code-signed) are on the [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) page with `SHA256SUMS.txt`. The Linux build is self-tested in CI; the Windows and macOS installers are built there, but the app was not launched on those runners.
+- **Android (v3.0.0):** a native app with local recording and inference, model management, editing and word playback — the unsigned APK is on the [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) page (built in CI; not yet tested on a device).
 
 ### Desktop app
 

@@ -55,8 +55,8 @@ Talky, resmî TinyASR web demosuyla birebir aynı WebAssembly ikililerini ve wor
 
 ## Masaüstü ve mobil
 
-- **Masaüstü (Linux, Windows, macOS):** aynı motor üzerinde yerel bir Tauri uygulaması — sistem tepsisi, genel **basılı tutarak kaydet** ve **başlat/durdur** kısayolları (değiştirilebilir), sözcük çalmalı canlı metin, doğrulanmış model indirmeleri ve **metni herhangi bir uygulamaya ekleme** (pano geri yüklenir). Linux derlemesi oluşturuldu ve sınandı; Windows ve macOS yükleyicilerini CI üretir ([desktop/README.md](desktop/README.md), [mimari](docs/engineering/DESKTOP_ARCHITECTURE.md)) ve testlerini geçince [Releases](https://github.com/Amirmpm/Talky/releases) sayfasında yayımlanır.
-- **Android:** yerel kayıt ve tanıma, model yönetimi, düzenleme ve sözcük çalma özellikli yerel uygulama. APK aynı Releases sayfasında yayımlanır.
+- **Masaüstü (Linux, Windows, macOS):** aynı motor üzerinde yerel bir Tauri uygulaması — sistem tepsisi, genel **basılı tutarak kaydet** ve **başlat/durdur** kısayolları (değiştirilebilir), sözcük çalmalı canlı metin, doğrulanmış model indirmeleri ve **metni herhangi bir uygulamaya ekleme** (pano geri yüklenir). Linux derlemesi oluşturuldu ve sınandı; Windows ve macOS yükleyicilerini CI üretir ([desktop/README.md](desktop/README.md), [mimari](docs/engineering/DESKTOP_ARCHITECTURE.md)) ve testlerini geçince [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) sayfasında yayımlanır(3.0.0 yükleyicileri yayımlandı, imzasız).
+- **Android:** yerel kayıt ve tanıma, model yönetimi, düzenleme ve sözcük çalma özellikli yerel uygulama. 3.0.0 sürümünün imzasız APK'sı [Releases](https://github.com/Amirmpm/Talky/releases/tag/v3.0.0) sayfasında (CI'da derlendi, henüz aygıtta test edilmedi).
 
 ## Bilinen sınırlamalar
 
