@@ -101,16 +101,43 @@ replay; at stop, a final check. The host chooses the fallback language when tiny
 - **Hybrid cores (from the engine's notes):** pin the engine thread to the big cores (`sched_setaffinity` on the
   cores with the highest `cpu_capacity`) before the first session, then `set_threads(big-core count)`.
 
-## 5. Models
+## 5. Models — installed only on request
 
-The model directory holds `tinylid.bin`, `silero_vad.onnx`, `tinypar.tpar` and the language packs (`.tzf`). The app
-downloads and verifies them (magic, size, SHA-256, as the web app's model store does) into its application data
-directory and points `Engine::new` at it; packs are loaded by path when first needed and unloaded when memory is
-wanted. Nothing leaves the device: the core makes no network calls.
+The model directory holds `tinylid.bin`, `silero_vad.onnx`, `tinypar.tpar` and the language packs (`.tzf`), in the
+application data directory. **Nothing is downloaded on its own.** The only network client in the binary is `ureq`,
+used in one function (`models::download`), reached only from `download_model` — the Download / Resume / Retry
+buttons of the window (`downloader.rs`: one background thread, transfers queued per pack; pause keeps the partial
+file and resumes with HTTP Range, cancel removes it; progress, speed and remaining time are reported to the
+window). A recording, a transcription or the engine that needs a file which is not installed stops with a
+`need-model` message (`recorder::require_pack`, `state::engine_of`) and the window offers the download; a language
+switch during a recording whose model is missing reports `noinstall` and stays on the current language.
+
+Every file is verified before it is used or replaced (magic, size, SHA-256 against the pinned value, as the web
+app's model store does): a download is decompressed, checked and moved into place atomically. Because a check
+reads the whole file, its result is remembered for the process by (size, modification time) — a state query, a UI
+refresh or a recording start never hashes a file that has not changed; new or changed files are checked on a
+background thread and the window refreshes when the checks are done. Every app start checks every installed file
+once this way. Packs are loaded by path when first needed and unloaded when memory is wanted.
+
+## 5a. The Flow Bar
+
+`desktop/flowbar` is the supplied Python/Qt recording bar (`flowbar/flow.py`, used unchanged) plus a small
+bridge: `flowbar/__main__.py` reads one JSON object per line from the standard input (`state`, `level`, `quit`)
+and drives the bar through its thread-safe signal; the standard output carries `ready` / `exit`. PyInstaller
+bundles the Python runtime and PySide6 (Core, Gui, Widgets) into `talky-flowbar` (`build_linux.sh`,
+`build_windows.ps1`), so users do not need Python; the installer builds add it with
+`--config desktop/src-tauri/tauri.flowbar.conf.json`.
+
+The Rust app starts the bar once at launch (`flowbar.rs`), finds it in the packaged resources, next to its own
+program or through `TALKY_FLOWBAR`, and translates its own `talky` messages for it: recording (with the fixed or
+detected language as the subtitle), level (at most every 40 ms), the final pass (`busy`), the end (`done` with the
+word count, or "nothing was heard"), a missing model (`warning`) and errors. The bar never takes the keyboard
+focus (frameless, no-activate, transparent to clicks on Windows) and makes no network request. It is closed on
+exit; if the app dies, the closed pipe ends it too. Without the bar the app runs normally.
 
 ## 6. Status
 
 - `core/talky-core`: the engine wrapper (Rust API and C ABI), audio conversion, the event JSON, tests on the real
   model; `core-ci.yml` builds and tests it on Linux and Windows.
-- `desktop/`: the Tauri 2 app (tray, global hold/toggle shortcuts, verified model store, live transcript, word playback, text insertion, WAV file transcription) — built and self-tested on Linux (EXECUTION_LOG §10); Windows/macOS builds are defined in `.github/workflows/desktop.yml` and wait for the Actions queue. See `desktop/README.md`.
+- `desktop/`: the Tauri 2 app (tray, global hold/toggle shortcuts, model manager with downloads on request, first run, Persian/English/Russian interface, live transcript, word playback, the Flow Bar, text insertion, WAV file transcription) — built and self-tested on Linux, including the microphone lifecycle (24 checks), the window against a mocked backend (32 checks) and the bar (18 checks); the Windows installer and a Windows network check run in `.github/workflows/desktop.yml`. See `desktop/README.md`, `NETWORK_AUDIT.md` and `BENCHMARK_RESULTS.md` §5.
 - Installers for Linux, Windows and macOS and an Android APK were published in the v3.0.0 release (the Android app and the macOS build were removed from the project afterwards) (unsigned; the Linux packages need glibc 2.39 or newer). The Linux binary of the published `.deb` was run and self-tested after download.

@@ -20,7 +20,15 @@ Honest list of limitations of the current product. Updated as limitations are fi
 - Full transcript DOM rebuild on every engine event (F-2).
 - No word-level playback (F-3).
 
+## Engine accuracy (measured 2027-01-01, `BENCHMARK_RESULTS.md` §5)
+- Persian speech (clean and difficult, 8 clips): WER 15.0 % live, 13.5 % with the beam-4 final pass (enabled by default on desktop); clean read speech 3.7 %. Difficult conditions (noise, reverb, very fast speech) reach 22 %.
+- Singing is not recognised (the engine returns no text for most songs); language detection takes songs for English.
+- The live (streaming) transcript costs about 15× more CPU per second of audio than the whole-file decode (sentence re-decoding), still 2× faster than real time.
+- Language detection gives no verdict on strongly reverberant speech; the app then keeps the last detected language, or the interface language for the first recording.
+
 ## Desktop app
+- The Flow Bar needs a display session (X11 or Wayland on Linux; always available on Windows). It is bundled with the installer builds; a plain `cargo build` runs the app without it.
+- Device loss during a recording (unplugged microphone) is handled in code (`DeviceNotAvailable` ends the recording with a message and releases the stream) but could only be reviewed, not exercised, in the test environment, which has no audio hardware.
 - Builds are not code-signed: Windows SmartScreen and macOS Gatekeeper warn on first launch.
 - The Linux packages (`.deb`, `.AppImage`) are built on Ubuntu 24.04 and need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40, …); they do not run on Ubuntu 22.04 or Debian 12. The first publication of v3.0.0 came from a 26.04 runner (glibc 2.43) and was replaced by the packages built on 24.04.
 - Text insertion sends synthetic key presses: X11 only on Linux (Wayland is unsupported by the input library — use Copy instead), and the paste goes to whichever window has focus after Talky hides. Copied *files* in the clipboard cannot be preserved (text and images are).
