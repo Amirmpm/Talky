@@ -226,7 +226,7 @@ export class TranscriptView {
       this.paraEls = []; this.openEl = this.tailEl = this.caretEl = null;
       this.root.dir = "auto";
       this.root.textContent = this.model ? this.model.text() : "";
-      this.root.contentEditable = "plain-text";
+      try { this.root.contentEditable = "plaintext-only"; } catch { this.root.contentEditable = "true"; }  // plain text where supported; rich editing on older browsers
       this.root.classList.add("editing");
       this.root.focus();
     } else {
@@ -241,11 +241,11 @@ export class TranscriptView {
         edited.forEach((txt, i) => {
           if (i < paras.length) {
             const p = paras[i];
-            if (p.edited ? (p.text || "") !== txt : p.words.length && normWs(this.paraText(p)) !== normWs(txt)) { p.edited = true; p.text = txt; }
+            if (p.edited ? (p.text || "") !== txt : p.words.length && normWs(m.paraText(p)) !== normWs(txt)) { p.edited = true; p.text = txt; }
             else if (p.edited && (p.text || "") === txt) { /* stays edited */ }
           } else if (txt) m.paras.push({ words: [], open: [], tail: [], audio: null, lang: null, modelFile: null, durSec: 0, edited: true, text: txt });
         });
-        for (let i = edited.length; i < paras.length; i++) if (normWs(this.paraText(paras[i]))) m.paras.splice(m.paras.indexOf(paras[i]), 1);
+        for (let i = edited.length; i < paras.length; i++) if (normWs(m.paraText(paras[i]))) m.paras.splice(m.paras.indexOf(paras[i]), 1);
         m.paras = m.paras.filter(p => p.edited ? !!(p.text && p.text.trim()) : (p.words.length || p.open.length || p.tail.length || p === m.live));
       }
       this.rebuild();

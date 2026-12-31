@@ -18,11 +18,15 @@ const store = new ModelStore({
   onState: () => syncModelUI(),
 });
 const engine = new Engine({ store, hooks: {
-  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); setTimeout(preloadModel, 800); if (auto()) setTimeout(() => engine.ensureLid().catch(() => {}), 1500); },
+  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (queuedFile) { const f = queuedFile; queuedFile = null; transcribeFile(f); } if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); setTimeout(preloadModel, 800); if (auto()) setTimeout(() => engine.ensureLid().catch(() => {}), 1500); },
   onEvents: (ev, info) => onEvents(ev, info),
   onProgress: (done) => setPill("", `${t("transcribing")} ${nfi(Math.round(done * 100))}${pct()}`),
   onFileDone: (r) => onFileDone(r),
-  onError: (text) => { toast(t("errModel", text), "err"); setPill("err", String(text).slice(0, 80)); },
+  onError: (text) => {
+    toast(t("errModel", text), "err"); setPill("err", String(text).slice(0, 80));
+    if (fileBusy) { fileBusy = false; pendingFile = null; updateUI(); }  // a failed transcription must not leave the app busy
+    if (starting) { starting = false; updateUI(); }
+  },
   onCrash: () => { toast(t("workerCrash"), "err"); if (recording) stopRecording(true); },
 } });
 
@@ -36,14 +40,17 @@ let audioUrls = new Map();  // note id -> object URL of its recording
 const $set = (k, d) => Settings.get(k, d);
 
 // ---------------------------------------------------------------- helpers
-function toast(msg, kind = "", undoFn = null) {
+// kind: "" | "err"; undoFn: shown as an Undo button; onExpire: called when the message goes away without undo
+function toast(msg, kind = "", undoFn = null, onExpire = null) {
   $("toastText").textContent = msg;
   $("toast").className = "toast show " + kind;
   const ub = $("toastUndo");
-  if (undoFn) { ub.hidden = false; ub.onclick = () => { undoFn(); $("toast").classList.remove("show"); }; }
+  if (undoFn) { ub.hidden = false; ub.onclick = () => { clearTimeout(toast._t); toast._expire = null; undoFn(); $("toast").classList.remove("show"); }; }
   else { ub.hidden = true; ub.onclick = null; }
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => $("toast").classList.remove("show"), undoFn ? 5000 : 2800);
+  const expire = toast._expire; toast._expire = onExpire || null;
+  if (expire) expire();
+  toast._t = setTimeout(() => { $("toast").classList.remove("show"); toast._expire = null; if (onExpire) onExpire(); }, undoFn ? 5000 : 2800);
 }
 function setPill(kind, text) {
   const p = $("livePill");
@@ -110,7 +117,7 @@ function onFileDone({ rtf, lang }) {
     } else {
       p.durSec = pf.durSec || p.durSec;
       p.audio = pf.audio;
-      if (pf.wav) { const blob = pf.wav(); AudioStore.put(pf.audio.key, blob).then(() => { const n = notes.list.find(n => n.id === pf.noteId); if (n) { n.hasAudio = true; notes.save(); renderLibrary(); } }); }
+      if (pf.wav) { const blob = pf.wav(); AudioStore.put(pf.audio.key, blob).then(ok => { const n = notes.list.find(n => n.id === pf.noteId); if (ok && n) { n.hasAudio = true; notes.save(); renderLibrary(); } else if (!ok) toast(t("audioNotStored"), "err"); }); }
       setPill("done", t("doneRtf", langName(lang || p.lang), (1 / rtf).toFixed(1)));
     }
   }
@@ -205,7 +212,7 @@ async function stopRecording(silent = false) {
     const key = rec.noteId + ":" + rec.pi;
     audioUrls.set(key, url);
     p.audio = { src: url, durSec: p.durSec, key };
-    if (note) { AudioStore.put(key, blob).then(() => { note.hasAudio = true; notes.save(); renderLibrary(); }); }
+    if (note) { AudioStore.put(key, blob).then(ok => { if (ok) { note.hasAudio = true; notes.save(); renderLibrary(); } else toast(t("audioNotStored"), "err"); }); }
   }
   if (auto() && !rec.cleared) await finalCheck(rec);
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
@@ -297,8 +304,10 @@ async function switchTo(rec, r, sure = true) {
 }
 
 // ---------------------------------------------------------------- file transcription
+let queuedFile = null;  // chosen while the engine was still starting
 async function transcribeFile(f) {
-  if (!engine.ready || recording || fileBusy) return;
+  if (!engine.ready) { queuedFile = f; toast(t("engineQueued")); return; }
+  if (recording || fileBusy) return;
   if (f.size > 2 * 1024 * 1024 * 1024) return toast(t("fileBig"), "err");
   if (view.editing) view.setEditing(false);
   fileBusy = true;
@@ -505,6 +514,7 @@ $("pauseBtn").addEventListener("click", () => { if (recording) { recorder.toggle
 $("audioInput").addEventListener("change", () => { const f = $("audioInput").files[0]; $("audioInput").value = ""; if (f) transcribeFile(f); });
 $("filebtn").addEventListener("click", () => $("audioInput").click());
 $("emptyState").addEventListener("click", () => $("audioInput").click());
+$("emptyState").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("audioInput").click(); } });
 let dragDepth = 0;
 document.addEventListener("dragover", ev => ev.preventDefault());
 document.addEventListener("dragenter", ev => { ev.preventDefault(); if (++dragDepth === 1) document.body.classList.add("dragover"); });
@@ -554,12 +564,13 @@ function dlBtnFor(file) {
 }
 function renderComboList() {
   const q = $("langSearch").value.trim().toLowerCase(), list = $("comboList");
-  let html = `<div class="combo-item${modelSel === "auto" ? " selected" : ""}" data-v="auto">
+  const autoItem = `<div class="combo-item${modelSel === "auto" ? " selected" : ""}" data-v="auto">
     <div class="combo-item-info"><span class="combo-item-name">${esc(t("autoModel"))}</span>
     <span class="combo-item-sub">${esc(isRTL() ? "زبان گفتار به‌طور خودکار تشخیص داده می‌شود (tinylid)" : "the spoken language is detected automatically (tinylid)")}</span></div></div>`;
+  let html = (!q || t("autoModel").toLowerCase().includes(q) || "auto".includes(q)) ? autoItem : "";
   for (const [i, M] of MODELS.entries()) {
     const subs = M.langs.slice(0, 6).map(langName).join(" · ") + (M.langs.length > 6 ? " …" : "");
-    if (q && !(packTitle(M) + " " + M.en + " " + subs + " " + M.file).toLowerCase().includes(q)) continue;
+    if (q && !(packTitle(M) + " " + M.en + " " + M.langs.map(langName).join(" ") + " " + M.file).toLowerCase().includes(q)) continue;
     const st = stateOf(M.file);
     const dl = st === "not_downloaded" || st === "failed" || st === "interrupted" ? `<button class="combo-dl-btn" data-dl="${esc(M.file)}">${esc(st === "not_downloaded" ? t("download") : t("retry"))}</button>` : "";
     html += `<div class="combo-item${String(i) === modelSel ? " selected" : ""}" data-v="${i}">
@@ -682,6 +693,8 @@ function renderLibrary() {
     const el = document.createElement("div");
     el.className = `lib-item${n.id === notes.activeId ? " active" : ""}`;
     el.dataset.id = n.id;
+    el.tabIndex = 0; el.setAttribute("role", "button");  // reachable and openable from the keyboard
+    if (n.id === notes.activeId) el.setAttribute("aria-current", "true");
     const wc = n.text?.trim() ? n.text.trim().split(/\s+/).length : 0;
     el.innerHTML = `<div class="lib-item-top"><span class="lib-item-title">${esc(n.title || t("untitled"))}</span>
       <div class="lib-item-actions"><button class="lib-mini-btn danger" data-del="${n.id}" type="button" aria-label="${esc(t("remove"))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div></div>
@@ -690,6 +703,27 @@ function renderLibrary() {
     list.appendChild(el);
   }
 }
+// keyboard: from the search box into the list, through the items, Enter or Space opens, Home/End jump
+function focusLibItem(i) {
+  const items = [...document.querySelectorAll("#libList .lib-item")];
+  (items[Math.max(0, Math.min(items.length - 1, i))] || $("libSearch")).focus();
+}
+$("libSearch").addEventListener("keydown", ev => {
+  const items = document.querySelectorAll("#libList .lib-item");
+  if (ev.key === "ArrowDown") { ev.preventDefault(); focusLibItem(items.length ? 0 : 0); }
+  else if (ev.key === "Enter") { ev.preventDefault(); const it = document.querySelector("#libList .lib-item.active") || document.querySelector("#libList .lib-item"); if (it) it.click(); }
+});
+$("libList").addEventListener("keydown", ev => {
+  const items = [...document.querySelectorAll("#libList .lib-item")];
+  const i = items.indexOf(document.activeElement);
+  if (i < 0) return;
+  if (ev.key === "ArrowDown") { ev.preventDefault(); focusLibItem(i + 1); }
+  else if (ev.key === "ArrowUp") { ev.preventDefault(); focusLibItem(i - 1); }
+  else if (ev.key === "Home") { ev.preventDefault(); focusLibItem(0); }
+  else if (ev.key === "End") { ev.preventDefault(); focusLibItem(items.length - 1); }
+  else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); items[i].click(); }
+  else if (ev.key === "Backspace" || ev.key === "Escape") { ev.preventDefault(); $("libSearch").focus(); }
+});
 $("libList").addEventListener("click", async ev => {
   const del = ev.target.closest("[data-del]");
   if (del) { ev.stopPropagation(); deleteNote(del.dataset.del); return; }
@@ -701,6 +735,7 @@ $("newNoteBtn").addEventListener("click", () => { if (recording || fileBusy) ret
 $("libSearch").addEventListener("input", renderLibrary);
 function createNewNote() {
   if (view.editing) view.setEditing(false);
+  saveNow();  // the current note keeps its latest text
   player.stop();
   const n = notes.create();
   transcript.paras = [];
@@ -718,6 +753,7 @@ function loadNoteIntoEditor(n) {
 $("docTitle").addEventListener("input", () => { const n = notes.active; if (n) { n.title = $("docTitle").value.trim(); notes.save(); renderLibrary(); } });
 async function loadNote(id) {
   const n = notes.list.find(x => x.id === id); if (!n) return;
+  saveNow();  // the note being left is written before its live transcript is replaced
   if (view.editing) view.setEditing(false);
   notes.activeId = id;
   player.stop();
@@ -732,13 +768,19 @@ async function loadNote(id) {
 }
 function deleteNote(id) {
   const idx = notes.list.findIndex(n => n.id === id); if (idx < 0) return;
+  if (notes.activeId !== id) saveNow();  // another note is deleted: the active one keeps its latest text
   const [n] = notes.list.splice(idx, 1); notes.save();
   for (const [k, u] of audioUrls) if (k.startsWith(id + ":")) { URL.revokeObjectURL(u); audioUrls.delete(k); }
-  for (let i = 0; i < (n.paras?.length || 1); i++) AudioStore.delete(id + ":" + i);
   const active = notes.activeId === id;
-  if (active) { notes.activeId = notes.list[0]?.id || null; transcript.paras = []; view.rebuild(); updateStats(); loadNoteIntoEditor(notes.active); }
+  notes.activeId = active ? (notes.list[0]?.id || null) : notes.activeId;
+  if (active) {
+    if (notes.active) loadNote(notes.activeId);  // the next note (text and audio) goes into the editor
+    else { transcript.paras = []; view.rebuild(); updateStats(); loadNoteIntoEditor(null); }
+  }
   renderLibrary();
-  toast(t("deleted"), "", () => { notes.restore(n, idx); renderLibrary(); });
+  // the recording is deleted only once the undo time is over, so Undo brings the note back complete
+  toast(t("deleted"), "", () => { notes.restore(n, idx); if (active) loadNote(id); else renderLibrary(); },
+    () => { for (let i = 0; i < (n.paras?.length || 1); i++) AudioStore.delete(id + ":" + i); });
 }
 window.addEventListener("pagehide", () => { saveNow(); if (recording) stopRecording(true); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
@@ -943,4 +985,4 @@ function preloadModel() {
   const file = MODELS[auto() ? MODEL_OF[lastLang()] : +modelSel].file;
   if (store.get(file).state === "verified") engine.ensureModel(file).catch(() => {});
 }
-window.talky = { transcript, view, engine, store, recorder, notes, player, get recording() { return recording; }, get fileBusy() { return fileBusy; }, get pendingFile() { return pendingFile; }, MODEL_OF, MODELS };
+window.talky = { transcript, view, engine, store, recorder, notes, player, audioStore: AudioStore, get recording() { return recording; }, get fileBusy() { return fileBusy; }, get pendingFile() { return pendingFile; }, MODEL_OF, MODELS };

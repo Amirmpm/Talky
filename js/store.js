@@ -58,14 +58,16 @@ export const AudioStore = {
       rq.onerror = () => rej(rq.error);
     });
   },
+  // true when the recording is stored; false when it is not (quota, private mode, a blocked database): the caller tells the user
   async put(id, blob) {
     try {
       const db = await this.open();
-      await new Promise((res, rej) => { const tx = db.transaction("a", "readwrite"); tx.objectStore("a").put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      await new Promise((res, rej) => { const tx = db.transaction("a", "readwrite"); tx.objectStore("a").put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error("aborted")); });
       const keys = await new Promise((res, rej) => { const rq = db.transaction("a").objectStore("a").getAllKeys(); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
       const order = keys.filter(k => typeof k === "string" && k.startsWith("n-")).sort().reverse();  // ids embed a timestamp: newest first
       for (const k of order.slice(MAX_AUDIO)) await this.delete(k);
-    } catch {}
+      return true;
+    } catch { return false; }
   },
   async get(id) {
     try { const db = await this.open(); return await new Promise((res, rej) => { const rq = db.transaction("a").objectStore("a").get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error); }); } catch { return null; }
