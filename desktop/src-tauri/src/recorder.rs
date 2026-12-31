@@ -417,6 +417,11 @@ fn run(
             return;
         }
     };
+    // TALKY_TEST_PANIC=1 is a test hook: it fails the recorder right after the microphone was opened, to
+    // check that the busy state and the microphone are released even then (never active unless set)
+    if std::env::var_os("TALKY_TEST_PANIC").is_some() {
+        panic!("test panic after the microphone was opened");
+    }
     let code = m.code(pack, &lang);
     let mut live = match engine.session(model_id, &code, 1) {
         Ok(s) => Live { session: s, model_id, pack, lang: lang.clone(), code },

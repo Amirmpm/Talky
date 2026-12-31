@@ -61,6 +61,8 @@ hardware. `desktop/selftest.sh` uses it together with Xvfb and xdotool to start 
 global toggle shortcut and checks the transcript. The hook reads a file only; it is never active unless the
 variable is set. `TALKY_FLOWBAR=<program>` points the app at a Flow Bar program of your choice (a development
 checkout, for example); without it the bundled one next to the app is used.
+`TALKY_TEST_PANIC=1` makes the recorder fail right after the microphone was opened, to check that the busy
+state and the microphone are released even then (used by the microphone lifecycle test; never active unless set).
 
 ## Known limitations
 
