@@ -24,6 +24,7 @@ const S = {
     checking: "در حال بررسی…", unverified: "بدون هش مرجع", corrupted: "ناسالم", auxTitle: "فایل‌های کمکی (تشخیص زبان، نقطه‌گذاری، VAD)", purge: "حذف همهٔ مدل‌ها",
     source: "منبع: Hugging Face، سپس GitHub Pages (رسمی TinyASR)", settingsTitle: "تنظیمات", settingsSub: "همه‌چیز فقط روی همین دستگاه ذخیره می‌شود.",
     langLabel: "زبان گفتار", langAuto: "تشخیص خودکار (tinylid)", langHint: "در هر ضبط یک زبان تشخیص داده می‌شود.",
+    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد",
     finalPass: "پردازش نهایی با دقت بالاتر (beam 4)", finalPassHint: "کمی کندتر؛ متن نهایی را با زمینهٔ کامل دوباره رمزگشایی می‌کند.",
     holdKey: "میان‌بر «نگه‌دار برای ضبط»", holdKeyHint: "سراسری، در همهٔ برنامه‌ها؛ رها کردن کلید ضبط را پایان می‌دهد.",
     toggleKey: "میان‌بر «شروع/توقف»", toggleKeyHint: "سراسری؛ هر بار زدن، ضبط را شروع یا متوقف می‌کند.",
@@ -63,6 +64,7 @@ const S = {
     checking: "Checking…", unverified: "No reference hash", corrupted: "Damaged", auxTitle: "Auxiliary files (language ID, punctuation, VAD)", purge: "Remove all models",
     source: "Sources: Hugging Face, then GitHub Pages (official TinyASR)", settingsTitle: "Settings", settingsSub: "Everything is stored on this device only.",
     langLabel: "Spoken language", langAuto: "Auto-detect (tinylid)", langHint: "One language is recognised per recording.",
+    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found",
     finalPass: "Higher-accuracy final pass (beam 4)", finalPassHint: "Slightly slower; re-decodes the final text with full context.",
     holdKey: "Hold-to-record shortcut", holdKeyHint: "Global, in every app; releasing the key ends the recording.",
     toggleKey: "Start/stop toggle shortcut", toggleKeyHint: "Global; each press starts or stops a recording.",
@@ -102,6 +104,7 @@ const S = {
     checking: "Проверка…", unverified: "Нет эталонного хеша", corrupted: "Повреждён", auxTitle: "Вспомогательные файлы (определение языка, пунктуация, VAD)", purge: "Удалить все модели",
     source: "Источники: Hugging Face, затем GitHub Pages (официальный TinyASR)", settingsTitle: "Настройки", settingsSub: "Всё хранится только на этом устройстве.",
     langLabel: "Язык речи", langAuto: "Автоопределение (tinylid)", langHint: "На каждую запись распознаётся один язык.",
+    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден",
     finalPass: "Более точная финальная обработка (beam 4)", finalPassHint: "Немного медленнее; повторно распознаёт итоговый текст с полным контекстом.",
     holdKey: "Горячая клавиша «удерживать для записи»", holdKeyHint: "Глобальная, в любом приложении; отпускание клавиши завершает запись.",
     toggleKey: "Горячая клавиша «старт/стоп»", toggleKeyHint: "Глобальная; каждое нажатие начинает или останавливает запись.",
@@ -417,6 +420,7 @@ function scheduleRefresh() {
 }
 async function refreshState() {
   st = await invoke("get_state");
+  if (!st.mics) { try { st.mics = await invoke("mic_devices"); } catch { st.mics = []; } }  // the input devices for Settings → Microphone
   for (const d of st.downloads) {  // finished transfers are not shown any more
     if (d.state === "done" || d.state === "cancelled") { dl.delete(d.file); continue; }
     const x = transferFor(d.file); Object.assign(x, { state: d.state, current: d.current, error: d.error }); if (d.state !== "downloading") x.bytes = d.bytes, x.total = d.total;
@@ -549,6 +553,7 @@ function renderSettings() {
   body.innerHTML =
     row(T.uiLang, "", sel("ui", s.ui, [["fa", "فارسی"], ["en", "English"], ["ru", "Русский"]])) +
     row(T.langLabel, T.langHint, sel("lang", s.lang, [["auto", T.langAuto], ...st.langs.map(l => [l.code, l.name])])) +
+    row(T.mic, T.micHint, micPick(s.mic)) +
     row(T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint"), "mint") +
     row(T.holdKey, T.holdKeyHint, key("holdKey", s.holdKey)) +
     row(T.toggleKey, T.toggleKeyHint, key("toggleKey", s.toggleKey)) +
@@ -564,6 +569,8 @@ function renderSettings() {
 
   body.querySelectorAll("select[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.dataset.k === "threads" ? +el.value : el.value })));
   body.querySelectorAll("button[data-cap]").forEach(b => b.addEventListener("click", () => capture(b.dataset.cap, b)));
+  const refresh = body.querySelector("#micRefresh");
+  if (refresh) refresh.addEventListener("click", refreshMics);
 }
 // The pastel dot before a switched setting is coloured while the switch is on (as the switch's own colour).
 function paintDots() {
@@ -571,6 +578,17 @@ function paintDots() {
     const input = r.querySelector("input[data-k]"), dot = r.querySelector(".lbl .dot");
     if (input && dot) dot.classList.toggle("on", input.checked);
   });
+}
+// Settings → Microphone: the input devices of the system (or a note that there is none) and a refresh button
+function micPick(current) {
+  const options = (st.mics || []).map(name => `<option value="${esc(name)}" ${name === current ? "selected" : ""}>${esc(name)}</option>`).join("");
+  return `<div class="mic-pick"><select class="styled-select" data-k="mic" ${st.mics && !st.mics.length ? "disabled" : ""}><option value="">${esc(T.micDefault)}</option>${options}</select>` +
+    (st.mics && !st.mics.length ? `<small class="mic-none">${esc(T.noMic)}</small>` : "") + `<button class="mini" id="micRefresh" title="${esc(T.micRefresh)}">↻</button></div>`;
+}
+async function refreshMics() {
+  st.mics = await invoke("mic_devices");
+  const body = $("settingsBody");
+  if (body.querySelector("select[data-k='mic']")) renderSettings();
 }
 function capture(key, btn) {
   btn.classList.add("capturing"); btn.textContent = T.pressKeys;

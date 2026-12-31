@@ -571,7 +571,8 @@ document.addEventListener("drop", ev => { ev.preventDefault(); dragDepth = 0; do
 async function refreshMicList() {
   const devs = await listMicrophones();
   const sel = $("micSel");
-  if (devs.length < 2) { sel.hidden = true; return; }
+  sel.setAttribute("aria-label", t("micLabel"));
+  if (!devs.length) { sel.hidden = true; return; }  // shown as soon as there is one input to choose (the owner asked for a visible source picker)
   const saved = $set("mic", "");
   sel.innerHTML = `<option value="">${esc(t("micDefault"))}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t("micN", nfi(i + 1)))}</option>`).join("");
   sel.hidden = false;
@@ -1122,6 +1123,7 @@ if (window.isSecureContext && "serviceWorker" in navigator) {
   if (notes.active?.hasAudio) loadNote(notes.active.id); else { view.setModel(transcript); }
   refreshMicList().catch(() => {});
   document.addEventListener("pointerup", () => refreshMicList().catch(() => {}), { once: true });
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => refreshMicList().catch(() => {}));  // a microphone plugged in or out
   maybeOnboard();
   await store.init();
   // the shell is interactive first; the engine starts in the next idle moment (or 1.2 s later at most)

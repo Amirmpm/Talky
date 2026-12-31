@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "tray",
+  "description": "The tray menu window: it only listens to the app's own 'talky-tray' events. Its choices go through the app's tray_action command; no filesystem, HTTP or shell access is granted to the page.",
+  "windows": ["tray"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

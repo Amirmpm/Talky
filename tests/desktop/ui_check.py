@@ -54,6 +54,7 @@ window.__TAURI__ = {
     switch (cmd) {
       case "get_state": return JSON.parse(JSON.stringify(s));
       case "set_settings": Object.assign(s.settings, args.patch); return JSON.parse(JSON.stringify(s.settings));
+      case "mic_devices": return ["Fake Microphone", "Stereo Mix (Realtek High Definition Audio)"];
       case "download_model": {
         const file = args.file; s.downloads = s.downloads.filter(d => d.file !== file);
         if (m.failNext) {  // the test asks for a failing download
@@ -202,6 +203,15 @@ with sync_playwright() as p:
     check("Escape closes the models dialog", not page.evaluate("() => document.getElementById('modelsModal').classList.contains('open')"))
     page.click("#settingsBtn")
     page.wait_for_selector("#settingsModal.open")
+    check("Settings list the audio inputs with the system default (the microphone picker)",
+          page.locator("#settingsBody select[data-k='mic']").count() == 1 and page.locator("#settingsBody select[data-k='mic'] option").count() == 3
+          and "Stereo Mix" in page.inner_text("#settingsBody select[data-k='mic']"))
+    page.select_option("#settingsBody select[data-k='mic']", "Stereo Mix (Realtek High Definition Audio)")
+    page.wait_for_timeout(200)
+    saved_mic = [p for p in page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'set_settings').map(c => c[1].patch)") if "mic" in p]
+    check("Choosing an input device saves it", bool(saved_mic) and saved_mic[-1]["mic"] == "Stereo Mix (Realtek High Definition Audio)")
+    page.select_option("#settingsBody select[data-k='mic']", "")
+    page.wait_for_timeout(200)
     check("Settings open with the interface language, the language and the Flow Bar switch",
           page.locator("#settingsBody select[data-k='ui']").count() == 1 and page.locator("#settingsBody input[data-k='flowBar']").count() == 1 and page.is_checked("#settingsBody input[data-k='flowBar']"))
     # ---- the pastel switches: a click on the switch flips the setting and saves it; the dot follows

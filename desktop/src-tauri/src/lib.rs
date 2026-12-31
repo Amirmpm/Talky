@@ -16,22 +16,17 @@ use state::{AppState, Last, Msg, RecState};
 
 use state::new_state;
 mod text;
+mod tray_menu;
 
 use serde::Serialize;
 use std::str::FromStr;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-struct TrayItems {
-    record: MenuItem<tauri::Wry>,
-    insert: MenuItem<tauri::Wry>,
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -254,6 +249,12 @@ async fn insert_text(app: AppHandle, text: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || text::insert(&text, &mode)).await.map_err(|e| e.to_string())?
 }
 
+/// The audio input devices the user can choose between (Settings → Microphone).
+#[tauri::command]
+fn mic_devices() -> Vec<String> {
+    recorder::input_devices()
+}
+
 #[tauri::command]
 fn stop_recording(app: AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
@@ -265,7 +266,7 @@ fn stop_recording(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-fn toggle(app: &AppHandle) {
+pub(crate) fn toggle(app: &AppHandle) {
     let state = app.state::<AppState>();
     let starting = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Starting { .. });
     if starting {
@@ -285,7 +286,7 @@ fn toggle(app: &AppHandle) {
     }
 }
 
-fn insert_last(app: &AppHandle) {
+pub(crate) fn insert_last(app: &AppHandle) {
     let state = app.state::<AppState>();
     let text = state.last.lock().unwrap_or_else(|e| e.into_inner()).text.clone();
     if text.is_empty() {
@@ -438,6 +439,10 @@ fn quit(app: AppHandle) {
     app.exit(0)
 }
 
+fn open_recordings_cmd(app: &AppHandle) -> Result<(), String> {
+    open_recordings(app.clone())
+}
+
 #[tauri::command]
 fn open_recordings(_app: AppHandle) -> Result<(), String> {
     let dir = state::recordings_dir();
@@ -498,12 +503,7 @@ fn register_shortcuts(app: &AppHandle, s: &Settings) -> Result<(), String> {
 }
 
 fn update_tray(app: &AppHandle) {
-    if let Some(items) = app.try_state::<TrayItems>() {
-        let state = app.state::<AppState>();
-        let recording = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. });
-        let _ = items.record.set_text(if recording { "Stop recording" } else { "Start recording" });
-        let _ = items.insert.set_enabled(!state.last.lock().unwrap_or_else(|e| e.into_inner()).text.is_empty());
-    }
+    tray_menu::refresh(app); // an open menu shows the current recording state
     if let Some(tray) = app.tray_by_id("main") {
         let state = app.state::<AppState>();
         let recording = matches!(&*state.rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Recording { .. });
@@ -513,31 +513,21 @@ fn update_tray(app: &AppHandle) {
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     eprintln!("talky: building tray");
-    let show = MenuItem::with_id(app, "show", "Show Talky", true, None::<&str>)?;
-    let record = MenuItem::with_id(app, "record", "Start recording", true, None::<&str>)?;
-    let insert = MenuItem::with_id(app, "insert", "Insert last transcript", false, None::<&str>)?;
-    let sep = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &record, &insert, &sep, &quit])?;
+    // one icon: a left-click shows the window, a right-click opens the menu (a window of the app, see tray_menu.rs)
     TrayIconBuilder::with_id("main")
         .icon(app.default_window_icon().unwrap().clone())
-        .menu(&menu)
-        .show_menu_on_left_click(false)
         .tooltip("Talky")
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "show" => show_window(app.clone()),
-            "record" => toggle(app),
-            "insert" => insert_last(app),
-            "quit" => app.exit(0),
-            _ => {}
-        })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                show_window(tray.app_handle().clone());
+            if let TrayIconEvent::Click { button, button_state: MouseButtonState::Up, .. } = event {
+                let app = tray.app_handle().clone();
+                match button {
+                    MouseButton::Left => show_window(app),
+                    MouseButton::Right => tray_menu::open(&app),
+                    _ => {}
+                }
             }
         })
         .build(app)?;
-    app.manage(TrayItems { record, insert });
     update_tray(app);
     Ok(())
 }
@@ -557,7 +547,7 @@ pub fn run() {
         .manage(new_state())
         .invoke_handler(tauri::generate_handler![
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
-            pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text,
+            pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, tray_menu::tray_action,
             show_window, quit, open_recordings
         ])
         .setup(move |app| {
@@ -569,6 +559,15 @@ pub fn run() {
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
             bar::start(&handle);
             eprintln!("talky: ready");
+            // TALKY_TEST_TRAY=1 (build tests): open the tray menu once, as a right-click on the tray icon would
+            if std::env::var("TALKY_TEST_TRAY").as_deref() == Ok("1") {
+                let app = handle.clone();
+                let _ = std::thread::Builder::new().name("talky-test-tray".into()).spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                    tray_menu::open(&app);
+                    eprintln!("talky: test tray menu opening");
+                });
+            }
             // TALKY_TEST_SESSION=1 (build tests): one session started from outside the window, as a shortcut
             // would start it, a few seconds after the app is ready — the transcript is typed into the
             // foreground window (the test puts a text box there)
@@ -590,6 +589,12 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "tray" {
+                if let tauri::WindowEvent::Focused(false) = event {
+                    tray_menu::lost_focus(window.app_handle()); // the menu closes when it loses the focus
+                }
+                return;
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle();
                 let keep = app.state::<AppState>().settings.get().close_to_tray;

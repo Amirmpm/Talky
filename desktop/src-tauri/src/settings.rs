@@ -18,6 +18,8 @@ pub struct Settings {
     pub toggle_key: String,
     /// how text is inserted into other apps: "paste" (clipboard, restored afterwards) or "type"
     pub insert_mode: String,
+    /// the input device recordings use ("" = the system default): a microphone, Stereo Mix, ...
+    pub mic: String,
     /// closing the window keeps Talky in the tray
     pub close_to_tray: bool,
     /// insert the transcript into the previously focused app right after recording stops
@@ -54,6 +56,7 @@ impl Default for Settings {
             toggle_key: "Ctrl+Alt+R".into(),
             // Windows: direct typing needs no clipboard round trip; X11: the paste key is the reliable route
             insert_mode: if cfg!(windows) { "type".into() } else { "paste".into() },
+            mic: String::new(),
             close_to_tray: true,
             auto_insert: true, // a session started from a shortcut ends in the app the user is working in
             keep_audio: true,

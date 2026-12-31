@@ -278,7 +278,26 @@ struct Capture {
     stream: Option<cpal::Stream>,
 }
 
-fn open_capture() -> Result<Capture, String> {
+/// The names of the audio input devices (microphones, Stereo Mix, ...) in the system's order.
+pub fn input_devices() -> Vec<String> {
+    let host = cpal::default_host();
+    host.input_devices().map(|devices| devices.filter_map(|d| d.name().ok()).collect()).unwrap_or_default()
+}
+
+/// The chosen input device, or the system default when none is chosen (or the chosen one is gone).
+fn input_device(mic: &str) -> Option<cpal::Device> {
+    let host = cpal::default_host();
+    if mic.is_empty() {
+        return host.default_input_device();
+    }
+    let chosen = host.input_devices().ok().and_then(|mut devices| devices.find(|d| d.name().map(|n| n == mic).unwrap_or(false)));
+    if chosen.is_none() {
+        eprintln!("talky: input device {mic:?} is not available; using the default");
+    }
+    chosen.or_else(|| host.default_input_device())
+}
+
+fn open_capture(mic: &str) -> Result<Capture, String> {
     if let Some(path) = std::env::var_os("TALKY_FAKE_MIC") {
         let bytes = fs::read(&path).map_err(|e| format!("TALKY_FAKE_MIC: {e}"))?;
         let (ch, rate, data) = wav_raw(&bytes)?;
@@ -295,8 +314,7 @@ fn open_capture() -> Result<Capture, String> {
         }).map_err(|e| e.to_string())?;
         return Ok(Capture { channels: ch, rate, rx, dropped: Arc::new(AtomicU64::new(0)), lost: Arc::new(AtomicBool::new(false)), stream: None });
     }
-    let host = cpal::default_host();
-    let device = host.default_input_device().ok_or("No microphone is available")?;
+    let device = input_device(mic).ok_or("No microphone is available")?;
     let cfg = device.default_input_config().map_err(|e| format!("Cannot open the microphone: {e}"))?;
     let fmt = cfg.sample_format();
     let scfg: cpal::StreamConfig = cfg.into();
@@ -422,7 +440,7 @@ fn run(
     let m = manifest();
     // ---- open the microphone on this thread (a cpal stream is not Send). TALKY_FAKE_MIC=<wav> is a test
     // hook: it feeds a WAV file at the microphone's pace so the whole pipeline can run headlessly. ----
-    let Capture { channels, rate: src_rate, rx, dropped, lost, stream } = match open_capture() {
+    let Capture { channels, rate: src_rate, rx, dropped, lost, stream } = match open_capture(&settings.mic) {
         Ok(c) => c,
         Err(e) => {
             fail(app, id, &lang, &e, &done);

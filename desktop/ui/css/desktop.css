@@ -673,3 +673,9 @@ html[dir="rtl"] #settingsBody input[type="checkbox"]:active:checked::before {
   font-weight: 600;
   box-shadow: var(--shadow-lg);
 }
+
+/* Settings → Microphone: the device list with a refresh button */
+.mic-pick { display: flex; align-items: center; gap: 6px; }
+.mic-pick select { min-width: 180px; max-width: 260px; }
+.mic-pick .mini { min-width: 34px; padding: 0 8px; font-size: 15px; line-height: 1; }
+.mic-none { color: var(--err); font-size: 11px; }
