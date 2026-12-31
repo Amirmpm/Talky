@@ -17,6 +17,10 @@ foreach ($m in $excludes) { $args += @("--exclude-module", $m) }
 $args += @("flowbar_entry.py")
 & .venv\Scripts\python.exe @args
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
+# the app bundles ONE archive (the app unpacks it once at the first start)
+if (Test-Path dist\talky-flowbar.tar.gz) { Remove-Item dist\talky-flowbar.tar.gz }
+tar -C dist -czf dist\talky-flowbar.tar.gz talky-flowbar
+if ($LASTEXITCODE -ne 0) { throw "packing the Flow Bar failed" }
 Write-Host ""
-Write-Host "Flow Bar built: desktop/flowbar/dist/talky-flowbar/talky-flowbar.exe"
-Get-ChildItem dist\talky-flowbar | Measure-Object -Property Length -Sum | ForEach-Object { "size: {0:N0} MB" -f ($_.Sum / 1MB) }
+Write-Host "Flow Bar built: desktop/flowbar/dist/talky-flowbar/talky-flowbar.exe (archive dist\talky-flowbar.tar.gz)"
+Get-ChildItem dist\talky-flowbar -Recurse -File | Measure-Object -Property Length -Sum | ForEach-Object { "size: {0:N0} MB" -f ($_.Sum / 1MB) }

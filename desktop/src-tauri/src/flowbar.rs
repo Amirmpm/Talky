@@ -8,6 +8,7 @@
 //! not know about it. Without the bar (not built, or it failed) the app simply runs without it.
 use crate::state::{AppState, Msg};
 use serde_json::{json, Value};
+use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -99,33 +100,111 @@ fn words(ui: &str, n: usize) -> String {
     }
 }
 
-/// Where the bar's program is: the packaged resources, next to the app's own program, the `TALKY_FLOWBAR`
-/// variable (a launcher script or the program itself), or — in a development checkout — the PyInstaller output.
-fn locate(app: &AppHandle) -> Option<PathBuf> {
-    let exe_in = |dir: &Path| {
-        let p = dir.join(EXE);
-        p.is_file().then_some(p)
-    };
+/// Where the bar comes from.
+enum Source {
+    /// a ready program: `TALKY_FLOWBAR`, a development build, or the result of an earlier unpacking
+    Program(PathBuf),
+    /// the archive bundled with the installer, unpacked once into the app's data directory
+    Archive(PathBuf),
+}
+
+const ARCHIVE: &str = "talky-flowbar.tar.gz";
+
+fn exe_in(dir: &Path) -> Option<PathBuf> {
+    let p = dir.join(EXE);
+    p.is_file().then_some(p)
+}
+
+/// Where the bar is: the unpacked copy in the data directory, the `TALKY_FLOWBAR` variable (a launcher
+/// script or the program itself), the archive or program next to the app's own program, the packaged
+/// resources, or — in a development checkout — the PyInstaller output.
+fn locate(app: &AppHandle) -> Option<Source> {
     if let Some(p) = std::env::var_os("TALKY_FLOWBAR").map(PathBuf::from).filter(|p| p.is_file()) {
-        return Some(p);
+        return Some(Source::Program(p));
     }
+    if let Some(p) = unpacked_program(&crate::state::data_dir()) {
+        return Some(Source::Program(p));
+    }
+    let candidates = |dir: &Path| {
+        exe_in(&dir.join("flowbar"))
+            .or_else(|| exe_in(dir))
+            .map(Source::Program)
+            .or_else(|| dir.join("flowbar").join(ARCHIVE).is_file().then(|| Source::Archive(dir.join("flowbar").join(ARCHIVE))))
+    };
     if let Ok(dir) = app.path().resource_dir() {
-        if let Some(p) = exe_in(&dir.join("flowbar")).or_else(|| exe_in(&dir)) {
-            return Some(p);
+        if let Some(src) = candidates(&dir) {
+            return Some(src);
         }
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            if let Some(p) = exe_in(&dir.join("flowbar")).or_else(|| exe_in(dir)) {
-                return Some(p);
+            if let Some(src) = candidates(dir) {
+                return Some(src);
             }
         }
     }
     #[cfg(debug_assertions)]
     if let Some(p) = exe_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../flowbar/dist/talky-flowbar").as_path()) {
-        return Some(p);
+        return Some(Source::Program(p));
     }
     None
+}
+
+/// The program of the unpacking that belongs to the bundled archive, if it was unpacked already.
+fn unpacked_program(root: &Path) -> Option<PathBuf> {
+    let dir = root.join("flowbar");
+    let stamp = fs::read_to_string(dir.join("current")).ok()?;
+    exe_in(&dir.join(stamp.trim()))
+}
+
+/// Unpacks the bundled archive into the app's data directory: `<data>/flowbar/<archive stamp>/`. The stamp
+/// (size and modification time of the archive) changes with every new app version, so a new version is
+/// unpacked once and the previous one is removed. Returns the program.
+fn unpack(archive: &Path) -> Option<PathBuf> {
+    use flate2::read::GzDecoder;
+    let root = crate::state::data_dir().join("flowbar");
+    if let Some(p) = unpacked_program(&crate::state::data_dir()) {
+        return Some(p);
+    }
+    let meta = fs::metadata(archive).ok()?;
+    let stamp = format!("{}-{}", meta.len(), meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0));
+    let dest = root.join(&stamp);
+    let tmp = root.join(format!("{stamp}.tmp-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).ok()?;
+    let file = fs::File::open(archive).ok()?;
+    if let Err(e) = tar::Archive::new(GzDecoder::new(file)).unpack(&tmp) {
+        eprintln!("talky: cannot unpack the flow bar: {e}");
+        let _ = fs::remove_dir_all(&tmp);
+        return None;
+    }
+    let unpacked = tmp.join("talky-flowbar");
+    let Some(program) = exe_in(&unpacked) else {
+        eprintln!("talky: the flow bar archive has no program");
+        let _ = fs::remove_dir_all(&tmp);
+        return None;
+    };
+    let _ = fs::remove_dir_all(&dest);
+    if fs::rename(&unpacked, &dest).is_err() {
+        let _ = fs::remove_dir_all(&tmp);
+        return None;
+    }
+    let _ = fs::remove_dir_all(&tmp);
+    let program = dest.join(EXE);
+    if fs::write(root.join("current"), &stamp).is_err() {
+        eprintln!("talky: cannot remember the unpacked flow bar");
+    }
+    // previous versions
+    if let Ok(entries) = fs::read_dir(&root) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name != stamp && name != "current" && entry.path().is_dir() {
+                let _ = fs::remove_dir_all(entry.path());
+            }
+        }
+    }
+    eprintln!("talky: flow bar unpacked ({})", dest.display());
+    Some(program)
 }
 
 impl FlowBar {
@@ -163,7 +242,10 @@ impl FlowBar {
         if self.starts.fetch_add(1, Ordering::Relaxed) >= MAX_STARTS {
             return false;
         }
-        let Some(bin) = locate(app) else {
+        let Some(bin) = locate(app).and_then(|src| match src {
+            Source::Program(p) => Some(p),
+            Source::Archive(a) => unpack(&a),
+        }) else {
             eprintln!("talky: flow bar not found; running without it");
             return false;
         };
@@ -256,8 +338,12 @@ impl FlowBar {
 /// Starts the bar and makes every `talky` message reach it. Call once, during setup.
 pub fn start(app: &AppHandle) {
     let bar = FlowBar::new();
-    bar.launch(app);
     app.manage(bar);
+    {
+        // unpacking the bundled archive takes a moment on the first start: never delay the app for it
+        let handle = app.clone();
+        let _ = std::thread::Builder::new().name("talky-flowbar-start".into()).spawn(move || handle.state::<FlowBar>().launch(&handle));
+    }
     let handle = app.clone();
     app.listen("talky", move |event| {
         let bar = handle.state::<FlowBar>();

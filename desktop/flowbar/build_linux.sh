@@ -14,4 +14,7 @@ for m in PySide6.QtWebEngineCore PySide6.QtWebEngineWidgets PySide6.QtWebEngineQ
   PySide6.QtHttpServer PySide6.QtPdf tkinter; do EXC="$EXC --exclude-module $m"; done
 # shellcheck disable=SC2086
 .venv/bin/python -m PyInstaller --noconfirm --clean --onedir --windowed --name talky-flowbar --paths . $EXC flowbar_entry.py
-echo "Flow Bar built: $(pwd)/dist/talky-flowbar/talky-flowbar ($(du -sh dist/talky-flowbar | cut -f1))"
+# the app bundles ONE archive (the Tauri AppImage bundler deploys every .so it finds in a resources
+# directory, which the bundled Python/Qt libraries would confuse); the app unpacks it once at the first start
+tar -C dist -czf dist/talky-flowbar.tar.gz talky-flowbar
+echo "Flow Bar built: $(pwd)/dist/talky-flowbar/talky-flowbar ($(du -sh dist/talky-flowbar | cut -f1)), archive dist/talky-flowbar.tar.gz ($(du -sh dist/talky-flowbar.tar.gz | cut -f1))"

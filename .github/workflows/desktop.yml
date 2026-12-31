@@ -164,11 +164,11 @@ jobs:
       - name: Model files for the network audit (official GitHub Pages source, sha256-verified)
         shell: bash
         run: |
-          mkdir -p /tmp/talky-models && cd /tmp/talky-models
+          mkdir -p "$RUNNER_TEMP/talky-models" && cd "$RUNNER_TEMP/talky-models"
           for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do
             curl -fsSL -o "$f.gz" "https://dkaraush.github.io/tinyasr/models/$f.gz"
             gunzip -f "$f.gz"
-            want=$(python3 -c "import json;print(json.load(open('$GITHUB_WORKSPACE/desktop/models.json'))['known_sha256']['$f'])")
+            want=$(python3 -c "import json,os;print(json.load(open(os.path.join(os.environ['GITHUB_WORKSPACE'],'desktop','models.json')))['known_sha256']['$f'])")
             echo "$want  $f" | sha256sum -c -
           done
       - name: "Network audit on Windows (startup and idle — no connections at all)"
@@ -177,7 +177,7 @@ jobs:
           $models = Join-Path $env:LOCALAPPDATA "Talky\models"
           New-Item -ItemType Directory -Force $models | Out-Null
           New-Item -ItemType Directory -Force (Join-Path $env:APPDATA "Talky") | Out-Null
-          Copy-Item C:\tmp\talky-models\* $models            # Git Bash's /tmp is C:\tmp on the runner
+          Copy-Item (Join-Path $env:RUNNER_TEMP "talky-models\*") $models
           Set-Content (Join-Path $env:APPDATA "Talky\settings.json") '{"ui":"en","onboarded":true}'
           $exe = Resolve-Path desktop\src-tauri\target\release\talky.exe
           $p = Start-Process -FilePath $exe -PassThru -RedirectStandardError "$env:RUNNER_TEMP\app.err" -RedirectStandardOutput "$env:RUNNER_TEMP\app.out"

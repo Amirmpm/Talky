@@ -29,6 +29,7 @@ arboard = "3"
 dirs = "5"
 sha2 = "0.10"
 flate2 = "1"
+tar = "0.4"
 ureq = { version = "2", default-features = false, features = ["gzip", "tls", "native-certs"] }
 
 [profile.release]
