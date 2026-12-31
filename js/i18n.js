@@ -3,7 +3,7 @@ export const I18N = {
   fa: {
     brandTitle: "تاکی", brandSub: "گفتار به نوشتار خصوصی در مرورگر",
     libraryBtn: "آرشیو", libTitle: "ویس‌ها و متن‌ها", newItem: "جدید",
-    modelsBtn: "مدل‌ها", startRec: "شروع ضبط", stopRec: "توقف ضبط", engineLoading: "آماده‌سازی موتور…", audioNotStored: "صدای ضبط‌شده ذخیره نشد (فضا یا تنظیمات مرورگر)؛ متن حفظ شده است.", engineQueued: "موتور در حال آماده‌سازی است؛ این فایل پس از آماده‌شدن پیاده‌سازی می‌شود.", audioFile: "افزودن ویس",
+    modelsBtn: "مدل‌ها", startRec: "شروع ضبط", stopRec: "توقف ضبط", engineLoading: "آماده‌سازی موتور…", audioNotStored: "صدای ضبط‌شده ذخیره نشد (فضا یا تنظیمات مرورگر)؛ متن حفظ شده است.", notesDamaged: "یادداشت‌ها خوانده نشدند؛ یک نسخهٔ خام از دادهٔ آسیب‌دیده نگه داشته شد.", setData: "داده‌ها", backupTitle: "پشتیبان‌گیری", backupHint: "یادداشت‌ها را به‌صورت یک فایل JSON بگیرید یا بازیابی کنید (فایل‌های صوتی در دستگاه می‌مانند).", exportNotes: "دریافت پشتیبان", importNotes: "بازیابی از فایل", exported: (n) => `${n} یادداشت به فایل پشتیبان منتقل شد`, imported: (n) => `${n} یادداشت بازیابی شد`, importNotesBad: "این فایل پشتیبان معتبر نیست.", engineQueued: "موتور در حال آماده‌سازی است؛ این فایل پس از آماده‌شدن پیاده‌سازی می‌شود.", audioFile: "افزودن ویس",
     install: "نصب", cancel: "لغو", close: "بستن",
     searchLang: "جستجوی زبان…", searchLib: "جستجو در آرشیو…", searchText: "جستجو…", autoModel: "تشخیص خودکار زبان",
     copy: "کپی", share: "اشتراک", export: "خروجی",
@@ -91,7 +91,7 @@ export const I18N = {
   en: {
     brandTitle: "Talky", brandSub: "Private in-browser speech to text",
     libraryBtn: "Library", libTitle: "Voices & Notes", newItem: "New",
-    modelsBtn: "Models", startRec: "Start Recording", stopRec: "Stop Recording", engineLoading: "Preparing the engine…", audioNotStored: "The recording could not be stored (storage full or browser settings); its text is kept.", engineQueued: "The engine is being prepared; the file will be transcribed when it is ready.", audioFile: "Add Audio",
+    modelsBtn: "Models", startRec: "Start Recording", stopRec: "Stop Recording", engineLoading: "Preparing the engine…", audioNotStored: "The recording could not be stored (storage full or browser settings); its text is kept.", notesDamaged: "Your notes could not be read; a raw copy of the damaged data was kept.", setData: "Data", backupTitle: "Backup", backupHint: "Save your notes as one JSON file, or restore them from one (recordings stay on this device).", exportNotes: "Download backup", importNotes: "Restore from file", exported: (n) => `${n} notes written to the backup file`, imported: (n) => `${n} notes restored`, importNotesBad: "This is not a valid backup file.", engineQueued: "The engine is being prepared; the file will be transcribed when it is ready.", audioFile: "Add Audio",
     install: "Install", cancel: "Cancel", close: "Close",
     searchLang: "Search languages…", searchLib: "Search library…", searchText: "Search…", autoModel: "Auto-detect language",
     copy: "Copy", share: "Share", export: "Export",

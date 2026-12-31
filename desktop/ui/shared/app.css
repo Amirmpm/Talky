@@ -240,3 +240,8 @@ h4.sec { margin: 16px 0 6px; font-size: 13px; color: var(--text-muted); }
   .brand-sub { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.backup-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-sm { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.btn-sm:hover { border-color: var(--accent-1); }
+.btn-sm:focus-visible, .lib-item:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }

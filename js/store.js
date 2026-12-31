@@ -12,7 +12,22 @@ const packW = w => w.text === "\n" || w.text === "\n\n" ? [w.text, 0, 0, 1] : [w
 const unpackW = a => a[0] === "\n" || a[0] === "\n\n" ? { text: a[0], start: 0, end: 0, join: true } : { text: a[0], start: a[1] ?? undefined, end: a[2] ?? undefined, join: !!a[3] };
 
 export class Notes {
-  constructor() { try { this.list = JSON.parse(localStorage.getItem(NKEY)) || []; } catch { this.list = []; } this.activeId = this.list[0]?.id || null; }
+  // recovered: the stored notes could not be read (damaged JSON); the raw data is kept under another key
+  // before anything overwrites it, so nothing is silently thrown away
+  constructor() {
+    this.recovered = false;
+    try { this.list = JSON.parse(localStorage.getItem(NKEY)) || []; }
+    catch { this.list = []; this.recovered = true; try { const raw = localStorage.getItem(NKEY); if (raw) localStorage.setItem(NKEY + ".damaged." + Date.now(), raw); } catch {} }
+    if (!Array.isArray(this.list)) { this.list = []; this.recovered = true; }
+    this.activeId = this.list[0]?.id || null;
+  }
+  // a note from an imported file: only known fields, defaults for the rest (recordings are not part of an export)
+  static normalize(n) {
+    const o = { id: String(n.id), title: typeof n.title === "string" ? n.title : "", text: typeof n.text === "string" ? n.text : "", lang: typeof n.lang === "string" ? n.lang : null, modelFile: null,
+      date: typeof n.date === "string" && !isNaN(Date.parse(n.date)) ? n.date : new Date().toISOString(), durSec: +n.durSec || 0, hasAudio: false, paras: [] };
+    if (Array.isArray(n.paras)) o.paras = n.paras.filter(p => p && typeof p === "object").map(p => ({ w: Array.isArray(p.w) ? p.w : null, t: typeof p.t === "string" ? p.t : null, d: +p.d || 0, l: typeof p.l === "string" ? p.l : null, m: null }));
+    return o;
+  }
   get active() { return this.list.find(n => n.id === this.activeId) || null; }
   save() {
     try { localStorage.setItem(NKEY, JSON.stringify(this.list)); }

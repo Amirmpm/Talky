@@ -18,7 +18,8 @@ const store = new ModelStore({
   onState: () => syncModelUI(),
 });
 const engine = new Engine({ store, hooks: {
-  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (queuedFile) { const f = queuedFile; queuedFile = null; transcribeFile(f); } if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); setTimeout(preloadModel, 800); if (auto()) setTimeout(() => engine.ensureLid().catch(() => {}), 1500); },
+  // (the damaged-notes warning, if any, follows the ready message, which it outranks)
+  onReady: () => { updateUI(); toast(t("statusReady", nfi(engine.threads))); if (notes.recovered) toast(t("notesDamaged"), "err"); if (queuedFile) { const f = queuedFile; queuedFile = null; transcribeFile(f); } if (engine.threads === 1 && navigator.hardwareConcurrency > 1) toast(t("statusReadyST")); setTimeout(preloadModel, 800); if (auto()) setTimeout(() => engine.ensureLid().catch(() => {}), 1500); },
   onEvents: (ev, info) => onEvents(ev, info),
   onProgress: (done) => setPill("", `${t("transcribing")} ${nfi(Math.round(done * 100))}${pct()}`),
   onFileDone: (r) => onFileDone(r),
@@ -75,7 +76,7 @@ function ensureNote() {
 function scheduleSave() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 800); }
 function saveNow() {
   clearTimeout(saveTimer);
-  if (!dirty || recording || fileBusy) return;
+  if (!dirty) return;  // also while a recording runs: an unexpected shutdown keeps the text so far
   dirty = false;
   const n = notes.active; if (!n) return;
   notes.write(n, transcript, { text: transcript.text(), lang: transcript.live?.lang || n.lang, durSec: transcript.paras.reduce((a, p) => a + (p.durSec || 0), 0), hasAudio: transcript.paras.some(p => p.audio) });
@@ -145,6 +146,7 @@ async function startRecording() {
   note.modelFile = file;
   transcript.newParagraph({ lang: startLang, modelFile: file });
   const rec = { lang: startLang, file, step: 0, busy: false, done: false, confirmed: false, para: transcript.live, pi: transcript.paras.length - 1, noteId: note.id };
+  scheduleSave(); rec.saver = setInterval(() => { dirty = true; saveNow(); }, 3000);  // written straight away: the debounced save is reset by every live event
   rec.chunks = [];
   let peak = 0, heard = 0, rawTried = false;
   const handleChunk = x => {
@@ -199,6 +201,7 @@ async function stopRecording(silent = false) {
   const rec = recording;
   if (!rec) { if (recorder.state !== "idle") await recorder.stop(); updateUI(); return; }
   recording = null; rec.done = true;
+  clearInterval(rec.saver);
   const dur = await recorder.stop();
   engine.stopSession();
   stopWave();
@@ -750,6 +753,34 @@ function loadNoteIntoEditor(n) {
   $("docLangBadge").textContent = n.lang ? langName(n.lang) : "";
   $("docLangBadge").hidden = !n.lang;
 }
+// ---- backup and restore: the notes as one JSON file (text, titles, dates; recordings stay on the device) ----
+function exportNotes() {
+  saveNow();
+  const data = { app: "talky", format: 3, exported: new Date().toISOString(), notes: notes.list };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "talky-notes-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(t("exported", nfi(notes.list.length)));
+}
+async function importNotes(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { return toast(t("importNotesBad"), "err"); }
+  const list = Array.isArray(data) ? data : data?.notes;
+  if (!Array.isArray(list)) return toast(t("importNotesBad"), "err");
+  let added = 0;
+  for (const n of list) {
+    if (!n || typeof n !== "object" || typeof n.id !== "string" || notes.list.some(x => x.id === n.id)) continue;
+    notes.list.push(Notes.normalize(n)); added++;
+  }
+  notes.list.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  notes.save(); renderLibrary();
+  toast(t("imported", nfi(added)));
+}
+$("exportNotesBtn").addEventListener("click", exportNotes);
+$("importNotesBtn").addEventListener("click", () => $("notesInput").click());
+$("notesInput").addEventListener("change", () => { const f = $("notesInput").files[0]; $("notesInput").value = ""; if (f) importNotes(f); });
 $("docTitle").addEventListener("input", () => { const n = notes.active; if (n) { n.title = $("docTitle").value.trim(); notes.save(); renderLibrary(); } });
 async function loadNote(id) {
   const n = notes.list.find(x => x.id === id); if (!n) return;
