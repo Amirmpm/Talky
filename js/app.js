@@ -517,19 +517,22 @@ function startWave() {
   const dpr = Math.min(2, devicePixelRatio || 1);
   const resize = () => { const r = c.getBoundingClientRect(); c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr); };
   resize();
+  // Cache computed color outside the 60fps loop to avoid forced style recalcs every frame
+  const liveColor = getComputedStyle(document.documentElement).getPropertyValue("--live").trim() || "#ef4444";
   const step = () => {
     if (!recording) { ctx.clearRect(0, 0, c.width, c.height); waveRaf = 0; return; }
     const lv = recorder.level();
     waveBars.copyWithin(0, 1); waveBars[waveBars.length - 1] = lv;
     ctx.clearRect(0, 0, c.width, c.height);
     const w = c.width / waveBars.length, h = c.height;
-    const cs = getComputedStyle(document.documentElement);
-    ctx.fillStyle = cs.getPropertyValue("--live").trim() || "#ef4444";
+    ctx.fillStyle = liveColor;
+    // beginPath() once per frame prevents unbounded path accumulation (massive CPU leak!)
+    ctx.beginPath();
     for (let i = 0; i < waveBars.length; i++) {
       const bh = Math.max(2 * dpr, waveBars[i] * h);
       ctx.roundRect(i * w + w * 0.2, (h - bh) / 2, w * 0.6, bh, w * 0.3);
-      ctx.fill();
     }
+    ctx.fill();
     waveRaf = requestAnimationFrame(step);
   };
   waveRaf = requestAnimationFrame(step);
@@ -541,7 +544,9 @@ function drawIdleWave() {
   ctx.clearRect(0, 0, c.width, c.height);
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--border-strong").trim() || "#cfd4e2";
   const n = 24, w = c.width / n, h = c.height;
-  for (let i = 0; i < n; i++) { const bh = (2 + 1.5 * Math.abs(Math.sin(i * 0.9))) * dpr; ctx.roundRect(i * w + w * 0.25, (h - bh) / 2, w * 0.5, bh, w * 0.25); ctx.fill(); }
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) { const bh = (2 + 1.5 * Math.abs(Math.sin(i * 0.9))) * dpr; ctx.roundRect(i * w + w * 0.25, (h - bh) / 2, w * 0.5, bh, w * 0.25); }
+  ctx.fill();
 }
 
 // ---- recorder events ----
@@ -741,14 +746,22 @@ importPicker.addEventListener("change", async () => {
 $("importModelBtn").addEventListener("click", () => importPicker.click());
 
 // ---------------------------------------------------------------- library
-const fmtDate = ts => { try { return new Intl.DateTimeFormat(getUI() === "fa" ? "fa-IR" : getUI() === "ru" ? "ru-RU" : "en-GB", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+const _dtfCache = Object.create(null);
+const fmtDate = ts => {
+  try {
+    const loc = getUI() === "fa" ? "fa-IR" : getUI() === "ru" ? "ru-RU" : "en-GB";
+    let f = _dtfCache[loc];
+    if (!f) { f = new Intl.DateTimeFormat(loc, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); _dtfCache[loc] = f; }
+    return f.format(new Date(ts));
+  } catch { return ""; }
+};
 const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 function renderLibrary() {
   const q = $("libSearch").value.trim().toLowerCase(), list = $("libList");
   $("libCount").textContent = String(notes.list.length);
   const filtered = notes.list.filter(n => (n.title || "").toLowerCase().includes(q) || (n.text || "").toLowerCase().includes(q));
   if (!filtered.length) { list.innerHTML = `<div class="lib-empty">${esc(t("libEmpty"))}</div>`; return; }
-  list.innerHTML = "";
+  const frag = document.createDocumentFragment();
   for (const n of filtered) {
     const el = document.createElement("div");
     el.className = `lib-item${n.id === notes.activeId ? " active" : ""}`;
@@ -760,8 +773,9 @@ function renderLibrary() {
       <div class="lib-item-actions"><button class="lib-mini-btn danger" data-del="${n.id}" type="button" aria-label="${esc(t("remove"))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div></div>
       <div class="lib-item-preview">${esc((n.text || "").slice(0, 140)) || esc(t("emptyTitle"))}</div>
       <div class="lib-item-meta"><span>${esc(fmtDate(n.date))}</span>${n.durSec ? `<span>• ${fmtDur(n.durSec)}</span>` : ""}${wc ? `<span>• ${nfi(wc)}</span>` : ""}${n.hasAudio ? `<span>• ♪</span>` : ""}</div>`;
-    list.appendChild(el);
+    frag.appendChild(el);
   }
+  list.replaceChildren(frag);
 }
 // keyboard: from the search box into the list, through the items, Enter or Space opens, Home/End jump
 function focusLibItem(i) {
@@ -792,7 +806,7 @@ $("libList").addEventListener("click", async ev => {
   await loadNote(item.dataset.id);
 });
 $("newNoteBtn").addEventListener("click", () => { if (recording || fileBusy) return toast(t("stopFirst"), "err"); createNewNote(); });
-$("libSearch").addEventListener("input", renderLibrary);
+let _libSearchT = 0; $("libSearch").addEventListener("input", () => { clearTimeout(_libSearchT); _libSearchT = setTimeout(renderLibrary, 120); });
 function createNewNote() {
   if (view.editing) view.setEditing(false);
   saveNow();  // the current note keeps its latest text
@@ -838,7 +852,7 @@ async function importNotes(file) {
 $("exportNotesBtn").addEventListener("click", exportNotes);
 $("importNotesBtn").addEventListener("click", () => $("notesInput").click());
 $("notesInput").addEventListener("change", () => { const f = $("notesInput").files[0]; $("notesInput").value = ""; if (f) importNotes(f); });
-$("docTitle").addEventListener("input", () => { const n = notes.active; if (n) { n.title = $("docTitle").value.trim(); notes.save(); renderLibrary(); } });
+let _docTitleT = 0; $("docTitle").addEventListener("input", () => { const n = notes.active; if (!n) return; n.title = $("docTitle").value.trim(); clearTimeout(_docTitleT); _docTitleT = setTimeout(() => { notes.save(); renderLibrary(); }, 250); });
 async function loadNote(id) {
   const n = notes.list.find(x => x.id === id); if (!n) return;
   saveNow();  // the note being left is written before its live transcript is replaced

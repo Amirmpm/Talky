@@ -152,7 +152,7 @@ html[data-font="estedad"] { }
       <h4 class="sec" data-i18n="mgrSettings">تنظیمات</h4>
       <div class="setrow"><span class="lbl"><span data-i18n="mgrBase"></span><small data-i18n="mgrBaseHint"></small></span><select id="baseMode"><option value="auto"></option><option value="custom"></option></select></div>
       <div class="setrow" id="baseRow" hidden><span class="lbl" data-i18n="mgrBaseUrl"></span><input type="text" id="baseUrl" placeholder="https://…/models/" spellcheck="false"><button class="mini" id="baseSave" data-i18n="saveBtn"></button></div>
-      <div class="setrow"><span class="lbl"><span data-i18n="mgrUnload"></span><small data-i18n="mgrUnloadHint"></small></span><input type="checkbox" id="autoUnload" checked></div>
+      <div class="setrow"><span class="lbl"><span data-i18n="mgrUnload"></span><small data-i18n="mgrUnloadHint"></small></span><label class="switch sky"><input type="checkbox" id="autoUnload" checked><span class="track"><span class="thumb"></span></span></label></div>
       <div class="setrow"><span class="lbl" data-i18n="mgrFont"></span><select id="fontSel"></select></div>
       <div class="setrow"><span class="lbl" data-i18n="mgrPurge"></span><span style="display:flex;gap:6px"><button class="mini" id="unloadAllBtn" data-i18n="unloadAllBtn"></button><button class="mini" id="purgeBtn" data-i18n="purgeBtn"></button></span></div>
     </div>
@@ -165,8 +165,8 @@ html[data-font="estedad"] { }
     <div class="modal-header"><div><h3 class="modal-title" data-i18n="mgrSettings">تنظیمات</h3></div><button class="modal-close" data-close="settingsModal" type="button" aria-label="Close">×</button></div>
     <div class="modal-body">
       <h4 class="sec" data-i18n="setRecording">ضبط</h4>
-      <div class="setrow"><span class="lbl"><span data-i18n="finalPass"></span><small data-i18n="finalPassHint"></small></span><input type="checkbox" id="finalPassChk"></div>
-      <div class="setrow"><span class="lbl"><span data-i18n="keepAudio"></span><small data-i18n="keepAudioHint"></small></span><input type="checkbox" id="keepAudioChk" checked></div>
+      <div class="setrow"><span class="lbl"><span data-i18n="finalPass"></span><small data-i18n="finalPassHint"></small></span><label class="switch mint"><input type="checkbox" id="finalPassChk"><span class="track"><span class="thumb"></span></span></label></div>
+      <div class="setrow"><span class="lbl"><span data-i18n="keepAudio"></span><small data-i18n="keepAudioHint"></small></span><label class="switch peach"><input type="checkbox" id="keepAudioChk" checked><span class="track"><span class="thumb"></span></span></label></div>
       <h4 class="sec" data-i18n="setShortcuts">میان‌برهای کیبورد</h4>
       <div class="shcut"><span data-i18n="keyRecord"></span><button class="keybtn" id="keyRecord" type="button">R</button></div>
       <div class="shcut"><span data-i18n="keyPause"></span><button class="keybtn" id="keyPause" type="button">P</button></div>

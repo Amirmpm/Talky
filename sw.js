@@ -1,13 +1,12 @@
-// Talky v3 service worker.
-// 1) COOP/COEP/CORP fallback for hosts that cannot send those headers (Cloudflare Pages sends them via
-//    _headers; this keeps SharedArrayBuffer / multi-threaded wasm working anywhere else).
-// 2) App shell cache for offline use: network-first for same-origin files (a deploy is picked up at once),
-//    cache when offline. Model files are handled by the page itself (verified, persisted in Cache Storage
-//    "talky-models-v3") and never touched here.
-const VER = "talky-v3";
+// Talky v3 service worker (Performance-optimized).
+// 1) COOP/COEP/CORP fallback for hosts that cannot send those headers.
+// 2) Instant load caching:
+//    - Navigation (HTML): network-first (picks up deploys immediately, offline fallback).
+//    - Immutable fonts/wasm: cache-first (0ms load).
+//    - JS/CSS/images: stale-while-revalidate (instant 0ms paint + quiet background refresh).
+const VER = "talky-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./css/app.css",
   "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js",
-  "./wasm/tinyasr.wasm", "./wasm/tinyasr-relaxed.wasm", "./wasm/tinyasr-mt.wasm", "./wasm/tinyasr-mt-relaxed.wasm",
   "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
 
 self.addEventListener("install", ev => {
@@ -24,18 +23,42 @@ self.addEventListener("fetch", ev => {
   const url = new URL(r.url), same = url.origin === self.location.origin;
   const isModel = url.pathname.includes("/models/");
   if (same && r.method === "GET" && !isModel) {
-    ev.respondWith((async () => {
-      const c = await caches.open(VER);
-      try {
+    // 1. HTML navigations: network-first so updates land immediately
+    if (r.mode === "navigate") {
+      ev.respondWith((async () => {
+        const c = await caches.open(VER);
+        try {
+          const res = await fetch(r);
+          if (res && res.ok && res.type === "basic") c.put(r, res.clone());
+          return res;
+        } catch {
+          return (await c.match(r, { ignoreSearch: true })) || (await c.match("./index.html")) || new Response("offline", { status: 503 });
+        }
+      })());
+      return;
+    }
+    // 2. Immutable fonts & WASM: cache-first for instant 0ms loads
+    const isImmutable = /\/(fonts|wasm)\//.test(url.pathname);
+    if (isImmutable) {
+      ev.respondWith((async () => {
+        const c = await caches.open(VER);
+        const hit = await c.match(r, { ignoreSearch: true });
+        if (hit) return hit;
         const res = await fetch(r);
         if (res && res.ok && res.type === "basic") c.put(r, res.clone());
         return res;
-      } catch {
-        const hit = await c.match(r, { ignoreSearch: true });
-        if (hit) return hit;
-        if (r.mode === "navigate") { const idx = await c.match("./index.html"); if (idx) return idx; }
-        return new Response("offline", { status: 503, headers: { "Content-Type": "text/plain" } });
-      }
+      })());
+      return;
+    }
+    // 3. CSS, JS, assets: stale-while-revalidate (instant paint + background update)
+    ev.respondWith((async () => {
+      const c = await caches.open(VER);
+      const hit = await c.match(r, { ignoreSearch: true });
+      const netPromise = fetch(r).then(res => {
+        if (res && res.ok && res.type === "basic") c.put(r, res.clone());
+        return res;
+      }).catch(() => hit);
+      return hit || netPromise;
     })());
     return;
   }
