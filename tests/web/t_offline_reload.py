@@ -28,7 +28,7 @@ class Net:
         page.on("request", lambda r: self.requests.append(r.url))
 
     def summary(self):
-        rows = self.page.evaluate("""() => performance.getEntriesByType('resource').map(e => ({ name: e.name.split('?')[0].split('/').pop(), url: e.url,
+        rows = self.page.evaluate("""() => performance.getEntriesByType('resource').map(e => ({ name: e.name.split('?')[0].split('/').pop(), url: e.name,
             bytes: e.encodedBodySize, ms: Math.round(e.duration) }))""")
         app = models = 0; names = []; timings = []
         for r in rows:

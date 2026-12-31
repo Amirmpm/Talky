@@ -312,6 +312,7 @@ export class ModelStore {
         if (ctrl.signal.reason === "user") throw new Error("interrupted");
         throw new Transient(ctrl.signal.reason === "stalled");  // a stalled body is retried on the same source (it resumes with Range); a source that never answered is skipped
       }
+      if (err instanceof TypeError) err.noResponse = true;  // fetch() itself failed (blocked host, CORS refusal, DNS): there was no HTTP response
       throw err;
     } finally {
       clearInterval(watchdog); clearTimeout(answer);
@@ -321,7 +322,8 @@ export class ModelStore {
   async downloadVerified(name, mb) {
     const bases = this.sources();
     let lastErr = null;
-    for (const b of bases) {
+    for (let bi = 0; bi < bases.length; bi++) {
+      const b = bases[bi];
       const u = b.endsWith("/") ? b + name : b + "/" + name;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
@@ -341,8 +343,9 @@ export class ModelStore {
           lastErr = err;
           if (err.bogus) { if (b === "models/") this.markSameOriginDead(); break; }
           if (b === this.rememberedSource()) this.rememberSource(null);  // it failed: back to the default order
-          if (attempt < 2 && err.retryable !== false) await new Promise(r => setTimeout(r, 600 * Math.pow(3, attempt)));
-          else break;  // not retryable (rate-limited, no answer, network): this source is exhausted
+          if (err.retryable === false) break;  // rate-limited, no answer: this source is exhausted
+          if (err.noResponse && bi < bases.length - 1) break;  // blocked or CORS-refused host: the next source now; the last one is retried
+          if (attempt < 2) await new Promise(r => setTimeout(r, 600 * Math.pow(3, attempt)));
         }
       }
     }
