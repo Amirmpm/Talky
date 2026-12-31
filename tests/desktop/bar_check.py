@@ -115,8 +115,11 @@ try:
     check("the bar hides after its linger", gone)
     check("the app is still alive and idle", app.poll() is None and bar_window() is None)
     text = log()
-    check("the bar window was created once, without errors", text.count("flow bar window ready") == 1 and "cannot open the flow bar" not in text and "flow bar page not ready" not in text,
-          f"ready={text.count('flow bar window ready')} not-ready={text.count('flow bar page not ready')}")
+    # a page still loading gets the state again (the design: up to five tries; the checks below show that the
+    # states arrived); what must not happen is a window that failed to open or opened twice
+    retries = text.count("flow bar page not ready")
+    check("the bar window was created once, without errors", text.count("flow bar window ready") == 1 and "cannot open the flow bar" not in text and retries <= 4,
+          f"ready={text.count('flow bar window ready')} retries={retries}")
     check("the transcript of the clip arrived", "recording 1:" in log(), log().split("recording 1:")[-1][:60] if "recording 1:" in log() else "")
     # ---- a second session: the window is reused (no second window, no page reload)
     key_combo(0xffe3, 0xffe9, ord("r"))

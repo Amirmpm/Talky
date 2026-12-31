@@ -46,7 +46,9 @@ with sync_playwright() as p:
         now = page.evaluate("() => document.querySelector('#transcript .w.now')?.textContent")
         print(f"clicked word {w3['text']!r} start={w3['start']:.2f} -> currentTime={ct:.2f} paused={paused} now={now!r}")
         page.wait_for_timeout(1200)
+        # the playback goes on from the word (it ends with the recording): still playing, the mark has moved on
         print("after 1.6s paused:", page.evaluate("() => document.getElementById('player').paused"), "now:", page.evaluate("() => document.querySelector('#transcript .w.now')?.textContent"))
+        assert page.evaluate("() => !document.getElementById('player').paused") or w3["start"] > 1.4, "playback stopped after the word"
     print("stats:", page.inner_text("#wordCount"))
     print("--- console ---")
     for l in logs[-25:]:

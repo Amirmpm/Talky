@@ -284,6 +284,34 @@ pub fn input_devices() -> Vec<String> {
     host.input_devices().map(|devices| devices.filter_map(|d| d.name().ok()).collect()).unwrap_or_default()
 }
 
+/// The first-run microphone test: the loudness of the chosen input as `mic-level` messages, until `stop`
+/// is set or ten seconds have passed. No recognition, no recording is kept.
+pub fn mic_test(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
+    let mic = app.state::<AppState>().settings.get().mic;
+    let mut capture = match open_capture(&mic) {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = app.emit("talky", Msg::error(e));
+            return;
+        }
+    };
+    let started = Instant::now();
+    let mut next = Instant::now();
+    let mut peak = 0.0f32;
+    while !stop.load(Ordering::SeqCst) && started.elapsed() < Duration::from_secs(10) {
+        let Ok(chunk) = capture.rx.recv_timeout(Duration::from_millis(200)) else { continue };
+        let rms = (chunk.iter().map(|s| s * s).sum::<f32>() / chunk.len().max(1) as f32).sqrt();
+        peak = peak.max(rms);
+        if next.elapsed() >= Duration::from_millis(40) {
+            next = Instant::now();
+            let _ = app.emit("talky", Msg::mic_level((rms * 6.0).clamp(0.0, 1.0)));
+        }
+    }
+    let _ = app.emit("talky", Msg::mic_level(-1.0)); // the test ended; the loudest moment follows in the text
+    let _ = app.emit("talky", Msg::status("mic-tested", None, Some(peak), None));
+    drop(capture);
+}
+
 /// The chosen input device, or the system default when none is chosen (or the chosen one is gone).
 fn input_device(mic: &str) -> Option<cpal::Device> {
     let host = cpal::default_host();

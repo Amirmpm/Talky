@@ -42,6 +42,8 @@ pub struct AppState {
     pub hotkey_session: AtomicBool,
     /// the transcript of the session that just ended is being typed into the user's app
     pub insert_planned: AtomicBool,
+    /// the running first-run microphone test (its stop flag)
+    pub mic_test: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -86,6 +88,7 @@ pub fn new_state() -> AppState {
         next_id: AtomicU64::new(1),
         hotkey_session: AtomicBool::new(false),
         insert_planned: AtomicBool::new(false),
+        mic_test: Mutex::new(None),
     }
 }
 
@@ -138,6 +141,10 @@ impl Msg {
     }
     pub fn level(id: u64, level: f32) -> Msg {
         Msg { id: Some(id), level: Some(level), ..Msg::base("level") }
+    }
+    /// the loudness of the microphone during the first-run test (no recognition)
+    pub fn mic_level(level: f32) -> Msg {
+        Msg { level: Some(level), ..Msg::base("mic-level") }
     }
     /// `status`: loading | recording | detected | switching | unmodelled | finalizing
     pub fn status(kind: &str, lang: Option<String>, p: Option<f32>, other: Option<String>) -> Msg {

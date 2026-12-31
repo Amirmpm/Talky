@@ -45,6 +45,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node desktop/sync.js --check
+      - name: "The Windows test scripts parse (a parse error would only show after the whole Windows build)"
+        run: |
+          pwsh -NoProfile -Command '$bad = 0; foreach ($f in Get-ChildItem tests/desktop/*.ps1) { $t = $null; $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$t, [ref]$e); if ($e.Count) { $bad = 1; $e | ForEach-Object { "$($f.Name):$($_.Extent.StartLineNumber): $($_.Message)" } } }; exit $bad'
 
   selftest-linux:
     name: Linux self-test (fake microphone, global shortcut)

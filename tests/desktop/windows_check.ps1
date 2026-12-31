@@ -91,14 +91,14 @@ Check "the backend becomes ready" $ready ((Get-Content $err -ErrorAction Silentl
 Check "no internet socket during startup and idle (processes: $($names -join ', '))" ($seen.Count -eq 0) (($seen.Keys | Sort-Object) -join "; ")
 
 # ---- the session: the bar shows, the focus stays with the text box, the text arrives -----------------
-$main = MainWindow()
+$main = MainWindow
 $barStates = @{}
 $barShot = $false
 $focusStayed = $null
 $barStyle = 0
 $sessionT0 = Get-Date
 while (((Get-Date) - $sessionT0).TotalSeconds -lt 45) {
-  $bar = BarWindow()
+  $bar = BarWindow
   if ($bar -ne [IntPtr]::Zero) {
     $t = [Win]::Title($bar)
     $state = $t.Split(":")[1]
@@ -123,7 +123,7 @@ while (((Get-Date) - $sessionT0).TotalSeconds -lt 45) {
   }
   Start-Sleep -Milliseconds 100
 }
-Check "the Flow Bar window appears" ($barStates.Count -gt 0) (($barStates.Keys | Sort-Object) -join ", "))
+Check "the Flow Bar window appears" ($barStates.Count -gt 0) (($barStates.Keys | Sort-Object) -join ", ")
 Check "the bar shows the Persian recording title (UTF-8 through the whole chain)" ($barStates.ContainsKey("recording") -and $barStates["recording"].Contains([string][char]0x062F + [char]0x0631 + " " + [char]0x062D + [char]0x0627 + [char]0x0644)) $barStates["recording"]
 Check "the bar screenshot was taken" $barShot
 $noActivate = 0x08000000; $toolWindow = 0x80; $transparent = 0x20

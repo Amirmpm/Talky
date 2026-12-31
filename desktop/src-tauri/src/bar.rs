@@ -179,8 +179,8 @@ impl Bar {
         let value = value.clone();
         let handle = app.clone();
         let _ = std::thread::Builder::new().name("talky-bar-check".into()).spawn(move || {
-            for _ in 0..5 {
-                std::thread::sleep(Duration::from_millis(350));
+            for tries in 1..=5 {
+                std::thread::sleep(Duration::from_millis(500));
                 let bar = handle.state::<Bar>();
                 let Some(w) = bar.window.lock().unwrap_or_else(|e| e.into_inner()).clone() else { return };
                 let current = bar.shown.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -196,6 +196,7 @@ impl Bar {
                 });
                 let shown = if probed.is_ok() { rx.recv_timeout(Duration::from_secs(2)).ok() } else { None };
                 if shown.as_deref() == Some(expected.as_str()) {
+                    if tries > 1 { eprintln!("talky: flow bar page ready after {tries} tries"); }
                     return;
                 }
                 eprintln!("talky: flow bar page not ready yet, sending the state again");

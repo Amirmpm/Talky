@@ -41,6 +41,10 @@ const S = {
     obStep2: "مدل هر زبان را خودتان دانلود می‌کنید؛ تا دانلود نکنید، چیزی دریافت نمی‌شود.",
     obStep3: "متن را می‌توانید مستقیم در برنامهٔ دیگر درج کنید.",
     obInstall: "دانلود", obStart: "شروع", obBack: "بازگشت", obReady: "آماده: مدل {name} نصب شد", obNotReady: "هنوز مدلی نصب نشده؛ بدون مدل، ضبط کار نمی‌کند",
+    wzHelloSub: "زبان و ظاهر دلخواهت را انتخاب کن", wzLight: "حالت روشن", wzDark: "حالت تیره", wzS2Title: "آماده‌سازی صدا و مدل آفلاین", wzS2Sub: "مدل زبان را داخل دستگاه خودت دانلود کن؛ صدای شما هرگز ارسال نمی‌شود.",
+    wzMicTitle: "تست سریع میکروفون", wzMicSub: "قبل از شروع مطمئن شو صدایت دریافت می‌شود.", wzMicStart: "تست", wzMicStop: "پایان تست", wzMicOk: "صدای شما دریافت می‌شود ✓", wzMicNone: "صدایی دریافت نشد؛ میکروفون یا منبع صدا را در تنظیمات بررسی کن",
+    wzS3Title: "اولین تجربه‌ی ۳ ثانیه‌ای", wzS3Sub: "یک‌بار امتحانش کن تا مطمئن شوری همه‌چیز آماده است.", wzTryTitle: "امتحان نوار شناور", wzTrySub: "دکمه را بزن، یک جمله بگو و نوار شناور را ببین.", wzTry: "امتحان", wzTryStop: "پایان ضبط", wzTryListening: "در حال گوش دادن…",
+    wzDoneTitle: "همه‌چیز آماده است!", wzDoneSub: "با میان‌بر سراسری از هر برنامه‌ای ضبط کن؛ متن در همان کادر تایپ می‌شود.", wzNext: "ادامه", wzOpenModels: "باز کردن مدل‌ها",
     obInstalled: "نصب‌شده", openRec: "پوشهٔ ضبط‌ها", footLocal: "۱۰۰٪ لوکال — هیچ صدا یا متنی ارسال نمی‌شود",
     errStart: "خطا در شروع ضبط", confirmPurge: "همهٔ مدل‌های دانلودشده حذف شوند؟", confirmRemove: "مدل {name} حذف شود؟",
     sec: "{t} ثانیه", trayHint: "برای خروج، از منوی آیکون نوار سیستم «Quit» را بزنید.",
@@ -81,6 +85,10 @@ const S = {
     obStep2: "You download each language model yourself; nothing is fetched until you do.",
     obStep3: "The text can be inserted straight into another app.",
     obInstall: "Download", obStart: "Start", obBack: "Back", obReady: "Ready: the {name} model is installed", obNotReady: "No model installed yet; recording needs one",
+    wzHelloSub: "Choose your language and appearance", wzLight: "Light", wzDark: "Dark", wzS2Title: "Set up your voice and the offline model", wzS2Sub: "Download the language model onto your device; your voice is never sent anywhere.",
+    wzMicTitle: "Quick microphone test", wzMicSub: "Make sure your voice is received before you start.", wzMicStart: "Test", wzMicStop: "Stop test", wzMicOk: "Your voice is received ✓", wzMicNone: "No sound was received; check the microphone or the input in Settings",
+    wzS3Title: "Your first 3-second experience", wzS3Sub: "Try it once to be sure everything is ready.", wzTryTitle: "Try the floating bar", wzTrySub: "Press the button, say a sentence and watch the bar.", wzTry: "Try", wzTryStop: "Stop", wzTryListening: "Listening…",
+    wzDoneTitle: "Everything is ready!", wzDoneSub: "Record from any app with the global shortcut; the text is typed right where you are.", wzNext: "Next", wzOpenModels: "Open Models",
     obInstalled: "Installed", openRec: "Recordings folder", footLocal: "100% local — no audio or text ever leaves this device",
     errStart: "Could not start recording", confirmPurge: "Remove all downloaded models?", confirmRemove: "Remove the {name} model?",
     sec: "{t} s", trayHint: "To quit, use Quit in the tray icon menu.",
@@ -121,6 +129,10 @@ const S = {
     obStep2: "Каждую языковую модель вы скачиваете сами; пока вы этого не сделаете, ничего не загружается.",
     obStep3: "Текст можно вставить прямо в другое приложение.",
     obInstall: "Скачать", obStart: "Начать", obBack: "Назад", obReady: "Готово: модель {name} установлена", obNotReady: "Модель ещё не установлена; для записи нужна модель",
+    wzHelloSub: "Выберите язык и оформление", wzLight: "Светлая", wzDark: "Тёмная", wzS2Title: "Настройка голоса и офлайн-модели", wzS2Sub: "Скачайте языковую модель на устройство; ваш голос никуда не отправляется.",
+    wzMicTitle: "Быстрая проверка микрофона", wzMicSub: "Убедитесь, что голос слышен, прежде чем начать.", wzMicStart: "Проверить", wzMicStop: "Остановить", wzMicOk: "Голос слышен ✓", wzMicNone: "Звук не получен; проверьте микрофон или вход в настройках",
+    wzS3Title: "Первые 3 секунды", wzS3Sub: "Попробуйте один раз, чтобы убедиться, что всё готово.", wzTryTitle: "Попробуйте плавающую панель", wzTrySub: "Нажмите кнопку, скажите фразу и посмотрите на панель.", wzTry: "Попробовать", wzTryStop: "Остановить", wzTryListening: "Слушаю…",
+    wzDoneTitle: "Всё готово!", wzDoneSub: "Записывайте из любого приложения глобальным сочетанием клавиш; текст печатается там, где вы работаете.", wzNext: "Далее", wzOpenModels: "Открыть модели",
     obInstalled: "Установлено", openRec: "Папка записей", footLocal: "100% локально — ни звук, ни текст не покидают это устройство",
     errStart: "Не удалось начать запись", confirmPurge: "Удалить все скачанные модели?", confirmRemove: "Удалить модель {name}?",
     sec: "{t} с", trayHint: "Чтобы выйти, выберите Quit в меню значка в трее.",
@@ -230,8 +242,12 @@ function applyTexts() {
   $("modelsTitle").textContent = T.modelsTitle; $("modelsSub").textContent = T.modelsSub; $("storageLbl").textContent = T.storage;
   $("auxTitle").textContent = T.auxTitle; $("modelSrc").textContent = T.source;
   $("settingsTitle").textContent = T.settingsTitle; $("settingsSub").textContent = T.settingsSub;
-  $("obHelloSub").textContent = T.obHelloSub;
-  $("obStep1").textContent = T.obStep1; $("obStep2").textContent = T.obStep2; $("obStep3").textContent = T.obStep3;
+  $("obHelloSub").textContent = T.wzHelloSub;
+  $("obLight").textContent = T.wzLight; $("obDark").textContent = T.wzDark;
+  $("obS2Title").textContent = T.wzS2Title; $("obS2Sub").textContent = T.wzS2Sub; $("obMicTitle").textContent = T.wzMicTitle; $("obMicSub").textContent = T.wzMicSub;
+  $("obS3Title").textContent = T.wzS3Title; $("obS3Sub").textContent = T.wzS3Sub; $("obTryTitle").textContent = T.wzTryTitle; $("obTrySub").textContent = T.wzTrySub;
+  $("obDoneTitle").textContent = T.wzDoneTitle; $("obDoneSub").textContent = T.wzDoneSub;
+  renderObMic(); renderObTry(); renderObFooter();
   $("langSel").title = T.langLabel; $("langSel").setAttribute("aria-label", T.langLabel);
   const h = st?.settings;
   $("shortcutHint").innerHTML = h ? esc(T.hint).replace("{hold}", `<kbd>${esc(pretty(h.holdKey))}</kbd>`).replace("{toggle}", `<kbd>${esc(pretty(h.toggleKey))}</kbd>`) : "";
@@ -303,7 +319,8 @@ async function attachAudio(pi, path, dur) {
 function onMsg(m) {
   switch (m.kind) {
     case "recording-state":
-      recording = !!m.recording; if (!m.recording) starting = false; updateRecordBtn(); break;
+      recording = !!m.recording; if (!m.recording) { starting = false; if (obTryOn) obTryOn = false; }
+      updateRecordBtn(); if (!m.recording) obTryEnded(); break;
     case "loading": setPill("", () => T.loading); break;
     case "recording": if (!recording) { recording = true; starting = false; updateRecordBtn(); } setPill("live", () => T.recording); break;
     case "detected": setPill("live", () => t("detected", { lang: langName(m.lang), p: fmt(Math.round(m.p * 100)) })); break;
@@ -311,6 +328,7 @@ function onMsg(m) {
     case "unmodelled": setPill("err", () => t("unmodelled", { lang: langName(m.lang), p: fmt(Math.round(m.p * 100)), other: langName(m.other) })); break;
     case "noinstall": setPill("err", () => t("noinstall", { lang: langName(m.lang), other: langName(m.other) })); break;
     case "finalizing": setPill("", () => T.finalizing); break;
+    case "mic-level": obMicLevel(m.level); break;
     case "events":
       paraFor(m.id, m.lang);
       transcript.apply(m.events || [], { reset: !!m.reset });
@@ -492,17 +510,27 @@ function renderModels() {
   $("modelGrid").querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", () => invoke("cancel_download", { file: b.dataset.cancel })));
   for (const act of ["resume", "retry"]) $("modelGrid").querySelectorAll(`[data-${act}]`).forEach(b => b.addEventListener("click", () => downloadPack(b.dataset[act])));
 }
-// ---- onboarding (first run): Hello → the language → the essentials and the model → ready ----
+// ---- onboarding (first run): the wizard — language and theme, the model and a microphone test, a first
+// recording with the Flow Bar, done ----
 const OB_PACKS = () => st.packs.slice(0, 40);
+let obStep = 1, obMicTesting = false, obMicPeak = 0, obTryOn = false, obTryStarted = 0, obTryTimer = 0;
 function obPage(n) {
-  $("obPage1").classList.toggle("hidden", n !== 1); $("obPage2").classList.toggle("hidden", n !== 2);
-  $("obBack").style.visibility = n === 2 ? "visible" : "hidden";
+  obStep = n;
+  for (const i of [1, 2, 3, 4]) $(`obPage${i}`).classList.toggle("active", i === n);
+  document.querySelectorAll("#obDots .dot-pill").forEach((d, i) => d.classList.toggle("active", i < n));
+  $("obBack").style.visibility = n > 1 ? "visible" : "hidden";
   if (n === 2) fillObModels();
+  renderObStatus();
+}
+function obModelReady() { return st.packs.find(p => p.stored && p.ok !== false); }
+function renderObFooter() {
+  const next = $("obStart");
+  next.textContent = obStep === 4 ? T.obStart : obStep === 2 && !obModelReady() ? T.wzOpenModels : T.wzNext;
 }
 function fillObModels() {
   const sel = $("obModelSel"); const keep = sel.value; sel.innerHTML = "";
   for (const p of OB_PACKS()) { const o = document.createElement("option"); o.value = p.file; o.textContent = `${packName(p)} (${p.mb} MB)${p.stored ? ` — ${T.obInstalled}` : ""}`; sel.append(o); }
-  sel.value = keep && st.packs.some(p => p.file === keep) ? keep : (st.packs.find(p => p.stored && p.ok !== false) || st.packs.find(p => ["fa", "en", "ru"].some(l => p.langs.includes(l))) || st.packs[0]).file;
+  sel.value = keep && st.packs.some(p => p.file === keep) ? keep : (st.packs.find(p => p.stored && p.ok !== false) || st.packs.find(p => [getUI()].some(l => p.langs.includes(l))) || st.packs.find(p => ["fa", "en", "ru"].some(l => p.langs.includes(l))) || st.packs[0]).file;
   renderObModel();
 }
 function renderObModel() {
@@ -517,27 +545,92 @@ function renderObModel() {
 function renderObProgress() {
   const p = st.packs.find(x => x.file === $("obModelSel").value); const d = p && dl.get(p.file);
   const active = d && ["downloading", "verifying", "paused"].includes(d.state);
-  $("obProgress").classList.toggle("hidden", !active); $("obProgressText").textContent = "";
-  if (!active) return;
+  $("obProgress").classList.toggle("hidden", !active);
+  $("obLoading").classList.toggle("hidden", !active);
+  if (!active) { $("obProgressText").textContent = p && p.stored && p.ok !== false ? T.obInstalled : ""; return; }
   $("obProgressFill").style.width = `${d.total ? Math.min(100, 100 * d.bytes / d.total) : 5}%`;
   $("obProgressText").textContent = d.state === "paused" ? T.paused : progressText(d);
 }
 function renderObStatus() {
-  if (!st) return;
-  const ready = st.packs.find(p => p.stored && p.ok !== false);
+  if (!st || !$("obStatus")) return;
+  const ready = obModelReady();
   $("obStatus").className = "ob-status" + (ready ? " ready" : " warn");
-  $("obStatus").textContent = ready ? t("obReady", { name: packName(ready) }) : T.obNotReady;
-  $("obStart").textContent = ready ? T.obStart : `${T.obStart} (${T.models})`;
+  $("obStatus").textContent = obStep === 2 ? (ready ? t("obReady", { name: packName(ready) }) : T.obNotReady) : "";
+  renderObFooter();
+}
+// ---- the quick microphone test: the equalizer follows the loudness the backend reports
+function renderObMic() {
+  const b = $("obMicTest"); if (!b || !T) return;
+  b.textContent = obMicTesting ? T.wzMicStop : T.wzMicStart;
+  $("obMicEq").classList.toggle("on", obMicTesting);
+}
+async function obMicToggle() {
+  if (obMicTesting) { await invoke("mic_test_stop"); return; }
+  obMicTesting = true; obMicPeak = 0; $("obMicSub").textContent = T.wzMicSub; $("obMicSub").className = "box-sub";
+  renderObMic();
+  try { await invoke("mic_test_start"); } catch (e) { obMicTesting = false; $("obMicSub").textContent = `${e}`; renderObMic(); }
+}
+function obMicLevel(level) {
+  if (level < 0) {  // the test ended: say whether a voice was heard
+    obMicTesting = false; renderObMic();
+    const heard = obMicPeak > 0.04;
+    $("obMicSub").textContent = heard ? T.wzMicOk : T.wzMicNone;
+    $("obMicSub").className = `box-sub ${heard ? "ok" : "warn"}`;
+    return;
+  }
+  obMicPeak = Math.max(obMicPeak, level);
+  document.querySelectorAll("#obMicEq span").forEach((bar, i) => {
+    const v = Math.max(0.08, Math.min(1, level * (0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 130 + i * 0.9)))));
+    bar.style.transform = `scaleY(${v})`;
+  });
+}
+// ---- the first recording: the real Flow Bar, the real transcript; the window comes back on the done page
+function renderObTry() {
+  const b = $("obTry"); if (!b || !T) return;
+  b.textContent = obTryOn ? T.wzTryStop : T.wzTry;
+  $("obFlowDemo").classList.toggle("hidden", !obTryOn);
+  $("obHoldKey").textContent = pretty(st?.settings?.holdKey || ""); $("obToggleKey").textContent = pretty(st?.settings?.toggleKey || "");
+  $("obFlowTxt").textContent = T.wzTryListening;
+}
+async function obTryToggle() {
+  if (obTryOn) { await invoke("stop_recording"); return; }
+  obTryOn = true; obTryStarted = performance.now(); renderObTry();
+  closeModal("obModal");  // so the bar and the window are visible
+  try { await invoke("start_recording", { lang: null }); } catch (e) { toast(`${T.errStart}: ${e}`, true); obTryOn = false; openModal("obModal"); renderObTry(); return; }
+  obTryTimer = setInterval(() => {
+    if (!obTryOn) return;
+    const s = Math.floor((performance.now() - obTryStarted) / 1000);
+    $("obFlowTime").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    if (s >= 6) { obTryOn = false; invoke("stop_recording"); }
+  }, 250);
+}
+function obTryEnded() {  // the recording stopped: back to the wizard, on the done page
+  if (!obTryOn && obStep !== 3) return;
+  obTryOn = false; clearInterval(obTryTimer); renderObTry();
+  if (!st.settings.onboarded && !$("obModal").classList.contains("open")) { openModal("obModal"); obPage(4); }
 }
 document.querySelectorAll("[data-ob-ui]").forEach(b => b.addEventListener("click", async () => {
+  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("selected", x === b));
   setUI(b.dataset.obUi); applyTexts();
   st.settings = await invoke("set_settings", { patch: { ui: b.dataset.obUi } });
   applyTexts(); renderLangs(); obPage(2);
 }));
+document.querySelectorAll("[data-ob-theme]").forEach(b => b.addEventListener("click", async () => {
+  document.querySelectorAll("[data-ob-theme]").forEach(x => x.classList.toggle("selected", x === b));
+  st.settings = await invoke("set_settings", { patch: { theme: b.dataset.obTheme } });
+  $("obModal").querySelector(".ob-panel").dataset.theme = b.dataset.obTheme;
+  applyTheme();
+}));
 $("obModelSel").addEventListener("change", renderObModel);
 $("obInstall").addEventListener("click", () => downloadPack($("obModelSel").value));
-$("obBack").addEventListener("click", () => obPage(1));
+$("obMicTest").addEventListener("click", obMicToggle);
+$("obTry").addEventListener("click", obTryToggle);
+$("obBack").addEventListener("click", () => obPage(Math.max(1, obStep - 1)));
 $("obStart").addEventListener("click", async () => {
+  if (obStep === 1) { obPage(2); return; }
+  if (obStep === 2 && !obModelReady()) { highlight = null; openModal("modelsModal"); return; }  // the model manager downloads it
+  if (obStep === 2) { obPage(3); return; }
+  if (obStep === 3) { obPage(4); return; }
   st.settings = await invoke("set_settings", { patch: { onboarded: true } });
   closeModal("obModal"); renderLangs();
 });
@@ -599,7 +692,8 @@ function capture(key, btn) {
     if (ev.key === "Backspace" || ev.key === "Delete") { save({ [key]: "" }); done(); return; }
     if (["Shift", "Control", "Alt", "Meta", "OS", "AltGraph"].includes(ev.key)) return;
     const mods = [ev.shiftKey && "Shift", ev.ctrlKey && "Ctrl", ev.altKey && "Alt", ev.metaKey && "Meta"].filter(Boolean);
-    if (!mods.length) { toast("Ctrl / Alt / Shift + …", true); return; }
+    const fkey = /^F([1-9]|1[0-2])$/.test(ev.code);  // a function key on its own is a shortcut too (Fn itself never reaches apps)
+    if (!mods.length && !fkey) { toast("Ctrl / Alt / Shift + … · F1–F12", true); return; }
     const sc = [...mods, ev.code].join("+");
     save({ [key]: sc }); done();
   };

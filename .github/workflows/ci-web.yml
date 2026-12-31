@@ -29,6 +29,8 @@ jobs:
           node-version: 22
       - name: Syntax check of app modules
         run: for f in js/*.js; do node --check "$f"; done
+      - name: "Microphone resampler: no fold-over above 8 kHz, the voice band kept"
+        run: node tests/web/t_resample.mjs
       - name: desktop copies of the shared modules are in sync
         run: node desktop/sync.js --check
       - name: Engine blocks are byte-identical to upstream (except the documented Talky additions)

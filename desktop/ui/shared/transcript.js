@@ -258,20 +258,20 @@ const normWs = s => (s || "").replace(/\s+/g, " ").trim();
 // ---- word-level playback ------------------------------------------------------------------------
 export class WordPlayer {
   // audio: HTMLAudioElement; view: TranscriptView; onState('playing'|'paused'|'idle', pi, word)
-  constructor(audio, view, { pre = 0.12, post = 0.08, onState } = {}) {
-    this.audio = audio; this.view = view; this.pre = pre; this.post = post; this.onState = onState;
-    this.pi = -1; this.word = null; this.stopAt = Infinity; this.raf = 0; this.cursor = -1; this.now = null;
+  constructor(audio, view, { pre = 0.12, onState } = {}) {
+    this.audio = audio; this.view = view; this.pre = pre; this.onState = onState;
+    this.pi = -1; this.word = null; this.raf = 0; this.cursor = -1; this.now = null;
     audio.addEventListener("play", () => this._loop());
     audio.addEventListener("pause", () => { this._unmark(); cancelAnimationFrame(this.raf); this.raf = 0; this.onState?.("paused", this.pi, this.word); });
     audio.addEventListener("ended", () => { this._unmark(); this.onState?.("idle", this.pi, null); });
   }
   _src(pi) { const p = this.view.model?.paras[pi]; return p?.audio?.src || null; }
+  // playing starts a little before the word and goes on to the end of the recording; the word being heard stays marked
   play(pi, w) {
     const src = this._src(pi); if (!src || !w || typeof w.start !== "number") return false;
     const a = this.audio;
     const seek = () => {
       a.currentTime = Math.max(0, w.start - (w.start > this.pre ? this.pre : 0));
-      this.stopAt = (typeof w.end === "number" ? w.end : w.start + 0.6) + this.post;
       this.pi = pi; this.word = w; this.cursor = -1;
       a.play().catch(() => {});
       this.onState?.("playing", pi, w);
@@ -288,9 +288,7 @@ export class WordPlayer {
   _loop() {
     cancelAnimationFrame(this.raf);
     const tick = () => {
-      const t = this.audio.currentTime;
-      if (t >= this.stopAt) { this.stop(); return; }
-      this._mark(t);
+      this._mark(this.audio.currentTime);
       if (!this.audio.paused) this.raf = requestAnimationFrame(tick);
     };
     tick();

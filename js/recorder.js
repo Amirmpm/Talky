@@ -2,9 +2,10 @@
 // level analyser of a recording; every exit path (stop, error, track ended, device gone) goes through
 // release(), so the microphone is never left open and no second stream is ever created.
 //
-// Audio path (same as the official demo): the device's own sample rate, resampled to 16 kHz in an
-// AudioWorklet (js/resampler-worklet.js: 3-tap average + linear interpolation), 40 ms pieces. raw = without the browser's echo
-// cancellation / noise suppression / gain control (the model was trained on raw audio).
+// Audio path: the device's own sample rate, resampled to 16 kHz in an AudioWorklet
+// (js/resampler-worklet.js: a Kaiser-windowed sinc filter, the desktop app's design, so nothing above 8 kHz folds
+// back into the voice), 40 ms pieces. raw = without the browser's echo cancellation / noise suppression / gain
+// control (the model was trained on raw audio).
 
 const RESAMPLER_URL = "js/resampler-worklet.js";  // served as a file: CSP-checked, cacheable
 

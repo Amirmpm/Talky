@@ -249,6 +249,31 @@ async fn insert_text(app: AppHandle, text: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || text::insert(&text, &mode)).await.map_err(|e| e.to_string())?
 }
 
+/// The first-run microphone test: loudness messages (`mic-level`) until `mic_test_stop` or ten seconds.
+#[tauri::command]
+fn mic_test_start(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let mut current = state.mic_test.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(old) = current.as_ref() {
+        old.store(true, Ordering::SeqCst);
+    }
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    *current = Some(stop.clone());
+    drop(current);
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || recorder::mic_test(app2, stop));
+    Ok(())
+}
+
+#[tauri::command]
+fn mic_test_stop(app: AppHandle) {
+    let state = app.state::<AppState>();
+    let current = state.mic_test.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(stop) = current.as_ref() {
+        stop.store(true, Ordering::SeqCst);
+    }
+}
+
 /// The audio input devices the user can choose between (Settings → Microphone).
 #[tauri::command]
 fn mic_devices() -> Vec<String> {
@@ -547,7 +572,7 @@ pub fn run() {
         .manage(new_state())
         .invoke_handler(tauri::generate_handler![
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
-            pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, tray_menu::tray_action,
+            pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, mic_test_start, mic_test_stop, tray_menu::tray_action,
             show_window, quit, open_recordings
         ])
         .setup(move |app| {

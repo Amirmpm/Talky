@@ -7,7 +7,7 @@ pipeline and the same language auto-detection as the web app, running as native 
 | | |
 |---|---|
 | Recording | start/stop button, a global **toggle** shortcut (default `Ctrl+Alt+R`) and a global **hold-to-record** shortcut (default `Ctrl+Alt+Space`); both can be changed in Settings |
-| Live transcript | words appear as you speak, every sentence is re-decoded with full context; click a word to hear that moment |
+| Live transcript | words appear as you speak, every sentence is re-decoded with full context; click a word to play the recording from that word on |
 | Languages | auto-detect (tinylid) or a fixed language; 75 languages in 37 packs, downloaded **only when you ask for it** from the official TinyASR sources and sha256-verified; nothing is downloaded at startup, on a hotkey or when a language is detected — a recording that needs a missing model stops and offers the download |
 | Model manager | sizes, stored/verified/damaged state, progress with speed and remaining time, pause/resume (resumed downloads continue from the partial file), cancel, retry; stored files are verified once per app start in the background, never hashed on every UI refresh |
 | First run | "Hello" → interface language (Persian, English, Russian — the whole window changes at once) → the essentials and the model download → a clear "Ready" state |

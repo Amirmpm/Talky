@@ -27,6 +27,7 @@ results = []
 def shot(page, name):
     """UI_CHECK_SHOTS=<dir>: a screenshot of the window at this point (for looking at a design)"""
     if os.environ.get("UI_CHECK_SHOTS"):
+        page.wait_for_timeout(450)  # let the step's entrance animation finish
         os.makedirs(os.environ["UI_CHECK_SHOTS"], exist_ok=True)
         page.screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], f"{name}.png"))
 
@@ -55,6 +56,8 @@ window.__TAURI__ = {
       case "get_state": return JSON.parse(JSON.stringify(s));
       case "set_settings": Object.assign(s.settings, args.patch); return JSON.parse(JSON.stringify(s.settings));
       case "mic_devices": return ["Fake Microphone", "Stereo Mix (Realtek High Definition Audio)"];
+      case "mic_test_start": setTimeout(() => emit("mic-level", { level: 0.5 }), 100); setTimeout(() => emit("mic-level", { level: -1 }), 600); return null;
+      case "mic_test_stop": return null;
       case "download_model": {
         const file = args.file; s.downloads = s.downloads.filter(d => d.file !== file);
         if (m.failNext) {  // the test asks for a failing download
@@ -146,13 +149,19 @@ with sync_playwright() as p:
     ctx, page, errors = open_window(browser, fixture())
     check("first run opens on the greeting 'Hello'", page.inner_text("#obHello") == "Hello" and page.is_visible("#obPage1"))
     shot(page, "onboarding-hello")
+    page.click("[data-ob-theme='dark']")
+    page.wait_for_timeout(200)
+    check("a theme card sets the theme", page.evaluate("() => window.__mock.state.settings.theme") == "dark" and page.evaluate("() => document.querySelector('#obModal .ob-panel').dataset.theme") == "dark")
+    shot(page, "onboarding-hello-dark")
+    page.click("[data-ob-theme='light']")
+    page.wait_for_timeout(200)
     check("the language buttons are offered", page.locator("[data-ob-ui]").count() == 3)
     page.click("[data-ob-ui='ru']")
     page.wait_for_function("() => document.documentElement.lang === 'ru'")
     page.wait_for_timeout(300)
     ru = page.inner_text("#modelsBtn").strip()
     check("choosing a language translates the whole window at once (Russian)", ru == "Модели" and page.inner_text("#recordBtn").strip() == "Начать запись", f"models={ru!r}")
-    check("the second page explains the essentials and offers a model", page.is_visible("#obPage2") and page.is_visible("#obModelSel") and page.is_visible("#obInstall"))
+    check("the second page offers the model and the microphone test", page.is_visible("#obPage2") and page.is_visible("#obModelSel") and page.is_visible("#obInstall") and page.is_visible("#obMicTest"))
     page.click("#obBack")
     check("Back returns to the language page", page.is_visible("#obPage1"))
     page.click("[data-ob-ui='en']")
@@ -169,6 +178,18 @@ with sync_playwright() as p:
     page.wait_for_function("() => document.getElementById('obStatus').classList.contains('ready')", timeout=10000)
     check("the ready state is shown once the model is installed", "Ready" in page.inner_text("#obStatus") and page.inner_text("#obInstall") == "Installed", page.inner_text("#obStatus"))
     shot(page, "onboarding-ready")
+    # ---- the quick microphone test: the backend's loudness moves the equalizer, then the verdict
+    page.click("#obMicTest")
+    page.wait_for_timeout(300)
+    check("the microphone test starts", page.inner_text("#obMicTest") == "Stop test" and page.evaluate("() => document.getElementById('obMicEq').classList.contains('on')"))
+    page.wait_for_function("() => document.getElementById('obMicSub').textContent.includes('✓')", timeout=5000)
+    check("the test reports that the voice is received", "received" in page.inner_text("#obMicSub"), page.inner_text("#obMicSub"))
+    # ---- the remaining steps: the first recording, done, start
+    page.click("#obStart")
+    check("Next goes to the first-recording step", page.is_visible("#obPage3") and page.is_visible("#obTry") and "Ctrl" in page.inner_text("#obKeys"))
+    page.click("#obStart")
+    check("Next goes to the done step", page.is_visible("#obPage4") and "ready" in page.inner_text("#obDoneTitle").lower())
+    shot(page, "onboarding-done")
     page.click("#obStart")
     page.wait_for_function("() => !document.getElementById('obModal').classList.contains('open')")
     onboarded = page.evaluate("() => window.__mock.state.settings.onboarded")

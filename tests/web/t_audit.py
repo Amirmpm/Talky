@@ -112,6 +112,7 @@ with sync_playwright() as p:
     empty_focusable = page.evaluate("() => { const e = document.getElementById('emptyState'); return !e.classList.contains('hidden') && e.tabIndex >= 0; }")
     if empty_focusable:
         page.evaluate("() => document.getElementById('emptyState').focus()")
+        page.wait_for_timeout(200)  # the focus must have settled before the key
         try:
             with page.expect_file_chooser(timeout=3000) as fc:
                 page.keyboard.press("Enter")

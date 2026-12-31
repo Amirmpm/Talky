@@ -208,7 +208,8 @@ impl Resampler {
             let mut norm = 0.0;
             for (j, w) in row.iter_mut().enumerate() {
                 let dist = (j as f64 - half as f64 + 1.0) - frac; // input j's distance from the output's position
-                let x = dist * fc;
+                // sinc(2·fc·d): fc is the cut-off in cycles per input sample (the kernel's first zero is at the cut-off)
+                let x = dist * 2.0 * fc;
                 let sinc = if x.abs() < 1e-9 { 1.0 } else { (PI * x).sin() / (PI * x) };
                 let t = (dist / half as f64).clamp(-1.0, 1.0);
                 *w = sinc * bessel_i0(beta * (1.0 - t * t).sqrt()) / i0_beta;
@@ -421,6 +422,19 @@ mod tests {
             let amp = middle(&out).iter().fold(0.0f32, |m, x| m.max(x.abs())) as f64;
             println!("{hz} Hz at 48 kHz -> residual amplitude {amp:.2e}");
             assert!(amp < 0.5e-3, "{hz} Hz: amplitude {amp} (would alias to {} Hz)", (16000.0 - hz).abs());
+        }
+    }
+
+    #[test]
+    fn the_passband_reaches_7_khz() {
+        // the cut-off is 7.2 kHz: everything of the voice band below it arrives at its own level
+        for (rate, hz) in [(48000.0, 5000.0), (48000.0, 6800.0), (44100.0, 6000.0), (22050.0, 5000.0), (8000.0, 3000.0)] {
+            let out = resample(&sine(hz, rate), 1, rate);
+            let f = frequency(middle(&out));
+            let amp = middle(&out).iter().fold(0.0f32, |m, x| m.max(x.abs())) as f64;
+            println!("{hz} Hz at {rate} Hz -> {f:.1} Hz, amplitude {amp:.4}");
+            assert!((f - hz).abs() / hz < 0.02, "{hz} Hz became {f} Hz");
+            assert!((amp - 0.5).abs() / 0.5 < 0.05, "{hz} Hz at {rate} Hz: amplitude {amp}, the voice band is being cut");
         }
     }
 
