@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Talky — the live captions window: the words of the current recording, always on top of the other windows.
+     It listens to the engine's messages like the main window; it can be dragged by its text and resized by
+     its edges; the +/− buttons change the text size, × closes it until the next recording. -->
+<html lang="fa" dir="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talky</title>
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+  body { font-family: "Vazirmatn", "Segoe UI", system-ui, sans-serif; }
+  #bar { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 14px; background: rgba(20, 18, 32, 0.86); color: #fff; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.12); }
+  #text { flex: 1; min-height: 0; overflow: hidden; padding: 10px 16px 8px; line-height: 1.45; font-size: 22px; direction: auto; unicode-bidi: plaintext; display: flex; align-items: flex-end; overflow-wrap: anywhere; cursor: grab; user-select: none; }
+  #text:active { cursor: grabbing; }
+  #text .partial { opacity: 0.55; }
+  #text .hint { color: rgba(255, 255, 255, 0.45); font-size: 0.8em; }
+  #tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 4px 8px 8px; -webkit-app-region: no-drag; }
+  #tools button { width: 28px; height: 24px; border: none; border-radius: 7px; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+  #tools button:hover { background: rgba(255, 255, 255, 0.22); }
+  #dot { width: 8px; height: 8px; border-radius: 50%; background: #7c5cff; margin-inline-end: auto; margin-inline-start: 6px; transition: transform 80ms linear; }
+  .edge { position: absolute; z-index: 2; }
+  .edge.n { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; } .edge.s { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+  .edge.e { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; } .edge.w { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+  .edge.ne { right: 0; top: 0; width: 10px; height: 10px; cursor: nesw-resize; } .edge.nw { left: 0; top: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+  .edge.se { right: 0; bottom: 0; width: 10px; height: 10px; cursor: nwse-resize; } .edge.sw { left: 0; bottom: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="text" data-tauri-drag-region aria-live="polite"><span class="hint" id="hint"></span></div>
+  <div id="tools"><span id="dot"></span><button type="button" id="smaller" aria-label="Smaller text">A−</button><button type="button" id="bigger" aria-label="Larger text">A+</button><button type="button" id="close" aria-label="Close">×</button></div>
+  <div class="edge n" data-resize="North"></div><div class="edge s" data-resize="South"></div><div class="edge e" data-resize="East"></div><div class="edge w" data-resize="West"></div>
+  <div class="edge ne" data-resize="Northeast"></div><div class="edge nw" data-resize="Northwest"></div><div class="edge se" data-resize="Southeast"></div><div class="edge sw" data-resize="Southwest"></div>
+</div>
+<script type="module" src="js/captions.js"></script>
+</body>
+</html>

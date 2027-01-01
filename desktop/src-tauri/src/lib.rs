@@ -4,7 +4,9 @@
 //! device; the only network requests are model downloads from the official TinyASR sources.
 mod autostart;
 mod bar;
+mod captions;
 mod decode;
+mod gate;
 mod downloader;
 mod library;
 mod live;
@@ -13,9 +15,10 @@ mod models;
 mod recorder;
 mod recordings;
 mod settings;
+mod stats;
 mod texts;
 
-use settings::Settings;
+use settings::{pin_hash, Settings};
 mod state;
 
 use state::{AppState, Last, Msg, RecState};
@@ -103,6 +106,7 @@ struct StateInfo {
     models_dir: String,
     recordings_dir: String,
     texts_dir: String,
+    has_pin: bool,
     /// Windows (the system) starts Talky at sign-in
     autostart_on: bool,
     model_src: Vec<String>,
@@ -167,6 +171,7 @@ fn state_info(app: &AppHandle) -> StateInfo {
         models_dir: models::dir().display().to_string(),
         recordings_dir: state::recordings_dir_of(&s).display().to_string(),
         texts_dir: state::texts_dir_of(&s).display().to_string(),
+        has_pin: s.has_pin(),
         autostart_on: autostart::is_enabled().unwrap_or(false),
         model_src: vec![m.src.hf.clone(), m.src.gh.clone()],
         langs: {
@@ -185,6 +190,9 @@ fn state_info(app: &AppHandle) -> StateInfo {
 /// Starts a recording in the background (the model may have to be downloaded first); the UI follows the
 /// `status` / `recording-state` / `error` messages. Returns the recording id.
 pub(crate) fn start_recording_sync(app: &AppHandle, lang: Option<String>) -> Result<u64, String> {
+    if app.state::<AppState>().locked.load(Ordering::SeqCst) {
+        return Err("Talky is locked".into());
+    }
     let state = app.state::<AppState>();
     let id = state.next_id.fetch_add(1, Ordering::SeqCst);
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -224,7 +232,10 @@ pub(crate) fn start_recording_sync(app: &AppHandle, lang: Option<String>) -> Res
 }
 
 #[tauri::command]
-async fn start_recording(app: AppHandle, lang: Option<String>) -> Result<u64, String> {
+async fn start_recording(app: AppHandle, lang: Option<String>, tz: Option<i32>) -> Result<u64, String> {
+    if let Some(tz) = tz {
+        *app.state::<AppState>().tz_offset.lock().unwrap_or_else(|e| e.into_inner()) = tz;
+    }
     // started from the window: the transcript is shown here, not typed into whatever is behind it
     app.state::<AppState>().hotkey_session.store(false, Ordering::SeqCst);
     start_recording_sync(&app, lang)
@@ -250,6 +261,9 @@ async fn insert_text(app: AppHandle, text: String) -> Result<(), String> {
     let state = app.state::<AppState>();
     if text.trim().is_empty() {
         return Ok(());
+    }
+    if state.locked.load(Ordering::SeqCst) {
+        return Err("Talky is locked".into());
     }
     let mode = state.settings.get().insert_mode;
     if let Some(w) = app.get_webview_window("main") {
@@ -355,6 +369,17 @@ fn on_stopped(app: &AppHandle, msg: &Msg) {
         if let Some(wav) = &path {
             state.library.set_text(&library::normalise_path(wav), &text);
         }
+    }
+    if dur > 0.0 {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        state.stats.record(&stats::today(now), dur, text.split_whitespace().count() as u64);
+        let app2 = app.clone();
+        let _ = std::thread::Builder::new().name("talky-captions-hide".into()).spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(2500));
+            if matches!(&*app2.state::<AppState>().rec.lock().unwrap_or_else(|e| e.into_inner()), RecState::Idle) {
+                captions::hide(&app2);
+            }
+        });
     }
     if !lang.is_empty() {
         let _ = state.settings.update(serde_json::json!({ "lastLang": lang }));
@@ -573,6 +598,122 @@ fn open_text(app: AppHandle, path: String) -> Result<(), String> {
     open_folder(p)
 }
 
+/// A hook for end-to-end tests: files named by the `TALKY_TEST_DROP` environment variable (separated by
+/// `;`) are handled as if they were dropped on the window. Without the variable it answers with nothing.
+#[tauri::command]
+fn test_drop_paths() -> Vec<String> {
+    std::env::var("TALKY_TEST_DROP").map(|v| v.split(';').filter(|p| !p.trim().is_empty()).map(|p| p.trim().to_string()).collect()).unwrap_or_default()
+}
+
+// ---- the live captions window ----
+#[tauri::command]
+fn captions_geometry(app: AppHandle) -> serde_json::Value {
+    captions::geometry(&app)
+}
+
+#[tauri::command]
+fn captions_lang(app: AppHandle) -> String {
+    app.state::<AppState>().settings.get().ui
+}
+
+#[tauri::command]
+fn captions_remember(window: tauri::WebviewWindow) {
+    captions::remember(&window);
+}
+
+#[tauri::command]
+fn captions_close(app: AppHandle) {
+    captions::hide(&app);
+}
+
+/// Shows the captions window by hand (the Studio's captions button) and remembers that choice.
+#[tauri::command]
+fn captions_toggle(app: AppHandle) -> bool {
+    if captions::visible(&app) {
+        captions::hide(&app);
+        false
+    } else {
+        captions::show(&app);
+        true
+    }
+}
+
+// ---- the PIN lock ----
+#[tauri::command]
+fn lock_state(app: AppHandle) -> bool {
+    app.state::<AppState>().locked.load(Ordering::SeqCst)
+}
+
+#[tauri::command]
+fn unlock(app: AppHandle, pin: String) -> Result<bool, String> {
+    let state = app.state::<AppState>();
+    // a wrong PIN waits: guessing is made slow, not just wrong
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    if !state.settings.get().pin_matches(&pin) {
+        return Ok(false);
+    }
+    state.locked.store(false, Ordering::SeqCst);
+    let _ = app.emit("talky", Msg::locked(false));
+    Ok(true)
+}
+
+#[tauri::command]
+fn lock_now(app: AppHandle) {
+    let state = app.state::<AppState>();
+    if state.settings.get().has_pin() {
+        state.locked.store(true, Ordering::SeqCst);
+        let _ = app.emit("talky", Msg::locked(true));
+    }
+}
+
+/// Sets or changes the PIN (`current` must be the old one, if any); an empty new PIN removes the lock.
+#[tauri::command]
+fn set_pin(app: AppHandle, current: String, new_pin: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let s = state.settings.get();
+    if !s.pin_matches(&current) {
+        return Err("the current PIN is not right".into());
+    }
+    let new_pin: String = new_pin.chars().filter(|c| c.is_ascii_digit()).collect();
+    if new_pin.len() < 4 {
+        return Err("a PIN has at least four digits".into());
+    }
+    let salt: String = {
+        use std::hash::{BuildHasher, Hasher};
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_usize(std::process::id() as usize);
+        h.write_u64(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0));
+        format!("{:016x}{:08x}", h.finish(), std::process::id())
+    };
+    state.settings.update(serde_json::json!({ "lockSalt": salt, "lockHash": pin_hash(&salt, &new_pin) })).map_err(|e| e.to_string())?;
+    state.locked.store(false, Ordering::SeqCst);
+    let _ = app.emit("talky", Msg::locked(false));
+    Ok(())
+}
+
+#[tauri::command]
+fn remove_pin(app: AppHandle, current: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if !state.settings.get().pin_matches(&current) {
+        return Err("the current PIN is not right".into());
+    }
+    state.settings.update(serde_json::json!({ "lockSalt": "", "lockHash": "" })).map_err(|e| e.to_string())?;
+    state.locked.store(false, Ordering::SeqCst);
+    let _ = app.emit("talky", Msg::locked(false));
+    Ok(())
+}
+
+/// Usage statistics of the last days (seconds of speech and words), on this device only.
+#[tauri::command]
+fn usage_stats(app: AppHandle, days: Option<usize>) -> serde_json::Value {
+    let state = app.state::<AppState>();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let n = days.unwrap_or(7).clamp(1, 30);
+    let list = state.stats.last_days(n, now);
+    let (used_days, sec, words) = state.stats.totals();
+    serde_json::json!({ "days": list.iter().map(|(d, s)| serde_json::json!({ "day": d, "sec": s.sec, "words": s.words })).collect::<Vec<_>>(), "daysUsed": used_days, "totalSec": sec, "totalWords": words })
+}
+
 /// Opens a folder (or a file, with its default program) in the system's file manager.
 fn open_folder(target: std::path::PathBuf) -> Result<(), String> {
     #[cfg(target_os = "linux")]
@@ -779,7 +920,9 @@ pub fn run() {
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
             pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, mic_test_start, mic_test_stop, tray_menu::tray_action,
             list_recordings, delete_recordings, import_file, decode_file,
-            lib_set, list_texts, save_text_into, read_text, delete_texts, open_texts, open_text,
+            lib_set, list_texts, save_text_into, read_text, delete_texts, open_texts, open_text, test_drop_paths,
+            captions_geometry, captions_lang, captions_remember, captions_close, captions_toggle,
+            lock_state, unlock, lock_now, set_pin, remove_pin, usage_stats,
             show_window, quit, open_recordings, update::update_check, update::update_download, update::update_install, update::update_open
         ])
         .setup(move |app| {

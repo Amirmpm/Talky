@@ -81,3 +81,23 @@ state and the microphone are released even then (used by the microphone lifecycl
 - Audio input for file transcription is WAV (PCM 16-bit / float) only.
 - The tray icon needs a StatusNotifier host (most desktop environments have one).
 - Builds are not code-signed; Windows SmartScreen / macOS Gatekeeper will show a warning on first launch.
+
+## 1.1: the library, the text tools and the long sessions
+
+- **Texts** (sidebar): the Studio's Save writes the transcript into the texts folder without a dialog; the
+  view lists the TXT files and the SRT subtitles with search, star, label, open, load into the Studio, delete.
+  The folder is chosen in Settings → Texts folder.
+- **Voices**: search over names, labels and the remembered transcripts; stars and labels.
+- **Subtitles** (sidebar): choose or drop a video (MP4, MOV, MKV, WebM); its speech becomes cues shown on the
+  video as it plays; Save SRT writes the file into the texts folder.
+- **Files anywhere**: a file dropped on the window (or chosen in Open audio) is asked what should happen:
+  transcribe to text, add to Voices, make subtitles (video). MP3, M4A/AAC, OGG/Opus, FLAC, WAV, MP4, MOV,
+  MKV and WebM are decoded on the device (`tests/fixtures/` holds one of each for the Rust test).
+- **Settings** in twelve cards: the minimum length of a kept recording (minutes or seconds, default one
+  minute), automatic deletion of old recordings, the texts folder, the third insertion mode *live typing*
+  (the words are typed into the active application while you speak), voice commands with custom phrases
+  (`newline`, `comma`, `period`, `clear`, `next`; phrases separated by `|`), silence skipping, time marks,
+  live captions (a small always-on-top window), high contrast, interface size, the PIN lock and the usage
+  statistics of the last seven days.
+- The engine leaves a core to the window (the beam-4 final pass no longer makes the page unusable).
+- `TALKY_TEST_DROP=<file>;<file>` makes the app handle the named files as if they were dropped (tests).

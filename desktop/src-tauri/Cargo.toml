@@ -10,7 +10,7 @@ publish = false
 
 [lib]
 name = "talky_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]  # the desktop app links the library; the mobile static library is not built
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

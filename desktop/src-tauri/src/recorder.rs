@@ -532,11 +532,16 @@ fn run(
         }
     };
     let mut obuf = vec![0f32; RATE * 2 + 1024];
+    let mut gbuf: Vec<f32> = Vec::new();
     let mut pcm: Vec<f32> = Vec::new();
     let mut pushed = 0usize;
     let mut words: Vec<serde_json::Value> = Vec::new();
     // voice commands ("new line", "comma", …) and the live typing of the "live" insertion mode
     let mut commands = if settings.voice_cmds { Some(crate::live::Commands::for_lang(&lang, &settings)) } else { None };
+    // silence skipping and the time marks of a long session
+    let mut gate = if settings.skip_silence { Some(crate::gate::Gate::default()) } else { None };
+    let mut marks: Vec<(usize, Vec<serde_json::Value>)> = Vec::new();
+    let tz = *app.state::<AppState>().tz_offset.lock().unwrap_or_else(|e| e.into_inner());
     let mut typer = if settings.insert_mode == "live" { Some(crate::live::Live::start()) } else { None };
     let lid = Lid::new(&engine);
     let mut step = 0usize;
@@ -547,6 +552,9 @@ fn run(
     let mut device_lost = false;
     let mut missing_pack: Option<String> = None;
     let _ = app.emit("talky", Msg::status("recording", Some(lang), None, None));
+    if settings.captions {
+        crate::captions::show(&app);
+    }
 
     // ---- capture loop: resample → accumulate → push 0.32 s chunks → emit the engine's events ----
     loop {
@@ -570,7 +578,28 @@ fn run(
                     obuf.resize(need, 0.0);
                 }
                 match resampler.process(&chunk, frames, &mut obuf) {
-                    Ok(n) => pcm.extend_from_slice(&obuf[..n]),
+                    Ok(n) => {
+                        if let Some(g) = gate.as_mut() {
+                            // 20 ms blocks through the gate: speech and a little around it stay, long pauses go
+                            gbuf.extend_from_slice(&obuf[..n]);
+                            let whole = gbuf.len() / 320 * 320;
+                            for block in gbuf[..whole].chunks_exact(320) {
+                                let Some(out) = g.push(block) else { continue };
+                                if g.mark_due && settings.time_marks {
+                                    g.mark_due = false;
+                                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64 + tz as i64 * 60;
+                                    let mark = mark_words(now, pcm.len());
+                                    marks.push((pcm.len(), mark.clone()));
+                                    words.extend(mark.iter().cloned());
+                                    let _ = app.emit("talky", Msg::events(id, serde_json::json!([{ "type": "commit", "words": mark }]), false, Some(live.lang.clone())));
+                                }
+                                pcm.extend_from_slice(&out);
+                            }
+                            gbuf.drain(..whole);
+                        } else {
+                            pcm.extend_from_slice(&obuf[..n]);
+                        }
+                    }
                     Err(e) => eprintln!("resampler: {e}"),
                 }
             }
@@ -647,7 +676,13 @@ fn run(
         eprintln!("{drops} capture chunks were dropped");
     }
     if let Ok(n) = resampler.flush(&mut obuf) {
-        pcm.extend_from_slice(&obuf[..n]);
+        if gate.is_some() {
+            gbuf.extend_from_slice(&obuf[..n]);
+            pcm.extend_from_slice(&gbuf);
+            gbuf.clear();
+        } else {
+            pcm.extend_from_slice(&obuf[..n]);
+        }
     }
     let mut fin: Vec<serde_json::Value> = Vec::new();
     let mut tail = pushed;
@@ -708,6 +743,23 @@ fn run(
     // the paragraph as the UI will have it after the final events
     let mut final_words = words.clone();
     mirror(&mut final_words, &serde_json::Value::Array(fin.clone()), false);
+    if !marks.is_empty() && fin.iter().any(|e| e["type"] == "replace") {
+        // the final pass rewrote the paragraph: the time marks go back in front of the words spoken then
+        let mut with_marks = Vec::with_capacity(final_words.len() + marks.len() * 3);
+        let mut mi = 0;
+        for w in final_words.iter() {
+            while mi < marks.len() && (w["start"].as_f64().unwrap_or(0.0) * RATE as f64) as usize >= marks[mi].0 {
+                with_marks.extend(marks[mi].1.iter().cloned());
+                mi += 1;
+            }
+            with_marks.push(w.clone());
+        }
+        while mi < marks.len() {
+            with_marks.extend(marks[mi].1.iter().cloned());
+            mi += 1;
+        }
+        final_words = with_marks;
+    }
     // the final pass hears the spoken commands again: their phrases go, their marks stay (no second action)
     let cmds_after = commands.as_ref().map(|c| c.apply(&mut final_words)).unwrap_or_default();
     if !cmds_after.is_empty() {
@@ -730,6 +782,15 @@ fn run(
     done.store(true, Ordering::SeqCst);
     crate::finish(app, Msg::stopped(id, &text, &lang, wav.as_ref(), elapsed, drops > 0 || switched));
     eprintln!("recording {id}: {:.1}s audio, {} words, lang {lang}: {}", pcm.len() as f64 / RATE as f64, final_words.len(), text.chars().take(100).collect::<String>());
+}
+
+/// The words of a time mark: a paragraph break, the clock, a line break.
+fn mark_words(unix: i64, pos: usize) -> Vec<serde_json::Value> {
+    let secs = unix.rem_euclid(86_400);
+    let (h, m) = (secs / 3600, (secs % 3600) / 60);
+    let t = pos as f64 / RATE as f64;
+    let w = |text: &str| serde_json::json!({ "text": text, "start": t, "end": t, "join": true });
+    vec![w("\n\n"), w(&format!("[{h:02}:{m:02}]")), w("\n"), serde_json::json!({ "text": "", "start": t, "end": t })]
 }
 
 /// Writes the recording as a 16 kHz mono WAV in the recordings directory.

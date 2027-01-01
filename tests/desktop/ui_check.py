@@ -72,6 +72,12 @@ window.__TAURI__ = {
       case "delete_texts": m.texts = (m.texts || []).filter(t => !args.paths.includes(t.path)); return null;
       case "lib_set": { m.lib = m.lib || []; m.lib.push([args.path, args.patch]); for (const list of [m.recordings || [], m.texts || []]) { const it = list.find(x => x.path === args.path); if (it) Object.assign(it, args.patch); } return null; }
       case "open_texts": case "open_text": m.opened = (m.opened || 0) + 1; return null;
+      case "lock_state": return !!m.locked;
+      case "unlock": if (args.pin === "1234") { m.locked = false; return true; } return false;
+      case "set_pin": { if (args.current && args.current !== "1234") throw new Error("the current PIN is not right"); if ((args.newPin || "").length < 4) throw new Error("a PIN has at least four digits"); m.state.hasPin = true; m.locked = false; return null; }
+      case "remove_pin": { if (args.current !== "1234") throw new Error("the current PIN is not right"); m.state.hasPin = false; m.locked = false; return null; }
+      case "usage_stats": return { days: [{ day: "2026-12-26", sec: 0, words: 0 }, { day: "2026-12-27", sec: 0, words: 0 }, { day: "2026-12-28", sec: 0, words: 0 }, { day: "2026-12-29", sec: 0, words: 0 }, { day: "2026-12-30", sec: 125, words: 300 }, { day: "2026-12-31", sec: 0, words: 0 }, { day: "2027-01-01", sec: 40, words: 90 }], daysUsed: 2, totalSec: 165, totalWords: 390 };
+      case "captions_toggle": m.captions = !m.captions; return !!m.captions;
       case "import_file": { m.imports = m.imports || []; m.imports.push(args.path); const name = args.path.split("/").pop().replace(/\.[^.]+$/, "") + ".wav", path = "/tmp/Talky/recordings/" + name; m.recordings.push({ name, path, bytes: 960044, secs: 3.0, modified: Date.now() }); return path; }
       case "delete_recordings": m.recordings = (m.recordings || []).filter(v => !args.paths.includes(v.path)); return null;
       case "open_recordings": m.opened = (m.opened || 0) + 1; return null;
@@ -147,11 +153,12 @@ def fixture():
         "settings": {"lang": "auto", "ui": "fa", "finalPass": False, "holdKey": "Ctrl+Alt+Space", "toggleKey": "Ctrl+Alt+R", "insertMode": "paste",
                      "mic": "", "closeToTray": True, "autoInsert": False, "keepAudio": True, "threads": 0, "theme": "system", "lastLang": "en", "flowBar": True, "onboarded": False, "updatesAuto": True,
                      "keepAudioMinSec": 60, "keepAudioUnit": "min", "autoDeleteDays": 0, "textsDir": "", "voiceCmds": True, "voiceCmdPhrases": {},
+                     "captions": False, "captionSize": 22, "skipSilence": False, "timeMarks": False, "highContrast": False, "uiScale": 100, "lockHash": "", "lockSalt": "",
                      "recordingsDir": "", "font": "", "sound": True, "autostart": False, "autostartHidden": True, "railCollapsed": False},
         "packs": [{"file": p["file"], "fa": p["fa"], "en": p["en"], "langs": p["langs"], "mb": p["mb"], "stored": False, "bytes": 0, "pinned": True, "ok": False, "problem": None} for p in m["models"]],
         "aux": [{"name": k, "mb": v, "stored": False, "bytes": 0, "sha256": None, "pinned": True, "ok": False, "problem": None} for k, v in m["aux"].items()],
         "recording": False, "starting": False, "last": {"text": "", "lang": "en", "wav": None, "dur": 0},
-        "version": "1.0.2", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings", "textsDir": "/tmp/Talky/texts", "autostartOn": False,
+        "version": "1.0.2", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings", "textsDir": "/tmp/Talky/texts", "hasPin": False, "autostartOn": False,
         "modelSrc": [m["src"]["hf"], m["src"]["gh"]],
         "langs": sorted([{"code": c, "name": n} for c, n in m["names"].items()], key=lambda l: l["name"].lower()),
         "downloads": [],
@@ -397,7 +404,7 @@ with sync_playwright() as p:
 
     # ---- settings: bento cards with the microphone picker and its test, the new switches, the shortcuts, the wizard again
     page.click("#navSettings"); page.wait_for_timeout(200)
-    check("the sidebar opens the Settings view with its ten cards", view_active(page, "settings") and page.locator("#settingsBody .bento-card").count() == 10)
+    check("the sidebar opens the Settings view with its twelve cards", view_active(page, "settings") and page.locator("#settingsBody .bento-card").count() == 12)
     shot(page, "settings")
     page.locator("#settingsBody .psel[data-psel='micPick'] > button").click(); page.wait_for_timeout(100)
     check("Settings list the audio inputs with the system default (the microphone picker)", page.locator("#settingsBody .psel[data-psel='micPick'] [data-v]").count() == 3 and "Stereo Mix" in page.inner_text("#settingsBody .psel[data-psel='micPick']"))
@@ -536,7 +543,7 @@ with sync_playwright() as p:
     # ---- Settings: the regrouped cards and the new rows
     page.click("#navSettings"); page.wait_for_timeout(200)
     titles = page.evaluate("() => [...document.querySelectorAll('#settingsBody .bento-card h3')].map(h => h.textContent)")
-    check("settings come in cards that each cover one subject", titles == ["Appearance", "Language & Accuracy", "Microphone & recording", "Voices folder", "Texts folder", "Text insertion", "Voice commands", "Shortcuts", "System & updates", "Help"], str(titles))
+    check("settings come in cards that each cover one subject", titles == ["Appearance", "Language & Accuracy", "Microphone & recording", "Voices folder", "Texts folder", "Text insertion", "Voice commands", "Shortcuts", "System & updates", "Privacy & lock", "Usage statistics", "Help"], str(titles))
     check("the microphone and its test live in the microphone card, the final pass in the accuracy card", page.locator("#settingsBody .bento-card").nth(2).locator(".psel[data-psel='micPick']").count() == 1 and page.locator("#settingsBody .bento-card").nth(1).locator("input[data-k='finalPass']").count() == 1)
     page.click("#settingsBody #txtOpenBtn"); page.wait_for_timeout(100)
     check("the texts folder can be opened from Settings", page.evaluate("() => window.__mock.opened") == 1)
@@ -552,6 +559,35 @@ with sync_playwright() as p:
     page.click("#settingsBody input[data-k='voiceCmds']"); page.wait_for_timeout(300)
     check("switching the commands off hides their rows", page.evaluate("() => window.__mock.state.settings.voiceCmds") is False and page.locator("#settingsBody input[data-cmd]").count() == 0)
     page.click("#settingsBody input[data-k='voiceCmds']"); page.wait_for_timeout(300)
+    # ---- 1.2: silence skipping, time marks, live captions, high contrast, interface size
+    page.click("#settingsBody input[data-k='skipSilence']"); page.click("#settingsBody input[data-k='timeMarks']"); page.click("#settingsBody input[data-k='highContrast']"); page.wait_for_timeout(300)
+    check("silence skipping, time marks and high contrast are switches that save", page.evaluate("() => window.__mock.state.settings.skipSilence && window.__mock.state.settings.timeMarks && window.__mock.state.settings.highContrast") and page.evaluate("() => document.documentElement.dataset.contrast") == "high")
+    page.locator("#settingsBody .psel[data-psel='uiScale'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='uiScale'] [data-v='125']").click(); page.wait_for_timeout(300)
+    check("the interface size scales the window's page", page.evaluate("() => window.__mock.state.settings.uiScale") == 125 and page.evaluate("() => document.documentElement.style.zoom") == "1.25")
+    page.locator("#settingsBody .psel[data-psel='uiScale'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='uiScale'] [data-v='100']").click(); page.wait_for_timeout(300)
+    page.click("#settingsBody #captionsShowBtn"); page.wait_for_timeout(100)
+    check("'Show captions' opens the captions window", page.evaluate("() => window.__mock.captions") is True)
+    page.click("#navStudio"); page.wait_for_timeout(100); page.click("#captionsBtn"); page.wait_for_timeout(300)
+    check("the Studio's captions button toggles the window and saves the choice", page.evaluate("() => window.__mock.captions") is False and page.evaluate("() => window.__mock.state.settings.captions") is False)
+    page.click("#navSettings"); page.wait_for_timeout(200)
+    check("the usage chart shows a bar for each of the last seven days, the days with speech highlighted", page.locator("#usageDays .usage-day").count() == 7 and page.locator("#usageDays .usage-day.has").count() == 2 and "min of speech" in page.inner_text("#usageTotal"), page.inner_text("#usageTotal"))
+    shot(page, "settings-usage")
+    # ---- the PIN lock
+    check("without a PIN the privacy card offers to set one", page.locator("#pinSetBtn").count() == 1 and not page.evaluate("() => document.getElementById('lockOverlay').classList.contains('open')"))
+    page.click("#pinSetBtn"); page.wait_for_timeout(150)
+    page.fill("#askInput", "1234"); page.click("#confirmYes"); page.wait_for_timeout(300)
+    check("a PIN of four digits is set", calls(page, "set_pin") == [["set_pin", {"current": "", "newPin": "1234"}]] and page.evaluate("() => window.__mock.state.hasPin") is True and page.locator("#pinChangeBtn").count() == 1 and page.locator("#pinRemoveBtn").count() == 1)
+    page.evaluate("() => { window.__mock.locked = true; }"); emit(page, "locked", recording=True); page.wait_for_timeout(150)
+    check("the lock screen covers the window and takes the keyboard", page.evaluate("() => document.getElementById('lockOverlay').classList.contains('open') && document.getElementById('shell').inert"))
+    page.fill("#lockPin", "0000"); page.press("#lockPin", "Enter"); page.wait_for_timeout(600)
+    check("a wrong PIN is refused and said", page.evaluate("() => document.getElementById('lockOverlay').classList.contains('open')") and page.inner_text("#lockMsg") == "That PIN is not right")
+    page.fill("#lockPin", "1234"); page.press("#lockPin", "Enter"); page.wait_for_function("() => !document.getElementById('lockOverlay').classList.contains('open')", timeout=5000)
+    check("the right PIN opens the window", not page.evaluate("() => document.getElementById('shell').inert"))
+    page.click("#pinRemoveBtn"); page.wait_for_timeout(150)
+    page.fill("#askInput", "1234"); page.click("#confirmYes"); page.wait_for_timeout(300)
+    check("the lock can be removed with the current PIN", calls(page, "remove_pin") == [["remove_pin", {"current": "1234"}]] and page.evaluate("() => window.__mock.state.hasPin") is False)
     shot(page, "settings")
     # ---- files dropped anywhere: several files, several actions
     page.evaluate("() => { window.talkyDrop(['/tmp/song.mp3', '/tmp/holiday.mp4']); }"); page.wait_for_timeout(150)

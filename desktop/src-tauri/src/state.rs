@@ -51,6 +51,12 @@ pub struct AppState {
     pub settings: SettingsStore,
     /// stars, labels and the transcripts kept for the search
     pub library: crate::library::Library,
+    /// seconds of speech and words per day, on this device
+    pub stats: crate::stats::Stats,
+    /// the window is locked (a PIN is set and not entered yet)
+    pub locked: AtomicBool,
+    /// minutes east of UTC of the user's clock (for the time marks of a long session)
+    pub tz_offset: Mutex<i32>,
     /// the model downloads the user asked for (one background thread runs them)
     pub downloads: Mutex<crate::downloader::Queue>,
     engine: Mutex<Option<Arc<Engine>>>,
@@ -101,9 +107,14 @@ pub fn new_state() -> AppState {
     std::fs::create_dir_all(config_dir()).ok();
     std::fs::create_dir_all(data_dir()).ok();
     std::fs::create_dir_all(models::dir()).ok();
+    let settings = SettingsStore::load(&config_dir());
+    let has_pin = settings.get().has_pin();
     AppState {
-        settings: SettingsStore::load(&config_dir()),
+        settings,
         library: crate::library::Library::load(&data_dir()),
+        stats: crate::stats::Stats::load(&data_dir()),
+        locked: AtomicBool::new(has_pin),
+        tz_offset: Mutex::new(0),
         downloads: Mutex::new(crate::downloader::Queue::default()),
         engine: Mutex::new(None),
         rec: Mutex::new(RecState::Idle),
@@ -199,6 +210,9 @@ impl Msg {
             dur: Some(dur),
             ..Msg::base("file-done")
         }
+    }
+    pub fn locked(on: bool) -> Msg {
+        Msg { kind: "locked".into(), recording: Some(on), ..Msg::base("locked") }
     }
     pub fn recording(on: bool) -> Msg {
         Msg { recording: Some(on), ..Msg::base("recording-state") }

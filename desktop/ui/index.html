@@ -130,6 +130,8 @@
               <button class="t-btn" type="button" id="editBtn" disabled></button>
               <button class="t-btn danger" type="button" id="clearBtn" disabled></button>
               <span class="t-sep" aria-hidden="true"></span>
+              <button class="t-icon-btn follow-btn" id="captionsBtn" type="button" aria-pressed="false" title="Live captions"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 14h4M12 14h6M6 17h8"/></svg></button>
+              <button class="t-icon-btn follow-btn" id="captionsBtn" type="button" aria-pressed="false" title="Live captions"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 14h4M12 14h6M6 17h8"/></svg></button>
               <button class="t-icon-btn follow-btn" id="followBtn" type="button" aria-pressed="true" title="Auto-scroll"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg></button>
             </div>
           </div>
@@ -292,9 +294,29 @@
 <!-- a confirmation in the app's own look (never the system's dialog) -->
 <div class="modal-backdrop" id="confirmDlg" role="dialog" aria-modal="true" aria-labelledby="confirmText" aria-hidden="true">
   <div class="dlg-card">
-    <p id="confirmText"></p>
-    <div class="dlg-actions"><button class="t-btn" id="confirmNo" type="button"></button><button class="t-btn danger" id="confirmYes" type="button"></button></div>
+    <form id="confirmForm"><p id="confirmText"></p><div class="ask-box"><label class="ask-label" id="askLabel" for="askInput"></label><input type="text" class="ask-input" id="askInput" autocomplete="off"></div>
+    <div class="dlg-actions"><button class="t-btn" id="confirmNo" type="button"></button><button class="t-btn danger" id="confirmYes" type="submit"></button></div></form>
   </div>
+</div>
+<div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle" aria-hidden="true">
+  <form class="lock-card" id="lockForm">
+    <img src="icons/icon.png" alt="" width="56" height="56">
+    <h2 id="lockTitle"></h2>
+    <p id="lockSub"></p>
+    <input type="password" id="lockPin" inputmode="numeric" autocomplete="off" autofocus aria-label="PIN">
+    <button class="btn-primary" id="lockUnlock" type="submit"></button>
+    <small class="lock-msg" id="lockMsg" role="status" aria-live="polite"></small>
+  </form>
+</div>
+<div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle" aria-hidden="true">
+  <form class="lock-card" id="lockForm">
+    <img src="icons/icon.png" alt="" width="56" height="56">
+    <h2 id="lockTitle"></h2>
+    <p id="lockSub"></p>
+    <input type="password" id="lockPin" inputmode="numeric" autocomplete="off" autofocus aria-label="PIN">
+    <button class="btn-primary" id="lockUnlock" type="submit"></button>
+    <small class="lock-msg" id="lockMsg" role="status" aria-live="polite"></small>
+  </form>
 </div>
 <div class="modal-backdrop" id="dropDlg" role="dialog" aria-modal="true" aria-labelledby="dropQTitle" aria-hidden="true">
   <div class="dlg-card drop-card">

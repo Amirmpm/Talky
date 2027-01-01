@@ -63,6 +63,36 @@ pub struct Settings {
     /// custom command phrases: action -> phrases separated by "|" (a missing action keeps its built-in phrases)
     #[serde(default)]
     pub voice_cmd_phrases: std::collections::BTreeMap<String, String>,
+    /// a small always-on-top window with the live text while recording
+    #[serde(default)]
+    pub captions: bool,
+    /// the caption text size in pixels
+    #[serde(default = "caption_size")]
+    pub caption_size: u32,
+    /// where the captions window was left (logical x, y)
+    #[serde(default)]
+    pub caption_pos: Option<[f64; 2]>,
+    /// how big the captions window was left (logical width, height)
+    #[serde(default)]
+    pub caption_size_win: Option<[f64; 2]>,
+    /// start the recording at the first spoken word and leave long silences out
+    #[serde(default)]
+    pub skip_silence: bool,
+    /// put the time of day into the transcript where the speech pauses for long (sections of a long session)
+    #[serde(default)]
+    pub time_marks: bool,
+    /// the interface for low vision: stronger colours
+    #[serde(default)]
+    pub high_contrast: bool,
+    /// interface scale in percent (90..150)
+    #[serde(default = "ui_scale")]
+    pub ui_scale: u32,
+    /// SHA-256 of the salt and the PIN ("" = no lock)
+    #[serde(default)]
+    pub lock_hash: String,
+    /// the salt of the PIN hash
+    #[serde(default)]
+    pub lock_salt: String,
     /// where the recordings are kept ("" = the default folder inside the app's data directory)
     #[serde(default)]
     pub recordings_dir: String,
@@ -103,6 +133,42 @@ fn legacy_schema() -> u32 {
 fn min_len() -> u64 { 60 }
 fn min_unit() -> String { "min".into() }
 fn voice_cmds_on() -> bool { true }
+fn caption_size() -> u32 { 22 }
+fn ui_scale() -> u32 { 100 }
+
+/// SHA-256 of `salt` and `pin`, as lowercase hex.
+pub fn pin_hash(salt: &str, pin: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(salt.as_bytes());
+    h.update(pin.as_bytes());
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+impl Settings {
+    /// Whether a PIN is set (the window then starts locked).
+    pub fn has_pin(&self) -> bool {
+        !self.lock_hash.is_empty()
+    }
+
+    /// Checks a PIN in time independent of where the two hashes differ.
+    pub fn pin_matches(&self, pin: &str) -> bool {
+        if !self.has_pin() {
+            return true;
+        }
+        let want = self.lock_hash.as_bytes();
+        let got = pin_hash(&self.lock_salt, pin);
+        let got = got.as_bytes();
+        if want.len() != got.len() {
+            return false;
+        }
+        let mut diff = 0u8;
+        for (a, b) in want.iter().zip(got) {
+            diff |= a ^ b;
+        }
+        diff == 0
+    }
+}
 
 impl Default for Settings {
     fn default() -> Self {
@@ -132,6 +198,16 @@ impl Default for Settings {
             texts_dir: String::new(),
             voice_cmds: true,
             voice_cmd_phrases: Default::default(),
+            captions: false,
+            caption_size: 22,
+            caption_pos: None,
+            caption_size_win: None,
+            skip_silence: false,
+            time_marks: false,
+            high_contrast: false,
+            ui_scale: 100,
+            lock_hash: String::new(),
+            lock_salt: String::new(),
             recordings_dir: String::new(),
             font: String::new(),
             sound: true,
@@ -210,5 +286,24 @@ impl SettingsStore {
         std::fs::rename(&tmp, &self.path).map_err(|e| format!("cannot write settings: {e}"))?;
         *guard = next.clone();
         Ok(next)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pin_hashes_with_its_salt_and_is_checked_constantly() {
+        let mut s = Settings::default();
+        assert!(s.pin_matches("1234"), "no PIN set: everything passes");
+        s.lock_salt = "salty".into();
+        s.lock_hash = pin_hash("salty", "1234");
+        assert!(s.has_pin() && s.pin_matches("1234"));
+        assert!(!s.pin_matches("1235"));
+        assert!(s.lock_hash.len() == 64);
+        let other = Settings { lock_salt: "other".into(), lock_hash: pin_hash("other", "1234"), ..Default::default() };
+        assert!(other.pin_matches("1234"));
+        assert_ne!(pin_hash("other", "1234"), s.lock_hash);
     }
 }

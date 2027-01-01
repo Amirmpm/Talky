@@ -23,7 +23,7 @@ fn payload(app: &AppHandle) -> serde_json::Value {
         crate::RecState::Starting { .. } => (false, true),
         crate::RecState::Idle => (false, false),
     };
-    json!({ "recording": recording, "starting": starting, "flowBar": s.flow_bar, "ui": s.ui, "version": VERSION, "toggleKey": s.toggle_key, "theme": s.theme })
+    json!({ "recording": recording, "starting": starting, "flowBar": s.flow_bar, "ui": s.ui, "version": VERSION, "toggleKey": s.toggle_key, "theme": s.theme, "hasPin": s.has_pin() })
 }
 
 fn push(app: &AppHandle) {
@@ -137,6 +137,10 @@ pub fn tray_action(app: AppHandle, action: String, value: Option<serde_json::Val
         "open_recordings" => {
             hide(&app);
             let _ = crate::open_recordings_cmd(&app);
+        }
+        "lock" => {
+            hide(&app);
+            crate::lock_now(app.clone());
         }
         "update_check" => {
             hide(&app);

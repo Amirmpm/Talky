@@ -85,7 +85,7 @@ Both run the same TinyASR engine and give the same kind of transcript. Choose th
 | Updates | You always open the current version; a page that is already open offers a one-click refresh that keeps your models | Checks for a new release once a day (can be turned off); installs it on Windows, opens the release page on Linux and macOS |
 | Network use | The app's own files and the one-time model downloads | Only the model downloads you start and the update check |
 
-The desktop column describes the current `main` branch. The newest desktop items (Texts, Subtitles, more file formats, voice commands) are listed in the [Roadmap](#roadmap) and arrive with the next release.
+The desktop column describes the current `main` branch. The newest desktop items (Texts, Subtitles, more file formats, voice commands, live captions, the PIN lock) are part of desktop 1.1 and listed in the [Roadmap](#roadmap).
 
 ## Screenshots
 

@@ -217,6 +217,13 @@ Object.assign(S.fa, {
   insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن مستقیم در برنامهٔ فعال تایپ می‌شود (نه فقط بعد از پایان).",
   voiceCmds: "دستورهای صوتی", voiceCmdsHint: "با گفتنِ «خط جدید»، «ویرگول»، «نقطه»، «پاک کن» یا «بعدی» متن ویرایش می‌شود. برای تغییر هر عبارت، چند مورد را با | جدا کنید.",
   cmdNewline: "خط جدید", cmdComma: "ویرگول", cmdPeriod: "نقطه", cmdClear: "پاک کردن", cmdNext: "بعدی", resetCmds: "بازنشانی عبارت‌ها", liveTyping: "در حال تایپ در برنامهٔ فعال",
+  lockTitle: "تاکی قفل است", lockSub: "برای ادامه، PIN خود را وارد کنید.", lockPin: "PIN", lockUnlock: "باز کردن", lockWrong: "PIN درست نیست", lockHint: "۴ رقم یا بیشتر",
+  lockNow: "قفل کردن", locked: "قفل شد",
+  grpPrivacy: "حریم خصوصی و قفل", pinLabel: "قفل با PIN", pinHint: "وقتی قفل روشن است، تا PIN وارد نشود ضبط و درج متن انجام نمی‌شود.", pinSet: "تعیین PIN", pinChange: "تغییر PIN", pinRemove: "حذف قفل", pinCurrent: "PIN فعلی", pinNew: "PIN جدید", pinDone: "قفل PIN روشن شد", pinRemoved: "قفل برداشته شد",
+  grpUsage: "آمار استفاده", usageHint: "فقط روی همین دستگاه نگه داشته می‌شود.", usageToday: "امروز", usageTotal: "در مجموع {min} دقیقهٔ گفتار، {words} کلمه در {days} روز", usageWords: "کلمه", usageMinutes: "دقیقهٔ گفتار", usageDays: "روز استفاده", usageNone: "هنوز چیزی ثبت نشده است.",
+  captions: "زیرنویس زنده روی صفحه", captionsHint: "حین ضبط، متن گفتار در یک پنجرهٔ کوچک همیشه-روشن نمایش داده می‌شود؛ می‌توانید جابه‌جایش کنید و اندازه‌اش را تغییر دهید.", captionsShow: "نمایش زیرنویس",
+  skipSilence: "رد شدن سکوت", skipSilenceHint: "ضبط با اولین کلمه شروع می‌شود و مکث‌های طولانی در متن و فایل ذخیره نمی‌شوند.", timeMarks: "علامت زمان", timeMarksHint: "هر جا صحبت چند ثانیه قطع شود، ساعت آن لحظه در متن نوشته می‌شود (برای جلسه‌های طولانی).",
+  highContrast: "کنتراست بالا", uiScale: "اندازهٔ رابط", sizeName: "{n}٪",
   grpAppearance: "ظاهر", grpRec: "ضبط", grpVoices: "پوشهٔ ویس‌ها", grpSys: "سیستم و به‌روزرسانی",
   font: "فونت رابط", fontHint: "فونت متن‌های برنامه", fontVazir: "وزیرمتن (پیش‌فرض)", fontEstedad: "استعداد", fontShabnam: "شبنم", fontSystem: "فونت سیستم",
   keepOff: "ذخیره نکن", keepLong: "فقط ویس‌های بیشتر از ۱ دقیقه", keepAll: "همهٔ ویس‌ها", keepAudioHint: "ویس‌های ذخیره‌شده در بخش «ویس‌ها» دیده می‌شوند.",
@@ -257,6 +264,13 @@ Object.assign(S.en, {
   insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the active app while you speak, not only after the end.",
   voiceCmds: "Voice commands", voiceCmdsHint: "Say \"new line\", \"comma\", \"period\", \"clear\" or \"next\" to edit the text. To change a phrase, list alternatives separated by |.",
   cmdNewline: "New line", cmdComma: "Comma", cmdPeriod: "Period", cmdClear: "Clear", cmdNext: "Next", resetCmds: "Reset phrases", liveTyping: "Typing into the active app",
+  lockTitle: "Talky is locked", lockSub: "Enter your PIN to continue.", lockPin: "PIN", lockUnlock: "Unlock", lockWrong: "That PIN is not right", lockHint: "Four digits or more",
+  lockNow: "Lock", locked: "Locked",
+  grpPrivacy: "Privacy & lock", pinLabel: "Lock with a PIN", pinHint: "While locked, nothing is recorded or typed in until the PIN is entered.", pinSet: "Set a PIN", pinChange: "Change the PIN", pinRemove: "Remove the lock", pinCurrent: "Current PIN", pinNew: "New PIN", pinDone: "The PIN lock is on", pinRemoved: "The lock was removed",
+  grpUsage: "Usage statistics", usageHint: "Kept on this device only.", usageToday: "today", usageTotal: "In all: {min} min of speech, {words} words over {days} days", usageWords: "words", usageMinutes: "minutes of speech", usageDays: "days used", usageNone: "Nothing recorded yet.",
+  captions: "Live captions on screen", captionsHint: "While recording, the words also show in a small always-on-top window you can move and resize.", captionsShow: "Show captions",
+  skipSilence: "Skip silence", skipSilenceHint: "Recording starts at the first word; long pauses are left out of the text and the kept file.", timeMarks: "Time marks", timeMarksHint: "Where the speech pauses for a few seconds, the clock of that moment is written into the text (for long sessions).",
+  highContrast: "High contrast", uiScale: "Interface size", sizeName: "{n}%",
   grpAppearance: "Appearance", grpRec: "Recording", grpVoices: "Voices folder", grpSys: "System & updates",
   font: "Interface font", fontHint: "The font of the app's texts", fontVazir: "Vazirmatn (default)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "System font",
   keepOff: "Keep nothing", keepLong: "Only recordings longer than 1 minute", keepAll: "Every recording", keepAudioHint: "Kept recordings are listed under Voices.",
@@ -297,6 +311,13 @@ Object.assign(S.ru, {
   insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в активное приложение, пока вы говорите, а не только после окончания.",
   voiceCmds: "Голосовые команды", voiceCmdsHint: "Говорите «новая строка», «запятая», «точка», «очистить» или «дальше», чтобы редактировать текст. Чтобы заменить фразу, перечислите варианты через |.",
   cmdNewline: "Новая строка", cmdComma: "Запятая", cmdPeriod: "Точка", cmdClear: "Очистить", cmdNext: "Дальше", resetCmds: "Сбросить фразы", liveTyping: "Ввод в активное приложение",
+  lockTitle: "Talky заблокирован", lockSub: "Введите PIN-код, чтобы продолжить.", lockPin: "PIN-код", lockUnlock: "Разблокировать", lockWrong: "Неверный PIN-код", lockHint: "Не менее четырёх цифр",
+  lockNow: "Заблокировать", locked: "Заблокировано",
+  grpPrivacy: "Конфиденциальность и блокировка", pinLabel: "Блокировка PIN-кодом", pinHint: "Пока включена блокировка, запись и ввод текста не выполняются, пока не введён PIN-код.", pinSet: "Задать PIN-код", pinChange: "Изменить PIN-код", pinRemove: "Снять блокировку", pinCurrent: "Текущий PIN-код", pinNew: "Новый PIN-код", pinDone: "Блокировка PIN-кодом включена", pinRemoved: "Блокировка снята",
+  grpUsage: "Статистика использования", usageHint: "Хранится только на этом устройстве.", usageToday: "сегодня", usageTotal: "Всего: {min} мин речи, {words} слов за {days} дн.", usageWords: "слов", usageMinutes: "минут речи", usageDays: "дней использования", usageNone: "Пока ничего не записано.",
+  captions: "Субтитры на экране", captionsHint: "Во время записи слова показываются и в маленьком окне поверх остальных; его можно двигать и менять размер.", captionsShow: "Показать субтитры",
+  skipSilence: "Пропускать тишину", skipSilenceHint: "Запись начинается с первого слова; длинные паузы не попадают в текст и в сохранённый файл.", timeMarks: "Отметки времени", timeMarksHint: "Если речь прерывается на несколько секунд, в текст вставляется текущее время (для долгих сессий).",
+  highContrast: "Высокая контрастность", uiScale: "Размер интерфейса", sizeName: "{n}%",
   grpAppearance: "Оформление", grpRec: "Запись", grpVoices: "Папка записей", grpSys: "Система и обновления",
   font: "Шрифт интерфейса", fontHint: "Шрифт текстов приложения", fontVazir: "Вазирматн (по умолчанию)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "Системный шрифт",
   keepOff: "Не сохранять", keepLong: "Только записи длиннее 1 минуты", keepAll: "Все записи", keepAudioHint: "Сохранённые записи показываются в разделе «Записи».",
@@ -359,9 +380,24 @@ function askConfirm(text) {
     no.focus();
   });
 }
-$("confirmYes").addEventListener("click", () => confirmDone?.(true));
-$("confirmNo").addEventListener("click", () => confirmDone?.(false));
-$("confirmDlg").addEventListener("click", ev => { if (ev.target === $("confirmDlg")) confirmDone?.(false); });
+let textDone = null;
+/** Asks for one line of text (a PIN): resolves with it, or with null when cancelled. `secret` hides the text. */
+function askText(title, label, value = "", secret = false) {
+  return new Promise(resolve => {
+    const dlg = $("confirmDlg"), card = dlg.querySelector(".dlg-card"), input = $("askInput");
+    $("confirmText").textContent = title; $("askLabel").textContent = label; input.value = value; input.type = secret ? "password" : "text";
+    dlg.classList.add("asking"); dlg.classList.add("open"); dlg.setAttribute("aria-hidden", "false");
+    $("confirmYes").textContent = T.confirmYes; $("confirmNo").textContent = T.cancel;
+    let done = false;
+    const close = ok => { if (done) return; done = true; textDone = null; dlg.classList.remove("open", "asking"); dlg.setAttribute("aria-hidden", "true"); resolve(ok ? input.value : null); };
+    textDone = close; confirmDone = close;
+    setTimeout(() => { input.focus(); input.select(); }, 30);
+  });
+}
+$("confirmDlg").addEventListener("submit", ev => { ev.preventDefault(); textDone?.(true); });
+$("confirmYes").addEventListener("click", () => { if (textDone) textDone(true); else confirmDone?.(true); });
+$("confirmNo").addEventListener("click", () => { if (textDone) textDone(false); else confirmDone?.(false); });
+$("confirmDlg").addEventListener("click", ev => { if (ev.target === $("confirmDlg")) { if (textDone) textDone(false); else confirmDone?.(false); } });
 
 function toast(msg, err = false, undoFn = null, actionLabel = null) {
   const el = $("toast"), ub = $("toastUndo");
@@ -389,6 +425,7 @@ function showView(name) {
   if (viewName === "settings") renderSettings();
   if (viewName === "voices") refreshVoices();
   if (viewName === "texts") refreshTexts();
+  if (viewName === "settings") paintUsage();
   renderModels();
 }
 // the rail folds down to the icons of its sections; the choice is kept
@@ -463,7 +500,9 @@ function applyTexts() {
   document.documentElement.lang = getUI(); document.documentElement.dir = isRTL() ? "rtl" : "ltr";
   for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navVoicesLbl", "voices"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
     ["openRecBtn", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
-    ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"], ["navTextsLbl", "texts"], ["navSubsLbl", "subs"], ["textAllBtn", "selAll"], ["textOpenBtn", "open"], ["subSaveBtn", "subSaveSrt"], ["subAnotherBtn", "subAnother"], ["subDropTitle", "subDropTitle"], ["subDropSub", "subDropSub"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+    ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"], ["navTextsLbl", "texts"], ["navSubsLbl", "subs"], ["textAllBtn", "selAll"], ["textOpenBtn", "open"], ["subSaveBtn", "subSaveSrt"], ["subAnotherBtn", "subAnother"], ["subDropTitle", "subDropTitle"], ["subDropSub", "subDropSub"],
+    ["lockUnlock", "lockUnlock"], ["captionsBtn", "captions"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+  $("lockPin").placeholder = T.lockPin; $("captionsBtn").title = T.captions; $("captionsBtn").setAttribute("aria-label", T.captions);
   for (const [id, k] of [["voiceSearch", "searchVoices"], ["textSearch", "searchTexts"]]) { const el = $(id); if (el) { el.placeholder = T[k]; el.setAttribute("aria-label", T[k]); } }
   for (const id of ["voiceStarred", "textStarred"]) { const el = $(id); if (el) { el.title = T.starredOnly; el.setAttribute("aria-label", T.starredOnly); el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") || "false"); } }
   $("langSearch").placeholder = T.searchLang; $("langSearch").setAttribute("aria-label", T.searchLang);
@@ -491,6 +530,8 @@ function applyTheme() {
   const pref = st?.settings.theme || "system";
   const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.contrast = st?.settings.highContrast ? "high" : "normal";
+  document.documentElement.style.zoom = String((st?.settings.uiScale || 100) / 100);
   drawWaveOnce();
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
@@ -527,14 +568,14 @@ function updateEmpty() {
 async function toggleRec() {
   if (recording || starting) { await invoke("stop_recording"); return; }  // a start that is still preparing is cancelled
   starting = true; paintHero(); waveKick();
-  try { await invoke("start_recording", { lang: null }); }
+  try { await invoke("start_recording", { lang: null, tz: -new Date().getTimezoneOffset() }); }
   catch (e) { starting = false; toast(`${T.errStart}: ${e}`, true); paintHero(); }
 }
 $("recordBtn").addEventListener("click", toggleRec);
 // the shortcut strip shows the real global shortcuts and acts as them: Hold records while pressed, Toggle toggles
 $("toggleBtn").addEventListener("click", toggleRec);
 let holdOn = false;
-$("holdBtn").addEventListener("pointerdown", ev => { if (ev.button !== 0) return; ev.preventDefault(); holdOn = true; $("holdBtn").classList.add("holding"); starting = true; paintHero(); waveKick(); invoke("start_recording", { lang: null }).catch(e => { holdOn = false; starting = false; $("holdBtn").classList.remove("holding"); toast(`${T.errStart}: ${e}`, true); paintHero(); }); });
+$("holdBtn").addEventListener("pointerdown", ev => { if (ev.button !== 0) return; ev.preventDefault(); holdOn = true; $("holdBtn").classList.add("holding"); starting = true; paintHero(); waveKick(); invoke("start_recording", { lang: null, tz: -new Date().getTimezoneOffset() }).catch(e => { holdOn = false; starting = false; $("holdBtn").classList.remove("holding"); toast(`${T.errStart}: ${e}`, true); paintHero(); }); });
 const holdEnd = () => { if (!holdOn) return; holdOn = false; $("holdBtn").classList.remove("holding"); if (recording || starting) invoke("stop_recording").catch(() => {}); };
 $("holdBtn").addEventListener("pointerup", holdEnd); $("holdBtn").addEventListener("pointerleave", holdEnd); $("holdBtn").addEventListener("pointercancel", holdEnd);
 
@@ -702,6 +743,7 @@ function onMsg(m) {
       showView("studio"); followText();
       break;
     }
+    case "locked": paintLock(!!m.recording); break;
     case "update": onUpdate(m); break;
     case "need-model": onNeedModel(m); break;
     case "models": scheduleRefresh(); break;
@@ -1237,6 +1279,8 @@ const ICONS = {
   font: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M6 16l6-12 6 12M8.5 12h7"/></svg>',
   folder: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   wave: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 5v14"/></svg>',
+  clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
   power: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',
   bell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
   wand: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19L19 5M14 5h5v5M4 9l1 1M9 4l1 1M4 15l1 1"/></svg>',
@@ -1278,23 +1322,29 @@ function renderSettings() {
   const unit = s.keepAudioUnit === "sec" ? "sec" : "min";
   const minVal = Math.round(s.keepAudioMinSec / (unit === "min" ? 60 : 1));
   const days = String(s.autoDeleteDays || 0);
+  const hasPin = !!st.hasPin;
   const cmdKeys = [["newline", "cmdNewline"], ["comma", "cmdComma"], ["period", "cmdPeriod"], ["clear", "cmdClear"], ["next", "cmdNext"]];
   const windows = st.platform === "windows";
   body.innerHTML =
     sCard(T.grpAppearance,
       sRow("moon", "lav", T.theme, "", seg3("theme", s.theme, [["system", T.system], ["light", T.light], ["dark", T.dark]])) +
       sRow("globe", "sky", T.uiLang, "", psel("ui", s.ui, [["fa", "فارسی"], ["en", "English"], ["ru", "Русский"]])) +
-      sRow("font", "mint", T.font, T.fontHint, psel("font", s.font || "", [["", T.fontVazir], ["estedad", T.fontEstedad], ["shabnam", T.fontShabnam], ["system", T.fontSystem]]))) +
+      sRow("font", "mint", T.font, T.fontHint, psel("font", s.font || "", [["", T.fontVazir], ["estedad", T.fontEstedad], ["shabnam", T.fontShabnam], ["system", T.fontSystem]])) +
+      sRow("moon", "peach", T.highContrast, "", chk("highContrast", s.highContrast, "peach", T.highContrast)) +
+      sRow("font", "lav", T.uiScale, "", psel("uiScale", String(s.uiScale || 100), [["90", t("sizeName", { n: 90 })], ["100", t("sizeName", { n: 100 })], ["110", t("sizeName", { n: 110 })], ["125", t("sizeName", { n: 125 })], ["150", t("sizeName", { n: 150 })]]))) +
     sCard(T.grpLang,
       sRow("mic", "sky", T.langLabel, T.langHint, psel("lang", s.lang, [["auto", T.langAuto], ...installedLangs().map(l => [l.code, l.name])])) +
       sRow("spark", "lav", T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint", T.finalPass))) +
     sCard(T.grpMic,
       sRow("headset", "lav", T.mic, T.micHint, `<div class="mic-test-box">${psel("micPick", s.mic, [["", T.micDefault], ...(st.mics || []).map(m => [m, m])])}<button class="refresh-btn" id="micRefresh" type="button" title="${esc(T.micRefresh)}">↻</button><button class="t-btn mint" id="micTestBtn" type="button">${esc(T.micTest)}</button><div class="mic-level" id="micLevel" aria-hidden="true">${'<span></span>'.repeat(7)}</div></div>${st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : ""}`, true) +
       sRow("bell", "mint", T.sound, T.soundHint, chk("sound", s.sound, "mint", T.sound)) +
-      sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar))) +
+      sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar)) +
+      sRow("captions", "mint", T.captions, T.captionsHint, `<div class="upd-box"><label class="chk-inline"><input type="checkbox" class="ios-switch mint" data-k="captions" ${s.captions ? "checked" : ""} aria-label="${esc(T.captions)}"></label><button class="t-btn" id="captionsShowBtn" type="button">${esc(T.captionsShow)}</button></div>`, true)) +
     sCard(T.grpVoices,
       sRow("wave", "peach", T.keepAudio, T.keepAudioHint, chk("keepAudio", s.keepAudio, "peach", T.keepAudio)) +
       sRow("bolt", "sky", T.minLen, T.minLenHint, `<div class="upd-box">${num("minLenIn", minVal, 9999)}${psel("minUnit", unit, [["min", T.unitMin], ["sec", T.unitSec]])}</div>`) +
+      sRow("refresh", "peach", T.skipSilence, T.skipSilenceHint, chk("skipSilence", s.skipSilence, "peach", T.skipSilence)) +
+      sRow("clock", "lav", T.timeMarks, T.timeMarksHint, chk("timeMarks", s.timeMarks, "lav", T.timeMarks)) +
       sRow("refresh", "lav", T.autoDelete, T.autoDeleteHint, psel("autoDel", days, [["0", T.daysOff], ["7", t("daysN", { n: 7 })], ["14", t("daysN", { n: 14 })], ["30", t("daysN", { n: 30 })], ["90", t("daysN", { n: 90 })], ["180", t("daysN", { n: 180 })]])) +
       sRow("folder", "lav", T.recDir, T.recDirHint, `<div class="upd-box"><button class="t-btn" id="recChangeBtn" type="button">${esc(T.change)}</button><button class="t-btn" id="recOpenBtn" type="button">${esc(T.open)}</button><small class="s-path" title="${esc(st.recordingsDir || "")}">${esc(st.recordingsDir || "")}</small></div>`, true)) +
     sCard(T.grpTexts,
@@ -1318,12 +1368,16 @@ function renderSettings() {
       sRow("refresh", "sky", T.updAuto, T.updAutoHint, chk("updatesAuto", s.updatesAuto, "sky", T.updAuto)) +
       sRow("cloud", "mint", T.updManual, T.updManualHint, `<div class="upd-box"><button class="t-btn mint" id="updNow" type="button">${esc(T.updNow)}</button><small id="updStatus" role="status" aria-live="polite"></small></div>`, true) +
       `<div class="ver-line">${esc(t("verLine", { v: st.version ?? "", platform: PLATFORM[st.platform] || st.platform || "", e: st.engineVersion ?? "" }))}</div>`) +
+    sCard(T.grpPrivacy,
+      sRow("lock", "lav", T.pinLabel, T.pinHint, hasPin ? `<div class="upd-box"><button class="t-btn" id="pinChangeBtn" type="button">${esc(T.pinChange)}</button><button class="t-btn danger" id="pinRemoveBtn" type="button">${esc(T.pinRemove)}</button></div>` : `<div class="upd-box"><button class="t-btn mint" id="pinSetBtn" type="button">${esc(T.pinSet)}</button></div>`, true)) +
+    sCard(T.grpUsage,
+      `<div class="usage"><div class="usage-days" id="usageDays"></div><p class="usage-total" id="usageTotal"></p><small class="s-note">${esc(T.usageHint)}</small></div>`) +
     sCard(T.grpHelp,
       sRow("wand", "sky", T.runWizard, T.runWizardHint, `<button class="t-btn mint" id="openWizardBtn" type="button">${esc(T.runWizardBtn)}</button>`));
   body.querySelectorAll("input[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.checked })));
   body.querySelectorAll("button[data-seg]").forEach(b => b.addEventListener("click", () => save({ [b.dataset.seg]: b.dataset.v })));
   body.querySelectorAll(".psel").forEach(p => wirePsel(p, (k, v) => {
-    if (k === "minUnit") saveMinLen(v); else if (k === "autoDel") save({ autoDeleteDays: +v }); else if (k === "micPick") save({ mic: v }); else if (k === "threads") save({ threads: +v }); else save({ [k]: v });
+    if (k === "minUnit") saveMinLen(v); else if (k === "autoDel") save({ autoDeleteDays: +v }); else if (k === "micPick") save({ mic: v }); else if (k === "threads" || k === "uiScale") save({ [k]: +v }); else save({ [k]: v });
   }));
   const minLenIn = body.querySelector("#minLenIn");
   if (minLenIn) minLenIn.addEventListener("change", () => saveMinLen(unit));
@@ -1340,6 +1394,25 @@ function renderSettings() {
   }));
   body.querySelector("#cmdResetBtn")?.addEventListener("click", () => save({ voiceCmdPhrases: {} }));
   body.querySelector("#txtOpenBtn")?.addEventListener("click", () => invoke("open_texts").catch(e => toast(String(e), true)));
+  body.querySelector("#captionsShowBtn")?.addEventListener("click", async () => { try { await invoke("captions_toggle"); } catch (e) { toast(String(e), true); } });
+  const askPin = (title, current) => askText(title, current ? T.pinCurrent : T.pinNew, "", true);
+  body.querySelector("#pinSetBtn")?.addEventListener("click", async () => {
+    const pin = await askPin(T.pinSet, false); if (!pin) return;
+    try { await invoke("set_pin", { current: "", newPin: pin }); toast(T.pinDone); } catch (e) { toast(String(e), true); }
+    await refreshState();
+  });
+  body.querySelector("#pinChangeBtn")?.addEventListener("click", async () => {
+    const cur = await askPin(T.pinChange, true); if (!cur) return;
+    const pin = await askPin(T.pinChange, false); if (!pin) return;
+    try { await invoke("set_pin", { current: cur, newPin: pin }); toast(T.pinDone); } catch (e) { toast(String(e), true); }
+    await refreshState();
+  });
+  body.querySelector("#pinRemoveBtn")?.addEventListener("click", async () => {
+    const cur = await askPin(T.pinRemove, true); if (!cur) return;
+    try { await invoke("remove_pin", { current: cur }); toast(T.pinRemoved); } catch (e) { toast(String(e), true); }
+    await refreshState();
+  });
+  paintUsage();
   body.querySelector("#txtChangeBtn")?.addEventListener("click", async () => {
     try {
       const dir = await dialog.open({ directory: true, multiple: false, defaultPath: st.textsDir || undefined });
@@ -1362,6 +1435,43 @@ function renderSettings() {
     } catch (e) { toast(String(e), true); }
   });
   paintUpdStatus();
+}
+
+// ---- live captions: the small always-on-top window; the switch follows what is shown
+$("captionsBtn").addEventListener("click", async () => {
+  try { const on = await invoke("captions_toggle"); await save({ captions: on }); } catch (e) { toast(String(e), true); }
+});
+// ---- the PIN lock: the window starts behind it when a PIN is set; nothing is recorded or typed until it is opened
+let lockBusy = false;
+function paintLock(locked) {
+  const o = $("lockOverlay");
+  o.classList.toggle("open", locked); o.setAttribute("aria-hidden", String(!locked));
+  $("shell").inert = locked;
+  if (locked) { $("lockMsg").textContent = ""; $("lockPin").value = ""; setTimeout(() => $("lockPin").focus(), 50); }
+}
+$("lockForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (lockBusy) return;
+  const pin = $("lockPin").value;
+  if (!pin) return;
+  lockBusy = true; $("lockUnlock").disabled = true;
+  try {
+    const ok = await invoke("unlock", { pin });
+    if (ok) paintLock(false); else { $("lockMsg").textContent = T.lockWrong; $("lockPin").value = ""; $("lockPin").focus(); }
+  } catch (e) { toast(String(e), true); }
+  lockBusy = false; $("lockUnlock").disabled = false;
+});
+// ---- usage statistics of the last seven days: a bar per day
+async function paintUsage() {
+  const box = $("usageDays"); if (!box) return;
+  try {
+    const u = await invoke("usage_stats", { days: 7 });
+    const max = Math.max(1, ...u.days.map(d => d.sec));
+    box.innerHTML = u.days.map(d => `<div class="usage-day${d.sec ? " has" : ""}" title="${esc(d.day)} · ${fmt(Math.round(d.sec / 6) / 10)} ${esc(T.usageMinutes)}"><i style="height:${Math.max(d.sec ? 8 : 0, Math.round(100 * d.sec / max))}%"></i><span>${esc(d.day.slice(8))}</span></div>`).join("");
+    const today = u.days.at(-1);
+    const min = sec => fmt(Math.round(sec / 6) / 10);
+    $("usageTotal").textContent = u.totalSec ? t("usageTotal", { min: min(u.totalSec), words: fmt(u.totalWords), days: fmt(u.daysUsed) }) + (today.sec ? ` · ${T.usageToday}: ${min(today.sec)} ${T.usageMinutes}, ${fmt(today.words)} ${T.usageWords}` : "") : T.usageNone;
+  } catch { box.innerHTML = ""; }
 }
 
 // ---- updates: a check by hand and its result (the automatic check shows the same notice bar) ----
@@ -1493,6 +1603,9 @@ $("purgeBtn").addEventListener("click", async () => { if (!(await askConfirm(T.c
     // the interface language saved in the settings wins over the window-side copy
     if (st.settings.ui && st.settings.ui !== getUI()) { setUI(st.settings.ui); await refreshState(); }
     paintRail(); refreshVoices().catch(() => {}); refreshTexts().catch(() => {});
+    paintLock(await invoke("lock_state").catch(() => false));
+    // end-to-end tests name files in TALKY_TEST_DROP: they are handled like a drop on the window
+    try { const paths = await invoke("test_drop_paths"); if (paths.length) onDropped(paths); } catch {}
     if (!st.settings.onboarded) openWizard();
     setPill("", () => T.idle);
     updateCount(); updateEmpty(); paintAudioBtn(); drawWaveOnce();
