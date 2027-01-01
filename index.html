@@ -2527,9 +2527,19 @@ body.lite-mode .ghost-aura {
         return res.json();
       };
       try {
+        // The same file is kept in the site's root by the release workflow: that copy needs no cross-origin
+        // permission and no API quota, so it is read first; the copy attached to the release comes next.
+        const DOWNLOADS_SOURCES = ["/downloads.json", DOWNLOADS_JSON];
         try {
-          const data = await getJSON(DOWNLOADS_JSON);
-          if (!data || typeof data !== "object" || !data.platforms || typeof data.platforms !== "object" || Array.isArray(data.platforms)) throw new Error("shape");
+          let data = null, failure = null;
+          for (const url of DOWNLOADS_SOURCES) {
+            try {
+              const got = await getJSON(url);
+              if (!got || typeof got !== "object" || !got.platforms || typeof got.platforms !== "object" || Array.isArray(got.platforms)) throw new Error("shape");
+              data = got; break;
+            } catch (e) { if (ctrl.signal.aborted) throw e; failure = e; }
+          }
+          if (!data) throw failure || new Error("no file");
           downloads = {
             version: typeof data.version === "string" && /^\d+(\.\d+)+/.test(data.version) ? data.version : "",
             pub_date: typeof data.pub_date === "string" ? data.pub_date : "",

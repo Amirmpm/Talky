@@ -29,7 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent  # the repository
 RELEASES_PAGE = "https://github.com/Amirmpm/Talky/releases/latest"
 API = "https://api.github.com/repos/Amirmpm/Talky/releases/latest"
 # the only requests that leave the server of the page: the release file and, when it cannot be read, the GitHub API
-EXTERNAL_OK = ("https://github.com/Amirmpm/Talky/releases/latest/download/downloads.json", API)
+EXTERNAL_OK = ("https://github.com/Amirmpm/Talky/releases/latest/download/downloads.json", API, ORIGIN + "/downloads.json")  # the site's own copy, absent until a release is published
 GH = "https://github.com/Amirmpm/Talky/releases/download/v1.2.0/"
 FILE = {  # what the release workflow publishes as downloads.json (Linux and Windows released, macOS not yet)
     "version": "1.2.0", "pub_date": "2027-01-02T00:00:00Z",
