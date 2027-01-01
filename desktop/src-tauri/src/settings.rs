@@ -46,8 +46,23 @@ pub struct Settings {
     #[serde(default)]
     pub update_checked_at: u64,
     /// while `keep_audio` is on: keep only recordings at least this long (seconds; 0 = every recording)
-    #[serde(default)]
+    #[serde(default = "min_len")]
     pub keep_audio_min_sec: u64,
+    /// the unit the minimum length is shown in: "min" | "sec"
+    #[serde(default = "min_unit")]
+    pub keep_audio_unit: String,
+    /// delete recordings older than this many days (0 = never)
+    #[serde(default)]
+    pub auto_delete_days: u64,
+    /// where the saved texts are kept ("" = the default folder inside the app's data directory)
+    #[serde(default)]
+    pub texts_dir: String,
+    /// voice commands while recording ("new line", "comma", "period", "clear", "next")
+    #[serde(default = "voice_cmds_on")]
+    pub voice_cmds: bool,
+    /// custom command phrases: action -> phrases separated by "|" (a missing action keeps its built-in phrases)
+    #[serde(default)]
+    pub voice_cmd_phrases: std::collections::BTreeMap<String, String>,
     /// where the recordings are kept ("" = the default folder inside the app's data directory)
     #[serde(default)]
     pub recordings_dir: String,
@@ -85,6 +100,10 @@ fn legacy_schema() -> u32 {
     0
 }
 
+fn min_len() -> u64 { 60 }
+fn min_unit() -> String { "min".into() }
+fn voice_cmds_on() -> bool { true }
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -107,7 +126,12 @@ impl Default for Settings {
             schema: 1,
             updates_auto: true,
             update_checked_at: 0,
-            keep_audio_min_sec: 0,
+            keep_audio_min_sec: 60,
+            keep_audio_unit: "min".into(),
+            auto_delete_days: 0,
+            texts_dir: String::new(),
+            voice_cmds: true,
+            voice_cmd_phrases: Default::default(),
             recordings_dir: String::new(),
             font: String::new(),
             sound: true,

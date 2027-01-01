@@ -4,12 +4,16 @@
 //! device; the only network requests are model downloads from the official TinyASR sources.
 mod autostart;
 mod bar;
+mod decode;
 mod downloader;
+mod library;
+mod live;
 mod manifest;
 mod models;
 mod recorder;
 mod recordings;
 mod settings;
+mod texts;
 
 use settings::Settings;
 mod state;
@@ -98,6 +102,7 @@ struct StateInfo {
     data_dir: String,
     models_dir: String,
     recordings_dir: String,
+    texts_dir: String,
     /// Windows (the system) starts Talky at sign-in
     autostart_on: bool,
     model_src: Vec<String>,
@@ -161,6 +166,7 @@ fn state_info(app: &AppHandle) -> StateInfo {
         data_dir: state::data_dir().display().to_string(),
         models_dir: models::dir().display().to_string(),
         recordings_dir: state::recordings_dir_of(&s).display().to_string(),
+        texts_dir: state::texts_dir_of(&s).display().to_string(),
         autostart_on: autostart::is_enabled().unwrap_or(false),
         model_src: vec![m.src.hf.clone(), m.src.gh.clone()],
         langs: {
@@ -344,7 +350,11 @@ fn on_stopped(app: &AppHandle, msg: &Msg) {
     let dur = msg.dur.unwrap_or_default();
     if !text.trim().is_empty() {
         let mut last = state.last.lock().unwrap_or_else(|e| e.into_inner());
-        *last = Last { text, lang: lang.clone(), wav: path, dur };
+        *last = Last { text: text.clone(), lang: lang.clone(), wav: path.clone(), dur };
+        // the kept recording remembers its transcript, so the search finds it
+        if let Some(wav) = &path {
+            state.library.set_text(&library::normalise_path(wav), &text);
+        }
     }
     if !lang.is_empty() {
         let _ = state.settings.update(serde_json::json!({ "lastLang": lang }));
@@ -361,9 +371,40 @@ fn on_stopped(app: &AppHandle, msg: &Msg) {
 // files, models, settings
 // ---------------------------------------------------------------------------------------------
 
+/// Transcribes an audio or video file; `keep` (optional) decides whether its sound is kept as a recording.
 #[tauri::command]
-fn transcribe_file(app: AppHandle, path: String) -> Result<(), String> {
-    recorder::transcribe_path(app, std::path::PathBuf::from(path))
+fn transcribe_file(app: AppHandle, path: String, keep: Option<bool>) -> Result<(), String> {
+    let keep = keep.unwrap_or_else(|| app.state::<AppState>().settings.get().keep_audio);
+    recorder::transcribe_path(app, std::path::PathBuf::from(path), keep)
+}
+
+/// Copies an audio or video file into the recordings folder as a WAV (other formats are decoded); the
+/// progress arrives as `decode` messages. Returns the new path.
+#[tauri::command]
+async fn import_file(app: AppHandle, path: String) -> Result<String, String> {
+    let src = std::path::PathBuf::from(&path);
+    let dir = state::recordings_dir_of(&app.state::<AppState>().settings.get());
+    let app2 = app.clone();
+    let p = tauri::async_runtime::spawn_blocking(move || {
+        let mut last = 0;
+        let result = decode::import(&src, &dir, &mut |p| {
+            if p != last {
+                last = p;
+                let _ = app2.emit("talky", Msg::progress("decode", p, 100));
+            }
+        });
+        let _ = app2.emit("talky", Msg::progress("decode", 100, 100));
+        result
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(p.display().to_string())
+}
+
+/// Decodes an audio or video file to the samples the engine hears (the subtitles view transcribes them).
+#[tauri::command]
+async fn decode_file(path: String) -> Result<Vec<f32>, String> {
+    tauri::async_runtime::spawn_blocking(move || decode::decode_all(std::path::Path::new(&path), &mut |_| {})).await.map_err(|e| e.to_string())?
 }
 
 /// Starts (or resumes) the download of a language pack in the background; progress arrives as messages.
@@ -422,6 +463,9 @@ fn set_settings(app: AppHandle, patch: serde_json::Value) -> Result<Settings, St
             return Err(e);
         }
     }
+    if before.auto_delete_days != next.auto_delete_days && next.auto_delete_days > 0 {
+        auto_delete_days(&app, next.auto_delete_days);
+    }
     if before.autostart != next.autostart {
         // the system's start entry follows the switch; a system that refuses leaves the switch off
         match autostart::set(next.autostart) {
@@ -451,11 +495,120 @@ fn read_wav(app: AppHandle, path: String) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| e.to_string())
 }
 
-/// The WAV files in the recordings folder, newest first (the Voices view).
+/// The WAV files in the recordings folder, newest first (the Voices view); `q` filters by name, label or transcript.
 #[tauri::command]
-fn list_recordings(app: AppHandle) -> Vec<recordings::RecordingInfo> {
+fn list_recordings(app: AppHandle, q: Option<String>) -> Vec<recordings::RecordingInfo> {
+    let state = app.state::<AppState>();
+    let dir = state::recordings_dir_of(&state.settings.get());
+    recordings::list(&dir, &state.library, q.as_deref().map(|q| library::norm(q)).filter(|q| !q.is_empty()).as_deref())
+}
+
+/// Stars or labels a recording or a text (the library index).
+#[tauri::command]
+fn lib_set(app: AppHandle, path: String, patch: serde_json::Value) -> Result<(), String> {
+    let (star, label) = library::parse_patch(&patch)?;
+    app.state::<AppState>().library.set(&path, star, label.as_deref());
+    Ok(())
+}
+
+/// The texts of the texts folder, newest first; `q` filters by name, label or content.
+#[tauri::command]
+fn list_texts(app: AppHandle, q: Option<String>) -> Vec<texts::TextInfo> {
+    let state = app.state::<AppState>();
+    let dir = state::texts_dir_of(&state.settings.get());
+    texts::list(&dir, &state.library, q.as_deref().map(|q| library::norm(q)).filter(|q| !q.is_empty()).as_deref())
+}
+
+/// Saves the transcript in the texts folder without asking for a name; returns the new path.
+#[tauri::command]
+fn save_text_into(app: AppHandle, text: String, stem: String, ext: Option<String>) -> Result<String, String> {
+    if text.trim().is_empty() {
+        return Err("there is no text to save".into());
+    }
+    let dir = state::texts_dir_of(&app.state::<AppState>().settings.get());
+    let path = texts::save_into(&dir, &text, ext.as_deref().unwrap_or("txt"), &stem)?;
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
+fn read_text(app: AppHandle, path: String) -> Result<String, String> {
+    let dir = state::texts_dir_of(&app.state::<AppState>().settings.get());
+    texts::read(&dir, &path)
+}
+
+/// Deletes texts inside the texts folder (and nothing else).
+#[tauri::command]
+fn delete_texts(app: AppHandle, paths: Vec<String>) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let dir = state::texts_dir_of(&state.settings.get());
+    let mut failed = Vec::new();
+    for path in &paths {
+        match recordings::inside(&dir, path).filter(|p| p.is_file()) {
+            Some(p) => {
+                if let Err(e) = std::fs::remove_file(&p) {
+                    failed.push(format!("{}: {e}", p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
+                }
+            }
+            None => failed.push(format!("{path}: not a text of Talky")),
+        }
+    }
+    state.library.forget(&paths);
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(failed.join("; "))
+    }
+}
+
+#[tauri::command]
+fn open_texts(app: AppHandle) -> Result<(), String> {
+    open_folder(state::texts_dir_of(&app.state::<AppState>().settings.get()))
+}
+
+/// Opens a text with the system's default program.
+#[tauri::command]
+fn open_text(app: AppHandle, path: String) -> Result<(), String> {
+    let dir = state::texts_dir_of(&app.state::<AppState>().settings.get());
+    let p = recordings::inside(&dir, &path).ok_or("only the texts of the texts folder can be opened")?;
+    open_folder(p)
+}
+
+/// Opens a folder (or a file, with its default program) in the system's file manager.
+fn open_folder(target: std::path::PathBuf) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    let cmd = ("xdg-open", target.display().to_string());
+    #[cfg(target_os = "macos")]
+    let cmd = ("open", target.display().to_string());
+    #[cfg(target_os = "windows")]
+    let cmd = ("explorer", target.display().to_string());
+    std::process::Command::new(cmd.0).arg(cmd.1).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Deletes the recordings older than the setting's days (0 = never). Runs at start and when the setting changes.
+fn auto_delete_days(app: &AppHandle, days: u64) {
+    if days == 0 {
+        return;
+    }
     let dir = state::recordings_dir_of(&app.state::<AppState>().settings.get());
-    recordings::list(&dir)
+    let app2 = app.clone();
+    let _ = std::thread::Builder::new().name("talky-auto-delete".into()).spawn(move || {
+        let cutoff = std::time::SystemTime::now() - std::time::Duration::from_secs(days.saturating_mul(86_400));
+        let mut removed = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for e in entries.flatten() {
+                let p = e.path();
+                let is_wav = p.extension().map(|x| x.eq_ignore_ascii_case("wav")).unwrap_or(false);
+                let old = e.metadata().and_then(|m| m.modified()).map(|t| t < cutoff).unwrap_or(false);
+                if is_wav && old && std::fs::remove_file(&p).is_ok() {
+                    removed.push(p.display().to_string());
+                }
+            }
+        }
+        if !removed.is_empty() {
+            eprintln!("auto-delete: {} recordings older than {days} days removed", removed.len());
+            app2.state::<AppState>().library.forget(&removed);
+        }
+    });
 }
 
 /// Deletes recordings inside the recordings folder (and nothing else).
@@ -625,7 +778,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
             pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, mic_test_start, mic_test_stop, tray_menu::tray_action,
-            list_recordings, delete_recordings,
+            list_recordings, delete_recordings, import_file, decode_file,
+            lib_set, list_texts, save_text_into, read_text, delete_texts, open_texts, open_text,
             show_window, quit, open_recordings, update::update_check, update::update_download, update::update_install, update::update_open
         ])
         .setup(move |app| {
@@ -635,6 +789,7 @@ pub fn run() {
                 eprintln!("talky: tray unavailable: {e}");
             }
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
+            auto_delete_days(&handle, handle.state::<AppState>().settings.get().auto_delete_days);
             // The window is created hidden: it is shown once everything is ready, unless Windows started
             // Talky at sign-in and the user asked for the tray only (the start entry passes `--autostart`).
             let started_by_system = std::env::args().any(|a| a == "--autostart");

@@ -40,7 +40,7 @@ const S = {
     keepAudio: "نگه‌داشتن صدای ضبط (برای پخش کلمه)", closeToTray: "ماندن در نوار سیستم", closeToTrayHint: "بستن پنجره، برنامه را در نوار سیستم نگه می‌دارد",
     theme: "تم", system: "سیستم", light: "روشن", dark: "تیره", threads: "رشته‌های پردازش", auto: "خودکار",
     uiLang: "زبان رابط", flowBar: "نوار ضبط شناور", flowBarHint: "هنگام ضبط، یک نوار کوچک در پایین صفحه وضعیت را نشان می‌دهد و تمرکز صفحه‌کلید را نمی‌گیرد.",
-    grpLang: "زبان و دقت", grpKeys: "میان‌برها و درج متن", grpBehav: "رفتار و ظاهر", grpSys: "موتور و به‌روزرسانی",
+    grpLang: "زبان و دقت", grpKeys: "میان‌برها", grpBehav: "رفتار و ظاهر", grpSys: "موتور و به‌روزرسانی",
     heroIdle1: "برای شروع صحبت روی گوی بزنید", heroIdle2: "برای پخش لحظهٔ هر کلمه، روی آن کلیک کنید",
     heroRec1: "در حال شنیدن…", heroRec2: "راحت صحبت کنید — برای پایان دوباره کلیک کنید",
     heroStarting1: "آماده‌سازی…", heroStarting2: "برای لغو دوباره کلیک کنید",
@@ -98,7 +98,7 @@ const S = {
     keepAudio: "Keep audio for word playback", closeToTray: "Keep Talky in system tray", closeToTrayHint: "Closing the window keeps Talky in the tray",
     theme: "Theme", system: "System", light: "Light", dark: "Dark", threads: "Engine threads", auto: "Automatic",
     uiLang: "Interface language", flowBar: "Floating Flow Bar", flowBarHint: "Glass bar without stealing focus.",
-    grpLang: "Language & Accuracy", grpKeys: "Shortcuts & Insertion", grpBehav: "Behavior & Appearance", grpSys: "Engine & Updates",
+    grpLang: "Language & Accuracy", grpKeys: "Shortcuts", grpBehav: "Behavior & Appearance", grpSys: "Engine & Updates",
     heroIdle1: "Tap the orb to speak", heroIdle2: "Click any word to play that moment",
     heroRec1: "Listening…", heroRec2: "Speak naturally — click again to finish",
     heroStarting1: "Getting ready…", heroStarting2: "Click again to cancel",
@@ -156,7 +156,7 @@ const S = {
     keepAudio: "Сохранять аудио для воспроизведения слов", closeToTray: "Держать Talky в системном трее", closeToTrayHint: "Закрытие окна сворачивает Talky в трей",
     theme: "Тема", system: "Системная", light: "Светлая", dark: "Тёмная", threads: "Потоки движка", auto: "Автоматически",
     uiLang: "Язык интерфейса", flowBar: "Плавающая панель Flow Bar", flowBarHint: "Стеклянная панель, не забирающая фокус.",
-    grpLang: "Язык и точность", grpKeys: "Горячие клавиши и вставка", grpBehav: "Поведение и внешний вид", grpSys: "Движок и обновления",
+    grpLang: "Язык и точность", grpKeys: "Горячие клавиши", grpBehav: "Поведение и внешний вид", grpSys: "Движок и обновления",
     heroIdle1: "Нажмите на шар, чтобы говорить", heroIdle2: "Нажмите на любое слово, чтобы услышать этот момент",
     heroRec1: "Слушаю…", heroRec2: "Говорите свободно — нажмите ещё раз, чтобы закончить",
     heroStarting1: "Подготовка…", heroStarting2: "Нажмите ещё раз, чтобы отменить",
@@ -201,6 +201,22 @@ Object.assign(S.fa, {
   wz3Title: "همه‌چیز آماده است!", wz3Sub: "برای اولین ضبط یک مدل زبان لازم است؛ آن را از بخش «مدل‌ها» دانلود کن.",
   wzSkip: "رد کردن", wzBack: "بازگشت", wzNext: "ادامه", wzFinish: "ورود به تاکی",
   runWizard: "اجرای دوبارهٔ راهنمای شروع", runWizardHint: "خوش‌آمدگویی، انتخاب زبان و تست میکروفون", runWizardBtn: "اجرا",
+  texts: "متن‌ها", textsTitle: "متن‌های ذخیره‌شده", textsSub: "متنی که با «ذخیره» از استودیو ذخیره کرده‌اید و زیرنویس‌های ساخته‌شده؛ جستجو، بازکردن، بارگذاری در استودیو یا حذف.",
+  noTexts: "هنوز متنی ذخیره نشده است.\nبا دکمهٔ «ذخیره» در استودیو، متن همین‌جا ذخیره می‌شود.", textCount: "{n} متن", confirmDelTexts: "{n} متن برای همیشه حذف شود؟",
+  searchVoices: "جستجو در ویس‌ها…", searchTexts: "جستجو در متن‌ها…", starredOnly: "فقط ستاره‌دارها", star: "ستاره", label: "برچسب", labelHint: "برچسب (Enter برای ذخیره)", toStudio: "در استودیو",
+  noMatch: "چیزی پیدا نشد.", savedIn: "در پوشهٔ متن‌ها ذخیره شد", showTexts: "مشاهده",
+  subs: "زیرنویس", subsTitle: "زیرنویس ویدیو", subsSub: "صدای ویدیو آفلاین به زیرنویس تبدیل می‌شود؛ هم‌زمان روی ویدیو دیده می‌شود و به‌صورت SRT ذخیره می‌شود.",
+  subDropTitle: "یک ویدیو انتخاب کنید یا آن را اینجا بیندازید", subDropSub: "MP4، MOV، MKV و WebM؛ صدای آن روی همین دستگاه به متن تبدیل می‌شود.", subMake: "ساخت زیرنویس", subAnother: "ویدیوی دیگر",
+  subSaveSrt: "ذخیرهٔ SRT", subCues: "{n} زیرنویس", subDecoding: "در حال خواندن ویدیو…", subNoVideo: "ابتدا یک ویدیو انتخاب کنید",
+  dropQTitle: "با این فایل‌ها چه کار شود؟", dropQSub: "می‌توانید چند مورد را انتخاب کنید؛ همهٔ کارها روی همین دستگاه انجام می‌شوند.", actText: "تبدیل به متن", actVoices: "افزودن به ویس‌ها", actSubs: "ساخت زیرنویس (ویدیو)",
+  dropDo: "انجام بده", dropNone: "حداقل یک مورد را انتخاب کنید", fileAllExt: "فایل صوتی یا ویدیویی", notMedia: "فقط فایل صوتی یا ویدیویی پذیرفته می‌شود", importing: "در حال افزودن به ویس‌ها…", imported: "به ویس‌ها افزوده شد",
+  grpMic: "میکروفون و ضبط", grpInsert: "درج متن", grpCmds: "دستورهای صوتی", grpTexts: "پوشهٔ متن‌ها", grpHelp: "راهنما",
+  minLen: "حداقل طول ضبطِ ذخیره‌شده", minLenHint: "ضبط‌های کوتاه‌تر ذخیره نمی‌شوند؛ ۰ یعنی همه.", unitMin: "دقیقه", unitSec: "ثانیه",
+  autoDelete: "حذف خودکار ویس‌های قدیمی", autoDeleteHint: "ویس‌های قدیمی‌تر از این مدت از پوشهٔ ویس‌ها پاک می‌شوند.", daysOff: "هرگز", daysN: "{n} روز",
+  textsDir: "پوشهٔ متن‌ها", textsDirHint: "متن‌های دکمهٔ «ذخیره» و زیرنویس‌های SRT اینجا نوشته می‌شوند.",
+  insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن مستقیم در برنامهٔ فعال تایپ می‌شود (نه فقط بعد از پایان).",
+  voiceCmds: "دستورهای صوتی", voiceCmdsHint: "با گفتنِ «خط جدید»، «ویرگول»، «نقطه»، «پاک کن» یا «بعدی» متن ویرایش می‌شود. برای تغییر هر عبارت، چند مورد را با | جدا کنید.",
+  cmdNewline: "خط جدید", cmdComma: "ویرگول", cmdPeriod: "نقطه", cmdClear: "پاک کردن", cmdNext: "بعدی", resetCmds: "بازنشانی عبارت‌ها", liveTyping: "در حال تایپ در برنامهٔ فعال",
   grpAppearance: "ظاهر", grpRec: "ضبط", grpVoices: "پوشهٔ ویس‌ها", grpSys: "سیستم و به‌روزرسانی",
   font: "فونت رابط", fontHint: "فونت متن‌های برنامه", fontVazir: "وزیرمتن (پیش‌فرض)", fontEstedad: "استعداد", fontShabnam: "شبنم", fontSystem: "فونت سیستم",
   keepOff: "ذخیره نکن", keepLong: "فقط ویس‌های بیشتر از ۱ دقیقه", keepAll: "همهٔ ویس‌ها", keepAudioHint: "ویس‌های ذخیره‌شده در بخش «ویس‌ها» دیده می‌شوند.",
@@ -225,7 +241,23 @@ Object.assign(S.en, {
   wz3Title: "You’re all set!", wz3Sub: "Your first recording needs a language model; download it from Models.",
   wzSkip: "Skip", wzBack: "Back", wzNext: "Next", wzFinish: "Open Talky",
   runWizard: "Run the setup wizard again", runWizardHint: "Welcome, language and a microphone test", runWizardBtn: "Run",
-  grpAppearance: "Appearance", grpRec: "Recording", grpVoices: "Recordings folder", grpSys: "System & updates",
+  texts: "Texts", textsTitle: "Saved texts", textsSub: "The texts you saved from the Studio and the subtitles you made: search, open, load into the Studio or delete them.",
+  noTexts: "No text has been saved yet.\nThe Studio's Save button saves the text here.", textCount: "{n} texts", confirmDelTexts: "Delete {n} texts for good?",
+  searchVoices: "Search voices…", searchTexts: "Search texts…", starredOnly: "Starred only", star: "Star", label: "Label", labelHint: "Label (Enter to save)", toStudio: "To Studio",
+  noMatch: "Nothing found.", savedIn: "Saved to the Texts folder", showTexts: "View",
+  subs: "Subtitles", subsTitle: "Video subtitles", subsSub: "The video's speech becomes subtitles offline: they show on the video as it plays and save as an SRT file.",
+  subDropTitle: "Choose a video or drop it here", subDropSub: "MP4, MOV, MKV and WebM; its speech is transcribed on this device.", subMake: "Make subtitles", subAnother: "Another video",
+  subSaveSrt: "Save SRT", subCues: "{n} cues", subDecoding: "Reading the video…", subNoVideo: "Choose a video first",
+  dropQTitle: "What should happen to these files?", dropQSub: "You can choose more than one; everything runs on this device.", actText: "Transcribe to text", actVoices: "Add to Voices", actSubs: "Make subtitles (video)",
+  dropDo: "Do it", dropNone: "Choose at least one", fileAllExt: "Audio or video file", notMedia: "Only audio and video files are accepted", importing: "Adding to Voices…", imported: "Added to Voices",
+  grpMic: "Microphone & recording", grpInsert: "Text insertion", grpCmds: "Voice commands", grpTexts: "Texts folder", grpHelp: "Help",
+  minLen: "Minimum length of a kept recording", minLenHint: "Shorter recordings are not kept; 0 keeps every one.", unitMin: "minutes", unitSec: "seconds",
+  autoDelete: "Delete old recordings automatically", autoDeleteHint: "Recordings older than this are removed from the Voices folder.", daysOff: "Never", daysN: "{n} days",
+  textsDir: "Texts folder", textsDirHint: "The Save button's texts and the SRT subtitles are written here.",
+  insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the active app while you speak, not only after the end.",
+  voiceCmds: "Voice commands", voiceCmdsHint: "Say \"new line\", \"comma\", \"period\", \"clear\" or \"next\" to edit the text. To change a phrase, list alternatives separated by |.",
+  cmdNewline: "New line", cmdComma: "Comma", cmdPeriod: "Period", cmdClear: "Clear", cmdNext: "Next", resetCmds: "Reset phrases", liveTyping: "Typing into the active app",
+  grpAppearance: "Appearance", grpRec: "Recording", grpVoices: "Voices folder", grpSys: "System & updates",
   font: "Interface font", fontHint: "The font of the app's texts", fontVazir: "Vazirmatn (default)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "System font",
   keepOff: "Keep nothing", keepLong: "Only recordings longer than 1 minute", keepAll: "Every recording", keepAudioHint: "Kept recordings are listed under Voices.",
   sound: "A short sound when a recording starts and ends", soundHint: "A small beep that tells you the recording started or finished.",
@@ -249,6 +281,22 @@ Object.assign(S.ru, {
   wz3Title: "Всё готово!", wz3Sub: "Для первой записи нужна языковая модель; скачайте её в разделе «Модели».",
   wzSkip: "Пропустить", wzBack: "Назад", wzNext: "Далее", wzFinish: "Открыть Talky",
   runWizard: "Запустить мастер настройки снова", runWizardHint: "Приветствие, выбор языка и проверка микрофона", runWizardBtn: "Запустить",
+  texts: "Тексты", textsTitle: "Сохранённые тексты", textsSub: "Тексты, сохранённые из студии, и созданные субтитры: поиск, открытие, загрузка в студию или удаление.",
+  noTexts: "Текстов пока нет.\nКнопка «Сохранить» в студии сохранит текст сюда.", textCount: "Текстов: {n}", confirmDelTexts: "Удалить {n} текстов безвозвратно?",
+  searchVoices: "Поиск по записям…", searchTexts: "Поиск по текстам…", starredOnly: "Только избранные", star: "Звезда", label: "Метка", labelHint: "Метка (Enter — сохранить)", toStudio: "В студию",
+  noMatch: "Ничего не найдено.", savedIn: "Сохранено в папку текстов", showTexts: "Открыть",
+  subs: "Субтитры", subsTitle: "Субтитры к видео", subsSub: "Речь видео превращается в субтитры офлайн: они показываются на видео при воспроизведении и сохраняются в SRT.",
+  subDropTitle: "Выберите видео или перетащите его сюда", subDropSub: "MP4, MOV, MKV и WebM; речь расшифровывается на этом устройстве.", subMake: "Создать субтитры", subAnother: "Другое видео",
+  subSaveSrt: "Сохранить SRT", subCues: "Субтитров: {n}", subDecoding: "Чтение видео…", subNoVideo: "Сначала выберите видео",
+  dropQTitle: "Что сделать с этими файлами?", dropQSub: "Можно выбрать несколько действий; всё выполняется на этом устройстве.", actText: "Расшифровать в текст", actVoices: "Добавить в записи", actSubs: "Создать субтитры (видео)",
+  dropDo: "Выполнить", dropNone: "Выберите хотя бы одно действие", fileAllExt: "Аудио- или видеофайл", notMedia: "Принимаются только аудио- и видеофайлы", importing: "Добавление в записи…", imported: "Добавлено в записи",
+  grpMic: "Микрофон и запись", grpInsert: "Вставка текста", grpCmds: "Голосовые команды", grpTexts: "Папка текстов", grpHelp: "Справка",
+  minLen: "Минимальная длина сохраняемой записи", minLenHint: "Более короткие записи не сохраняются; 0 — сохранять все.", unitMin: "минут", unitSec: "секунд",
+  autoDelete: "Удалять старые записи автоматически", autoDeleteHint: "Записи старше этого срока удаляются из папки записей.", daysOff: "Никогда", daysN: "{n} дн.",
+  textsDir: "Папка текстов", textsDirHint: "Тексты кнопки «Сохранить» и субтитры SRT записываются сюда.",
+  insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в активное приложение, пока вы говорите, а не только после окончания.",
+  voiceCmds: "Голосовые команды", voiceCmdsHint: "Говорите «новая строка», «запятая», «точка», «очистить» или «дальше», чтобы редактировать текст. Чтобы заменить фразу, перечислите варианты через |.",
+  cmdNewline: "Новая строка", cmdComma: "Запятая", cmdPeriod: "Точка", cmdClear: "Очистить", cmdNext: "Дальше", resetCmds: "Сбросить фразы", liveTyping: "Ввод в активное приложение",
   grpAppearance: "Оформление", grpRec: "Запись", grpVoices: "Папка записей", grpSys: "Система и обновления",
   font: "Шрифт интерфейса", fontHint: "Шрифт текстов приложения", fontVazir: "Вазирматн (по умолчанию)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "Системный шрифт",
   keepOff: "Не сохранять", keepLong: "Только записи длиннее 1 минуты", keepAll: "Все записи", keepAudioHint: "Сохранённые записи показываются в разделе «Записи».",
@@ -315,11 +363,11 @@ $("confirmYes").addEventListener("click", () => confirmDone?.(true));
 $("confirmNo").addEventListener("click", () => confirmDone?.(false));
 $("confirmDlg").addEventListener("click", ev => { if (ev.target === $("confirmDlg")) confirmDone?.(false); });
 
-function toast(msg, err = false, undoFn = null) {
+function toast(msg, err = false, undoFn = null, actionLabel = null) {
   const el = $("toast"), ub = $("toastUndo");
   $("toastText").textContent = msg; el.classList.toggle("err", err);
-  // an Undo button (the cleared text comes back); it stays a little longer than a plain notice
-  ub.hidden = !undoFn; ub.textContent = T.undo; ub.onclick = undoFn ? () => { clearTimeout(toast.h); el.classList.remove("show"); undoFn(); } : null;
+  // an action button (Undo for a cleared text, View for a saved one); it stays a little longer than a plain notice
+  ub.hidden = !undoFn; ub.textContent = actionLabel || T.undo; ub.onclick = undoFn ? () => { clearTimeout(toast.h); el.classList.remove("show"); undoFn(); } : null;
   el.classList.add("show");
   clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), undoFn ? 8000 : err ? 5000 : 2200);
 }
@@ -332,7 +380,7 @@ function setPill(kind, text) {
 }
 
 // ---- the views: the sidebar's four entries; the wizard is the only dialog ----
-const VIEWS = { studio: ["studioTitle", "studioSub"], file: ["fileTitle", "fileSub"], voices: ["voicesTitle", "voicesSub"], models: ["modelsTitle", "modelsSub"], settings: ["settingsTitle", "settingsSub"] };
+const VIEWS = { studio: ["studioTitle", "studioSub"], file: ["fileTitle", "fileSub"], voices: ["voicesTitle", "voicesSub"], texts: ["textsTitle", "textsSub"], subs: ["subsTitle", "subsSub"], models: ["modelsTitle", "modelsSub"], settings: ["settingsTitle", "settingsSub"] };
 function showView(name) {
   viewName = VIEWS[name] ? name : "studio";
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
@@ -340,6 +388,7 @@ function showView(name) {
   paintStageTitle();
   if (viewName === "settings") renderSettings();
   if (viewName === "voices") refreshVoices();
+  if (viewName === "texts") refreshTexts();
   renderModels();
 }
 // the rail folds down to the icons of its sections; the choice is kept
@@ -414,7 +463,9 @@ function applyTexts() {
   document.documentElement.lang = getUI(); document.documentElement.dir = isRTL() ? "rtl" : "ltr";
   for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navVoicesLbl", "voices"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
     ["openRecBtn", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
-    ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+    ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"], ["navTextsLbl", "texts"], ["navSubsLbl", "subs"], ["textAllBtn", "selAll"], ["textOpenBtn", "open"], ["subSaveBtn", "subSaveSrt"], ["subAnotherBtn", "subAnother"], ["subDropTitle", "subDropTitle"], ["subDropSub", "subDropSub"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+  for (const [id, k] of [["voiceSearch", "searchVoices"], ["textSearch", "searchTexts"]]) { const el = $(id); if (el) { el.placeholder = T[k]; el.setAttribute("aria-label", T[k]); } }
+  for (const id of ["voiceStarred", "textStarred"]) { const el = $(id); if (el) { el.title = T.starredOnly; el.setAttribute("aria-label", T.starredOnly); el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") || "false"); } }
   $("langSearch").placeholder = T.searchLang; $("langSearch").setAttribute("aria-label", T.searchLang);
   const ver = `v${st?.version ?? ""}`;
   $("brandChip").textContent = `${ver} · ${T.studio}`;
@@ -637,7 +688,11 @@ function onMsg(m) {
       break;
     }
     case "file-done": {
-      fileBusy = false; paintDrop();
+      fileBusy = false; paintDrop(); subBusy = false; paintSubStatus();
+      if (subRequest && subRequest.path === m.path) {
+        const alsoText = subRequest.alsoText; subRequest = null; makeSubs(m);
+        if (!alsoText) break;
+      }
       transcript.newParagraph({ lang: m.lang, modelFile: null, audio: null, durSec: m.dur });
       transcript.apply([{ type: "commit", words: m.words }], {});
       view.rebuild(); updateCount(); updateEmpty();
@@ -650,7 +705,7 @@ function onMsg(m) {
     case "update": onUpdate(m); break;
     case "need-model": onNeedModel(m); break;
     case "models": scheduleRefresh(); break;
-    case "error": toast(String(m.text), true); setPill("err", String(m.text)); if (starting) { starting = false; paintHero(); } if (fileBusy) { fileBusy = false; paintDrop(); } break;
+    case "error": toast(String(m.text), true); setPill("err", String(m.text)); if (starting) { starting = false; paintHero(); } if (fileBusy) { fileBusy = false; paintDrop(); } if (subBusy) { subBusy = false; paintSubStatus(); } break;
   }
 }
 
@@ -662,6 +717,7 @@ function transferFor(file) {
 function onProgress(m) {
   const pct = m.total ? Math.min(100, Math.round(100 * m.bytes / m.total)) : null;
   if (m.file === "final" || m.file === "file") { setPill("busy", () => `${m.file === "final" ? T.finalizing : T.fileBusy} ${pct ?? ""}%`); return; }
+  if (m.file === "decode") { if (subBusy) { $("subStatus").textContent = `${T.subDecoding} ${pct ?? ""}%`; } else { setPill("busy", () => `${T.importing} ${pct ?? ""}%`); } return; }
   // the transfer is keyed by the pack file; the message names the file being fetched (an auxiliary file or the pack)
   let key = m.file;
   if (!dl.has(key)) {
@@ -807,21 +863,144 @@ function paintDrop() {
   $("dropzone").classList.toggle("busy", fileBusy);
   $("dropStatus").textContent = fileBusy ? T.fileBusy : "";
 }
-async function transcribeFile(path) {
+const MEDIA_EXT = ["wav", "mp3", "m4a", "aac", "ogg", "opus", "oga", "flac", "wma", "aiff", "ape", "mp4", "m4v", "mov", "mkv", "webm", "avi", "flv", "ts", "wmv", "mpg", "mpeg", "3gp"];
+const VIDEO_EXT = ["mp4", "m4v", "mov", "mkv", "webm", "avi", "flv", "ts", "wmv", "mpg", "mpeg", "3gp"];
+const MEDIA_RE = new RegExp(`\\.(${MEDIA_EXT.join("|")})$`, "i");
+const VIDEO_RE = new RegExp(`\\.(${VIDEO_EXT.join("|")})$`, "i");
+const mediaKind = p => VIDEO_RE.test(p) ? "video" : MEDIA_RE.test(p) ? "audio" : "other";
+async function transcribeFile(path, opts = {}) {
   if (fileBusy) return;
-  if (!/\.wav$/i.test(path)) { toast(T.notWav, true); return; }
+  if (mediaKind(path) === "other") { toast(T.notMedia, true); return; }
   fileBusy = true; paintDrop(); setPill("busy", () => T.fileBusy);
-  try { await invoke("transcribe_file", { path }); }
+  try { await invoke("transcribe_file", { path, keep: opts.keep ?? null }); }
   catch (e) { fileBusy = false; paintDrop(); toast(String(e), true); }
 }
 $("dropzone").addEventListener("click", async () => {
   if (fileBusy) return;
   try {
-    const path = await dialog.open({ multiple: false, filters: [{ name: T.files, extensions: ["wav"] }] });
-    if (path) await transcribeFile(path);
+    const path = await dialog.open({ multiple: false, filters: [{ name: T.fileAllExt, extensions: MEDIA_EXT }] });
+    if (path) await onDropped([path]);
   } catch (e) { toast(String(e), true); }
 });
+// ---- files dropped anywhere on the window (or chosen in a dialog): every audio and video file is accepted
+//      and the user says what should happen to it — one choice or several ----
+let dropDone = null;
+function askDrop(files) {
+  return new Promise(resolve => {
+    const dlg = $("dropDlg");
+    $("dropQTitle").textContent = T.dropQTitle; $("dropQSub").textContent = T.dropQSub;
+    $("dropFiles").innerHTML = files.map(f => `<li title="${esc(f.path)}">${esc(baseName(f.path))}</li>`).join("");
+    const hasVideo = files.some(f => f.kind === "video");
+    const acts = [["text", T.actText], ["voices", T.actVoices], ["subs", T.actSubs]].filter(([k]) => k !== "subs" || hasVideo);
+    $("dropActs").innerHTML = acts.map(([k, l], i) => `<label class="drop-act"><input type="checkbox" value="${k}" ${i === 0 ? "checked" : ""}><span>${esc(l)}</span></label>`).join("");
+    $("dropOk").textContent = T.dropDo; $("dropCancel").textContent = T.cancel;
+    dlg.classList.add("open"); dlg.setAttribute("aria-hidden", "false");
+    const close = ok => {
+      dlg.classList.remove("open"); dlg.setAttribute("aria-hidden", "true");
+      const chosen = ok ? [...$("dropActs").querySelectorAll("input:checked")].map(i => i.value) : [];
+      if (ok && !chosen.length) { toast(T.dropNone, true); dlg.classList.add("open"); dlg.setAttribute("aria-hidden", "false"); return; }
+      dropDone = null; resolve(chosen);
+    };
+    dropDone = close;
+    $("dropCancel").focus();
+  });
+}
+$("dropOk").addEventListener("click", () => dropDone?.(true));
+$("dropCancel").addEventListener("click", () => dropDone?.(false));
+$("dropDlg").addEventListener("click", ev => { if (ev.target === $("dropDlg")) dropDone?.(false); });
+$("dropDlg").addEventListener("keydown", ev => { if (ev.key === "Escape") dropDone?.(false); });
+/** The dropped files, with the actions the user chose, one file at a time. */
+async function onDropped(paths) {
+  const files = paths.map(p => ({ path: p, kind: mediaKind(p) })).filter(f => f.kind !== "other");
+  if (!files.length) { toast(T.notMedia, true); return; }
+  const acts = await askDrop(files);
+  for (const f of files) {
+    if (acts.includes("subs") && f.kind === "video") {
+      subRequest = { path: f.path, alsoText: acts.includes("text") };
+      await openSubsVideo(f.path);
+      await transcribeFile(f.path, { keep: false });
+    } else if (acts.includes("text")) {
+      await transcribeFile(f.path);
+    }
+    if (acts.includes("voices")) {
+      toast(T.importing);
+      try { await invoke("import_file", { path: f.path }); toast(T.imported, false, () => showView("voices"), T.showTexts); await refreshVoices(); } catch (e) { toast(String(e), true); }
+    }
+  }
+}
+window.talkyDrop = onDropped;  // the same road for the tests
 $("dropzone").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("dropzone").click(); } });
+
+// ---- the Subtitles view: a video's speech becomes cues (shown on the video as it plays) and an SRT file ----
+let subCues = [], subRequest = null, subBusy = false, subPath = "", subStem = "";
+const fileSrc = p => window.__TAURI__.core.convertFileSrc?.(p) || p;
+function srtTime(sec) {
+  const ms = Math.max(0, Math.round(sec * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, r = ms % 1000, p = (n, w = 2) => String(n).padStart(w, "0");
+  return `${p(h)}:${p(m)}:${p(s)},${p(r, 3)}`;
+}
+/** Groups timed words into cues of at most `maxChars` characters and `maxSecs` seconds (a pause starts a new cue). */
+function buildCues(words, maxChars = 42, maxSecs = 6) {
+  const cues = []; let cur = null;
+  for (const w of words || []) {
+    const text = w.text || "";
+    if (text === "\n" || text === "\n\n") { if (cur) { cues.push(cur); cur = null; } continue; }
+    const start = +w.start || 0, end = +w.end || start;
+    if (!text.trim()) continue;
+    if (cur && cur.text.length + 1 + text.length <= maxChars && end - cur.start <= maxSecs && start - cur.end <= 1.2) {
+      cur.text += (w.join ? "" : " ") + text; cur.end = Math.max(cur.end, end); cur.n++;
+    } else {
+      if (cur) cues.push(cur);
+      cur = { start, end, text, n: 1 };
+    }
+  }
+  if (cur) cues.push(cur);
+  return cues;
+}
+const srtOf = cues => cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join("\n");
+window.talkySubs = { buildCues, srtOf, cues: () => subCues };  // the tests read the cues and the SRT
+function paintSubStatus() { $("subStatus").textContent = subBusy ? T.subDecoding : ""; $("subDropzone").classList.toggle("busy", subBusy); }
+function paintSubs() {
+  $("subCueCount").textContent = t("subCues", { n: fmt(subCues.length) });
+  $("subSaveBtn").disabled = !subCues.length;
+  $("subCues").innerHTML = subCues.map((c, i) => `<div class="sub-cue" data-i="${i}" role="button" tabindex="0"><time>${srtTime(c.start).slice(0, 8)}</time><span>${esc(c.text)}</span></div>`).join("");
+}
+function showSubStage(on) { $("subStage").classList.toggle("hidden", !on); $("subDropzone").classList.toggle("hidden", on); }
+async function openSubsVideo(path) {
+  subPath = path; subStem = baseName(path).replace(/\.[^.]+$/, "") || "subtitles";
+  const v = $("subVideo"); v.src = fileSrc(path); subCues = []; paintSubs(); $("subOverlay").textContent = "";
+  showSubStage(true); showView("subs");
+}
+function makeSubs(m) {
+  subCues = buildCues(m.words); paintSubs();
+  setPill("", () => t("done", { w: wordsLabel(m.words.length), t: fmt(m.dur.toFixed(1)) }));
+  showView("subs");
+}
+$("subDropzone").addEventListener("click", async () => {
+  if (subBusy) return;
+  try {
+    const path = await dialog.open({ multiple: false, filters: [{ name: T.subs, extensions: VIDEO_EXT }] });
+    if (!path) return;
+    await openSubsVideo(path);
+    subRequest = { path, alsoText: false }; subBusy = true; paintSubStatus(); setPill("busy", () => T.fileBusy);
+    try { await invoke("transcribe_file", { path, keep: false }); } catch (e) { subBusy = false; paintSubStatus(); toast(String(e), true); }
+  } catch (e) { toast(String(e), true); }
+});
+$("subDropzone").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("subDropzone").click(); } });
+$("subVideo").addEventListener("timeupdate", () => {
+  const t0 = $("subVideo").currentTime, cur = subCues.find(c => t0 >= c.start && t0 < c.end);
+  const txt = cur ? cur.text : "";
+  if ($("subOverlay").textContent !== txt) {
+    $("subOverlay").textContent = txt;
+    let now = -1; $("subCues").querySelectorAll(".sub-cue").forEach(el => { const on = +el.dataset.i === subCues.indexOf(cur); el.classList.toggle("now", on); if (on) now = +el.dataset.i; });
+    if (now >= 0) $("subCues").children[now]?.scrollIntoView({ block: "nearest" });
+  }
+});
+$("subCues").addEventListener("click", ev => { const c = ev.target.closest("[data-i]"); if (c) { $("subVideo").currentTime = subCues[+c.dataset.i].start; $("subVideo").play().catch(() => {}); } });
+$("subSaveBtn").addEventListener("click", async () => {
+  if (!subCues.length) return;
+  try { await saveText(srtOf(subCues), "srt", subStem); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
+});
+$("subAnotherBtn").addEventListener("click", () => { subPath = ""; subRequest = null; $("subVideo").pause(); $("subVideo").removeAttribute("src"); subCues = []; paintSubs(); $("subOverlay").textContent = ""; showSubStage(false); });
 
 // ---- the 3-step wizard (the supplied design): welcome and language, a quick microphone test, ready.
 //      It opens on the first run only; Settings offers to run it again ----
@@ -903,10 +1082,13 @@ function obMicLevel(level) {
   }
 }
 // ---- the Voices view: the recordings kept on this device ----
-let voices = [], voiceSel = new Set(), voiceNow = null, voiceUrl = null;
+let voices = [], voiceSel = new Set(), voiceNow = null, voiceUrl = null, voiceQuery = "", voiceStarred = false;
 const voiceAudio = () => $("voiceAudio");
+const baseName = p => p.replace(/\\/g, "/").split("/").pop();
+const kb = b => b < 1024 ? `${b} B` : `${(b / 1024).toFixed(b < 10240 ? 1 : 0)} KB`;
 async function refreshVoices() {
-  try { voices = await invoke("list_recordings"); } catch { voices = []; }
+  try { voices = await invoke("list_recordings", { q: voiceQuery || null }); } catch { voices = []; }
+  if (voiceStarred) voices = voices.filter(v => v.star);
   voiceSel = new Set([...voiceSel].filter(p => voices.some(v => v.path === p)));
   if (voiceNow && !voices.some(v => v.path === voiceNow)) stopVoice();
   paintVoices();
@@ -918,12 +1100,13 @@ function paintVoices() {
   $("voicesPath").textContent = st?.recordingsDir || ""; $("voicesPath").title = st?.recordingsDir || "";
   paintVoiceTools();
   const list = $("voiceList");
-  if (!voices.length) { list.innerHTML = `<div class="voice-empty">${esc(T.noVoices).replace(/\n/g, "<br>")}</div>`; return; }
+  if (!voices.length) { list.innerHTML = `<div class="voice-empty">${esc(voiceQuery || voiceStarred ? T.noMatch : T.noVoices).replace(/\n/g, "<br>")}</div>`; return; }
   list.innerHTML = voices.map(v => `<div class="voice-item${voiceSel.has(v.path) ? " sel" : ""}${voiceNow === v.path ? " playing" : ""}" data-p="${esc(v.path)}">
       <input type="checkbox" data-sel="${esc(v.path)}" ${voiceSel.has(v.path) ? "checked" : ""} aria-label="${esc(v.name)}">
       <button class="voice-play" type="button" data-play="${esc(v.path)}" aria-label="${esc(voiceNow === v.path && !voiceAudio().paused ? T.pausePlay : T.play)}">${voiceNow === v.path && !voiceAudio().paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>'}</button>
-      <span class="voice-name">${esc(v.name)}</span>
-      <span class="voice-meta"><bdi dir="ltr">${fmtTime(v.secs)}</bdi> · <bdi dir="ltr">${mb(v.bytes)} MB</bdi> · <bdi>${esc(voiceDate(v.modified))}</bdi></span>
+      <button class="star-btn" type="button" data-star="${esc(v.path)}" aria-pressed="${v.star ? "true" : "false"}" aria-label="${esc(T.star)}" title="${esc(T.star)}">${v.star ? "★" : "☆"}</button>
+      <div class="voice-main"><span class="voice-name">${esc(v.name)}</span><span class="voice-meta"><bdi dir="ltr">${fmtTime(v.secs)}</bdi> · <bdi dir="ltr">${mb(v.bytes)} MB</bdi> · <bdi>${esc(voiceDate(v.modified))}</bdi>${v.label ? ` · <bdi>${esc(v.label)}</bdi>` : ""}</span></div>
+      <input class="label-in" type="text" data-label="${esc(v.path)}" value="${esc(v.label)}" placeholder="${esc(T.label)}" aria-label="${esc(T.labelHint)}" title="${esc(T.labelHint)}">
       <button class="t-btn mint" type="button" data-txt="${esc(v.path)}">${esc(T.toText)}</button>
     </div>`).join("");
 }
@@ -951,8 +1134,14 @@ voiceAudio().addEventListener("play", () => paintVoices()); voiceAudio().addEven
 $("voiceList").addEventListener("click", async ev => {
   const sel = ev.target.closest("[data-sel]"); if (sel) { sel.checked ? voiceSel.add(sel.dataset.sel) : voiceSel.delete(sel.dataset.sel); paintVoices(); return; }
   const play = ev.target.closest("[data-play]"); if (play) { playVoice(play.dataset.play); return; }
-  const txt = ev.target.closest("[data-txt]"); if (txt) { await transcribeFile(txt.dataset.txt); if (viewName === "voices") showView("studio"); }
+  const txt = ev.target.closest("[data-txt]"); if (txt) { await transcribeFile(txt.dataset.txt); if (viewName === "voices") showView("studio"); return; }
+  const star = ev.target.closest("[data-star]"); if (star) { const v = voices.find(x => x.path === star.dataset.star); if (!v) return; v.star = !v.star; try { await invoke("lib_set", { path: v.path, patch: { star: v.star } }); } catch (e) { toast(String(e), true); } paintVoices(); return; }
 });
+$("voiceList").addEventListener("change", ev => { const label = ev.target.closest("[data-label]"); if (label) { const v = voices.find(x => x.path === label.dataset.label); if (!v) return; const val = label.value.trim(); if (val === v.label) return; invoke("lib_set", { path: v.path, patch: { label: val } }).then(() => { v.label = val; }).catch(e => toast(String(e), true)); } });
+$("voiceList").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.closest("[data-label]")) ev.target.blur(); });
+let voiceSearchT = null;
+$("voiceSearch").addEventListener("input", () => { clearTimeout(voiceSearchT); voiceSearchT = setTimeout(() => { voiceQuery = $("voiceSearch").value.trim(); refreshVoices(); }, 200); });
+$("voiceStarred").addEventListener("click", () => { voiceStarred = !voiceStarred; $("voiceStarred").setAttribute("aria-pressed", String(voiceStarred)); refreshVoices(); });
 $("voiceAllBtn").addEventListener("click", () => { voiceSel = voiceSel.size === voices.length ? new Set() : new Set(voices.map(v => v.path)); paintVoices(); });
 $("voiceDelBtn").addEventListener("click", async () => {
   if (!voiceSel.size || !(await askConfirm(t("confirmDelVoices", { n: fmt(voiceSel.size) })))) return;
@@ -961,6 +1150,63 @@ $("voiceDelBtn").addEventListener("click", async () => {
 $("voiceOpenBtn").addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
 $("voicePlayBtn").addEventListener("click", () => { if (voiceNow) playVoice(voiceNow); });
 $("voiceTxtBtn").addEventListener("click", async () => { if (voiceNow) { const p = voiceNow; await transcribeFile(p); showView("studio"); } });
+// ---- the Texts view: the texts Save wrote and the SRT subtitles: search, star, label, open, load, delete ----
+let texts = [], textSel = new Set(), textQuery = "", textStarred = false;
+async function refreshTexts() {
+  try { texts = await invoke("list_texts", { q: textQuery || null }); } catch { texts = []; }
+  if (textStarred) texts = texts.filter(t => t.star);
+  textSel = new Set([...textSel].filter(p => texts.some(t => t.path === p)));
+  paintTexts();
+}
+function paintTexts() {
+  if (!T.texts) return;
+  $("textCount").textContent = fmt(texts.length); $("textCount").classList.toggle("hidden", !texts.length);
+  $("textsPath").textContent = st?.textsDir || ""; $("textsPath").title = st?.textsDir || "";
+  const all = texts.length && textSel.size === texts.length;
+  $("textAllBtn").textContent = all ? T.selNone : T.selAll;
+  $("textDelBtn").disabled = !textSel.size;
+  $("textDelBtn").textContent = textSel.size ? `${T.delSel} (${fmt(textSel.size)})` : T.delSel;
+  const list = $("textList");
+  if (!texts.length) { list.innerHTML = `<div class="voice-empty">${esc(textQuery || textStarred ? T.noMatch : T.noTexts).replace(/\n/g, "<br>")}</div>`; return; }
+  list.innerHTML = texts.map(t => `<div class="text-item${textSel.has(t.path) ? " sel" : ""}" data-p="${esc(t.path)}">
+      <input type="checkbox" data-tsel="${esc(t.path)}" ${textSel.has(t.path) ? "checked" : ""} aria-label="${esc(t.name)}">
+      <button class="star-btn" type="button" data-tstar="${esc(t.path)}" aria-pressed="${t.star ? "true" : "false"}" aria-label="${esc(T.star)}" title="${esc(T.star)}">${t.star ? "★" : "☆"}</button>
+      <div class="text-main"><div class="text-name"><b>${esc(t.name)}</b><span class="text-kind ${esc(t.kind)}">${esc(t.kind.toUpperCase())}</span><span class="text-meta">${esc(kb(t.bytes))} · <bdi>${esc(voiceDate(t.modified))}</bdi>${t.label ? ` · <bdi>${esc(t.label)}</bdi>` : ""}</span></div><div class="text-preview">${esc(t.preview) || "&nbsp;"}</div></div>
+      <div class="text-tools"><input class="label-in" type="text" data-tlabel="${esc(t.path)}" value="${esc(t.label)}" placeholder="${esc(T.label)}" aria-label="${esc(T.labelHint)}" title="${esc(T.labelHint)}"><button class="t-btn" type="button" data-topen="${esc(t.path)}">${esc(T.open)}</button><button class="t-btn mint" type="button" data-tload="${esc(t.path)}">${esc(T.toStudio)}</button></div>
+    </div>`).join("");
+}
+$("textList").addEventListener("click", async ev => {
+  const sel = ev.target.closest("[data-tsel]"); if (sel) { sel.checked ? textSel.add(sel.dataset.tsel) : textSel.delete(sel.dataset.tsel); paintTexts(); return; }
+  const star = ev.target.closest("[data-tstar]"); if (star) { const t = texts.find(x => x.path === star.dataset.tstar); if (!t) return; t.star = !t.star; try { await invoke("lib_set", { path: t.path, patch: { star: t.star } }); } catch (e) { toast(String(e), true); } paintTexts(); return; }
+  const open = ev.target.closest("[data-topen]"); if (open) { invoke("open_text", { path: open.dataset.topen }).catch(e => toast(String(e), true)); return; }
+  const load = ev.target.closest("[data-tload]"); if (load) { await loadTextIntoStudio(load.dataset.tload); }
+});
+$("textList").addEventListener("change", ev => {
+  const label = ev.target.closest("[data-tlabel]"); if (!label) return;
+  const t = texts.find(x => x.path === label.dataset.tlabel); if (!t) return;
+  const val = label.value.trim(); if (val === t.label) return;
+  invoke("lib_set", { path: t.path, patch: { label: val } }).then(() => { t.label = val; paintTexts(); }).catch(e => toast(String(e), true));
+});
+$("textList").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.closest("[data-tlabel]")) ev.target.blur(); });
+let textSearchT = null;
+$("textSearch").addEventListener("input", () => { clearTimeout(textSearchT); textSearchT = setTimeout(() => { textQuery = $("textSearch").value.trim(); refreshTexts(); }, 200); });
+$("textStarred").addEventListener("click", () => { textStarred = !textStarred; $("textStarred").setAttribute("aria-pressed", String(textStarred)); refreshTexts(); });
+$("textAllBtn").addEventListener("click", () => { textSel = textSel.size === texts.length ? new Set() : new Set(texts.map(t => t.path)); paintTexts(); });
+$("textDelBtn").addEventListener("click", async () => {
+  if (!textSel.size || !(await askConfirm(t("confirmDelTexts", { n: fmt(textSel.size) })))) return;
+  try { await invoke("delete_texts", { paths: [...textSel] }); textSel = new Set(); await refreshTexts(); } catch (e) { toast(String(e), true); }
+});
+$("textOpenBtn").addEventListener("click", () => invoke("open_texts").catch(e => toast(String(e), true)));
+/** A saved text comes back into the Studio as one paragraph of plain text (editable like any other). */
+async function loadTextIntoStudio(path) {
+  try {
+    const text = await invoke("read_text", { path });
+    if (!text.trim()) { toast(T.nothing, true); return; }
+    transcript.newParagraph({ lang: lastMeta.lang || "", modelFile: null, audio: null, durSec: 0, edited: true, text });
+    view.rebuild(); updateCount(); updateEmpty(); lastMeta = { lang: lastMeta.lang || "", dur: 0 }; paintMeta();
+    showView("studio"); followText(); setPill("", () => T.idle);
+  } catch (e) { toast(String(e), true); }
+}
 // a short sound (Web Audio, nothing is loaded) when a recording starts and ends
 let beepCtx = null;
 function beep(up) {
@@ -1016,14 +1262,23 @@ function closeLists() {
   document.querySelectorAll(".psel > button[aria-expanded], #langBtn[aria-expanded]").forEach(b => b.setAttribute("aria-expanded", "false"));
 }
 const seg3 = (key, val, opts) => `<div class="seg-3" role="group" aria-label="${esc(key)}">${opts.map(([v, l]) => `<button type="button" class="${v === val ? "active" : ""}" data-seg="${esc(key)}" data-v="${esc(v)}" aria-pressed="${v === val}">${esc(l)}</button>`).join("")}</div>`;
+const CMD_DEFAULTS = {
+  fa: { newline: ["خط جدید", "سطر جدید"], comma: ["ویرگول"], period: ["نقطه"], clear: ["پاک کن", "پاک کردن"], next: ["بعدی"] },
+  en: { newline: ["new line", "next line"], comma: ["comma"], period: ["period", "full stop"], clear: ["clear", "clear all", "delete all"], next: ["next"] },
+  ru: { newline: ["новая строка", "с новой строки"], comma: ["запятая"], period: ["точка"], clear: ["очистить", "стереть всё"], next: ["дальше"] },
+};
 function renderSettings() {
   if (!st || !T.grpAppearance) return;
   const s = st.settings, body = $("settingsBody");
   // a pastel iOS-style switch: the checkbox keeps the keyboard and screen-reader access of a plain one
   const chk = (key, on, tone = "", hint = "") => `<input type="checkbox" class="ios-switch ${tone}" data-k="${key}" ${on ? "checked" : ""} aria-label="${esc(hint)}">`;
   const key = (k, v) => `<button class="kbd-btn" type="button" data-cap="${k}" title="${esc(T.disable)}"><kbd>${esc(pretty(v) || T.off)}</kbd></button>`;
-  const keepMode = !s.keepAudio ? "off" : s.keepAudioMinSec ? "long" : "all";
-  const keepPatch = v => (v === "off" ? { keepAudio: false, keepAudioMinSec: 0 } : v === "long" ? { keepAudio: true, keepAudioMinSec: 60 } : { keepAudio: true, keepAudioMinSec: 0 });
+  const num = (id, v, max) => `<input type="number" class="num-in" id="${id}" min="0" max="${max}" step="1" value="${v}" aria-label="${esc(T.minLen)}">`;
+  // the minimum length is kept in seconds and shown in the unit the user chose
+  const unit = s.keepAudioUnit === "sec" ? "sec" : "min";
+  const minVal = Math.round(s.keepAudioMinSec / (unit === "min" ? 60 : 1));
+  const days = String(s.autoDeleteDays || 0);
+  const cmdKeys = [["newline", "cmdNewline"], ["comma", "cmdComma"], ["period", "cmdPeriod"], ["clear", "cmdClear"], ["next", "cmdNext"]];
   const windows = st.platform === "windows";
   body.innerHTML =
     sCard(T.grpAppearance,
@@ -1032,20 +1287,29 @@ function renderSettings() {
       sRow("font", "mint", T.font, T.fontHint, psel("font", s.font || "", [["", T.fontVazir], ["estedad", T.fontEstedad], ["shabnam", T.fontShabnam], ["system", T.fontSystem]]))) +
     sCard(T.grpLang,
       sRow("mic", "sky", T.langLabel, T.langHint, psel("lang", s.lang, [["auto", T.langAuto], ...installedLangs().map(l => [l.code, l.name])])) +
-      sRow("spark", "lav", T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint", T.finalPass)) +
-      sRow("headset", "lav", T.mic, T.micHint, `<div class="mic-test-box">${psel("micPick", s.mic, [["", T.micDefault], ...(st.mics || []).map(m => [m, m])])}<button class="refresh-btn" id="micRefresh" type="button" title="${esc(T.micRefresh)}">↻</button><button class="t-btn mint" id="micTestBtn" type="button">${esc(T.micTest)}</button><div class="mic-level" id="micLevel" aria-hidden="true">${'<span></span>'.repeat(7)}</div></div>${st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : ""}`, true)) +
-    sCard(T.grpRec,
-      sRow("wave", "peach", T.keepAudio, T.keepAudioHint, psel("keep", keepMode, [["off", T.keepOff], ["long", T.keepLong], ["all", T.keepAll]]), true) +
+      sRow("spark", "lav", T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint", T.finalPass))) +
+    sCard(T.grpMic,
+      sRow("headset", "lav", T.mic, T.micHint, `<div class="mic-test-box">${psel("micPick", s.mic, [["", T.micDefault], ...(st.mics || []).map(m => [m, m])])}<button class="refresh-btn" id="micRefresh" type="button" title="${esc(T.micRefresh)}">↻</button><button class="t-btn mint" id="micTestBtn" type="button">${esc(T.micTest)}</button><div class="mic-level" id="micLevel" aria-hidden="true">${'<span></span>'.repeat(7)}</div></div>${st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : ""}`, true) +
       sRow("bell", "mint", T.sound, T.soundHint, chk("sound", s.sound, "mint", T.sound)) +
-      sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar)) +
+      sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar))) +
+    sCard(T.grpVoices,
+      sRow("wave", "peach", T.keepAudio, T.keepAudioHint, chk("keepAudio", s.keepAudio, "peach", T.keepAudio)) +
+      sRow("bolt", "sky", T.minLen, T.minLenHint, `<div class="upd-box">${num("minLenIn", minVal, 9999)}${psel("minUnit", unit, [["min", T.unitMin], ["sec", T.unitSec]])}</div>`) +
+      sRow("refresh", "lav", T.autoDelete, T.autoDeleteHint, psel("autoDel", days, [["0", T.daysOff], ["7", t("daysN", { n: 7 })], ["14", t("daysN", { n: 14 })], ["30", t("daysN", { n: 30 })], ["90", t("daysN", { n: 90 })], ["180", t("daysN", { n: 180 })]])) +
+      sRow("folder", "lav", T.recDir, T.recDirHint, `<div class="upd-box"><button class="t-btn" id="recChangeBtn" type="button">${esc(T.change)}</button><button class="t-btn" id="recOpenBtn" type="button">${esc(T.open)}</button><small class="s-path" title="${esc(st.recordingsDir || "")}">${esc(st.recordingsDir || "")}</small></div>`, true)) +
+    sCard(T.grpTexts,
+      sRow("folder", "mint", T.textsDir, T.textsDirHint, `<div class="upd-box"><button class="t-btn" id="txtChangeBtn" type="button">${esc(T.change)}</button><button class="t-btn" id="txtOpenBtn" type="button">${esc(T.open)}</button><small class="s-path" title="${esc(st.textsDir || "")}">${esc(st.textsDir || "")}</small></div>`, true)) +
+    sCard(T.grpInsert,
+      sRow("clipboard", "sky", T.insertMode, T.insertModeHint, psel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type], ["live", T.insertLive]])) +
+      sRow("keyboard", "mint", T.insertLive, T.insertLiveHint, "", true) +
       sRow("clipboard", "peach", T.autoInsert, "", chk("autoInsert", s.autoInsert, "peach", T.autoInsert))) +
+    sCard(T.grpCmds,
+      sRow("wand", "lav", T.voiceCmds, T.voiceCmdsHint, chk("voiceCmds", s.voiceCmds, "lav", T.voiceCmds), true) +
+      (s.voiceCmds ? cmdKeys.map(([k, lbl]) => sRow("keyboard", "sky", T[lbl], "", `<div class="upd-box"><input type="text" class="cmd-in" data-cmd="${k}" value="${esc((s.voiceCmdPhrases || {})[k] || "")}" placeholder="${esc((CMD_DEFAULTS[s.lang] || CMD_DEFAULTS.en)[k].join(" | "))}" aria-label="${esc(T[lbl])}"></div>`)).join("") +
+        `<div class="cmd-foot"><button class="t-btn" id="cmdResetBtn" type="button">${esc(T.resetCmds)}</button></div>` : "")) +
     sCard(T.grpKeys,
       sRow("keyboard", "peach", T.holdKey, T.holdKeyHint, key("holdKey", s.holdKey)) +
-      sRow("bolt", "sky", T.toggleKey, T.toggleKeyHint, key("toggleKey", s.toggleKey)) +
-      sRow("clipboard", "sky", T.insertMode, T.insertModeHint, psel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type]]))) +
-    sCard(T.grpVoices,
-      sRow("folder", "lav", T.recDir, T.recDirHint, `<div class="upd-box"><button class="t-btn" id="recChangeBtn" type="button">${esc(T.change)}</button><button class="t-btn" id="recOpenBtn" type="button">${esc(T.open)}</button><small class="s-path" title="${esc(st.recordingsDir || "")}">${esc(st.recordingsDir || "")}</small></div>`, true) +
-      sRow("wand", "sky", T.runWizard, T.runWizardHint, `<button class="t-btn mint" id="openWizardBtn" type="button">${esc(T.runWizardBtn)}</button>`)) +
+      sRow("bolt", "sky", T.toggleKey, T.toggleKeyHint, key("toggleKey", s.toggleKey))) +
     sCard(T.grpSys,
       (windows ? sRow("power", "mint", T.autostart, T.autostartHint, chk("autostart", s.autostart, "mint", T.autostart)) +
         sRow("moon", "lav", T.autostartHidden, T.autostartHiddenHint, chk("autostartHidden", s.autostartHidden, "lav", T.autostartHidden)) : "") +
@@ -1053,12 +1317,35 @@ function renderSettings() {
       sRow("cpu", "mint", T.threads, "", psel("threads", String(s.threads), [["0", T.auto], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]])) +
       sRow("refresh", "sky", T.updAuto, T.updAutoHint, chk("updatesAuto", s.updatesAuto, "sky", T.updAuto)) +
       sRow("cloud", "mint", T.updManual, T.updManualHint, `<div class="upd-box"><button class="t-btn mint" id="updNow" type="button">${esc(T.updNow)}</button><small id="updStatus" role="status" aria-live="polite"></small></div>`, true) +
-      `<div class="ver-line">${esc(t("verLine", { v: st.version ?? "", platform: PLATFORM[st.platform] || st.platform || "", e: st.engineVersion ?? "" }))}</div>`);
+      `<div class="ver-line">${esc(t("verLine", { v: st.version ?? "", platform: PLATFORM[st.platform] || st.platform || "", e: st.engineVersion ?? "" }))}</div>`) +
+    sCard(T.grpHelp,
+      sRow("wand", "sky", T.runWizard, T.runWizardHint, `<button class="t-btn mint" id="openWizardBtn" type="button">${esc(T.runWizardBtn)}</button>`));
   body.querySelectorAll("input[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.checked })));
   body.querySelectorAll("button[data-seg]").forEach(b => b.addEventListener("click", () => save({ [b.dataset.seg]: b.dataset.v })));
   body.querySelectorAll(".psel").forEach(p => wirePsel(p, (k, v) => {
-    if (k === "keep") save(keepPatch(v)); else if (k === "micPick") save({ mic: v }); else if (k === "threads") save({ threads: +v }); else save({ [k]: v });
+    if (k === "minUnit") saveMinLen(v); else if (k === "autoDel") save({ autoDeleteDays: +v }); else if (k === "micPick") save({ mic: v }); else if (k === "threads") save({ threads: +v }); else save({ [k]: v });
   }));
+  const minLenIn = body.querySelector("#minLenIn");
+  if (minLenIn) minLenIn.addEventListener("change", () => saveMinLen(unit));
+  function saveMinLen(u) {
+    let n = Math.max(0, Math.min(9999, parseInt(minLenIn.value, 10) || 0));
+    // a new unit keeps the length it stood for: two minutes become 120 seconds, not two seconds
+    if (u !== unit) n = Math.max(0, Math.round(n * (u === "sec" ? 60 : 1 / 60)));
+    save({ keepAudioMinSec: n * (u === "min" ? 60 : 1), keepAudioUnit: u });
+  }
+  body.querySelectorAll("input[data-cmd]").forEach(el => el.addEventListener("change", () => {
+    const phrases = { ...(s.voiceCmdPhrases || {}) }, v = el.value.trim();
+    if (v) phrases[el.dataset.cmd] = v; else delete phrases[el.dataset.cmd];
+    save({ voiceCmdPhrases: phrases });
+  }));
+  body.querySelector("#cmdResetBtn")?.addEventListener("click", () => save({ voiceCmdPhrases: {} }));
+  body.querySelector("#txtOpenBtn")?.addEventListener("click", () => invoke("open_texts").catch(e => toast(String(e), true)));
+  body.querySelector("#txtChangeBtn")?.addEventListener("click", async () => {
+    try {
+      const dir = await dialog.open({ directory: true, multiple: false, defaultPath: st.textsDir || undefined });
+      if (dir) await save({ textsDir: dir });
+    } catch (e) { toast(String(e), true); }
+  });
   body.querySelectorAll("button[data-cap]").forEach(b => b.addEventListener("click", () => capture(b.dataset.cap, b)));
   const refresh = body.querySelector("#micRefresh");
   if (refresh) refresh.addEventListener("click", refreshMics);
@@ -1166,11 +1453,16 @@ $("insertBtn").addEventListener("click", async () => {
 });
 $("saveBtn").addEventListener("click", async () => {
   const text = transcript.text(); if (!text) return;
-  try {
-    const path = await dialog.save({ defaultPath: "talky-transcript.txt", filters: [{ name: "Text", extensions: ["txt"] }] });
-    if (path) { await invoke("save_text", { path, text }); toast(T.saved); }
-  } catch (e) { toast(String(e), true); }
+  try { await saveText(text, "txt"); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
 });
+/** Writes a text into the texts folder under the local time stamp (the name of a second is never reused). */
+async function saveText(text, ext = "txt", stem = null) {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const name = stem || `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+  const path = await invoke("save_text_into", { text, stem: name, ext });
+  if (viewName === "texts") refreshTexts();
+  return path;
+}
 $("editBtn").addEventListener("click", () => { editing = !editing; view.setEditing(editing); $("editBtn").textContent = editing ? T.doneEdit : T.edit; updateCount(); updateEmpty(); });
 $("clearBtn").addEventListener("click", () => {
   if (editing) { view.setEditing(false); editing = false; $("editBtn").textContent = T.edit; }
@@ -1192,15 +1484,15 @@ $("purgeBtn").addEventListener("click", async () => { if (!(await askConfirm(T.c
     await listen("talky", ev => onMsg(ev.payload));
     // files dropped on the window arrive as paths (the webview's own drop handling is off)
     try {
-      await listen("tauri://drag-drop", ev => { const paths = ev.payload?.paths || []; const wav = paths.find(p => /\.wav$/i.test(p)); if (wav) transcribeFile(wav); else if (paths.length) toast(T.notWav, true); });
-      await listen("tauri://drag-enter", () => { if (viewName === "file") $("dropzone").classList.add("drag"); });
-      await listen("tauri://drag-leave", () => $("dropzone").classList.remove("drag"));
+      await listen("tauri://drag-drop", ev => { const paths = ev.payload?.paths || []; if (paths.length) onDropped(paths); });
+      await listen("tauri://drag-enter", () => { $("dropzone").classList.add("drag"); $("subDropzone").classList.add("drag"); });
+      await listen("tauri://drag-leave", () => { $("dropzone").classList.remove("drag"); $("subDropzone").classList.remove("drag"); });
     } catch {}
     try { await currentWindow()?.onResized?.(() => paintMax()); } catch {}
     await refreshState();
     // the interface language saved in the settings wins over the window-side copy
     if (st.settings.ui && st.settings.ui !== getUI()) { setUI(st.settings.ui); await refreshState(); }
-    paintRail(); refreshVoices().catch(() => {});
+    paintRail(); refreshVoices().catch(() => {}); refreshTexts().catch(() => {});
     if (!st.settings.onboarded) openWizard();
     setPill("", () => T.idle);
     updateCount(); updateEmpty(); paintAudioBtn(); drawWaveOnce();

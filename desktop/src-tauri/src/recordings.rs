@@ -15,6 +15,10 @@ pub struct RecordingInfo {
     pub secs: f64,
     /// last modification (unix milliseconds)
     pub modified: u64,
+    /// starred in the library
+    pub star: bool,
+    /// the label the user gave it
+    pub label: String,
 }
 
 /// The length of a WAV file from its header: the data chunk's size over the bytes a second takes.
@@ -47,8 +51,9 @@ fn wav_secs(bytes: &[u8]) -> Option<f64> {
     None
 }
 
-/// The WAV files of the folder, newest first.
-pub fn list(dir: &Path) -> Vec<RecordingInfo> {
+/// The WAV files of the folder, newest first; with a query (already normalised) only the recordings whose
+/// name, label or remembered transcript matches.
+pub fn list(dir: &Path, lib: &crate::library::Library, q: Option<&str>) -> Vec<RecordingInfo> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut out: Vec<RecordingInfo> = entries
         .flatten()
@@ -58,6 +63,13 @@ pub fn list(dir: &Path) -> Vec<RecordingInfo> {
             if !meta.is_file() {
                 return None;
             }
+            let key = e.path().display().to_string();
+            let entry = lib.entry(&key);
+            if let Some(q) = q {
+                if !crate::library::matches(&entry, &e.file_name().to_string_lossy(), q) {
+                    return None;
+                }
+            }
             let secs = std::fs::File::open(e.path()).ok().and_then(|mut f| {
                 use std::io::Read;
                 let mut head = [0u8; 128];
@@ -66,7 +78,7 @@ pub fn list(dir: &Path) -> Vec<RecordingInfo> {
             })
             .unwrap_or(0.0);
             let modified = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0);
-            Some(RecordingInfo { name: e.file_name().to_string_lossy().to_string(), path: e.path().display().to_string(), bytes: meta.len(), secs, modified })
+            Some(RecordingInfo { name: e.file_name().to_string_lossy().to_string(), path: key, bytes: meta.len(), secs, modified, star: entry.star, label: entry.label })
         })
         .collect();
     out.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| b.name.cmp(&a.name)));

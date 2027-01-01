@@ -127,7 +127,7 @@ pub fn tray_action(app: AppHandle, action: String, value: Option<serde_json::Val
                 use tauri_plugin_dialog::DialogExt;
                 let file = app2.dialog().file().add_filter("Audio", &["wav", "mp3", "ogg", "opus", "flac", "m4a", "aac", "webm", "wma", "amr"]).blocking_pick_file();
                 if let Some(path) = file.and_then(|f| f.into_path().ok()) {
-                    if let Err(e) = crate::recorder::transcribe_path(app2.clone(), path) {
+                    if let Err(e) = crate::recorder::transcribe_path(app2.clone(), path, true) {
                         let _ = app2.emit("talky", crate::Msg::error(e));
                     }
                     crate::show_window(app2);

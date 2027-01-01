@@ -48,6 +48,15 @@
           <span id="navVoicesLbl"></span>
           <span class="nav-badge hidden" id="voiceCount" aria-label="recordings"></span>
         </button>
+        <button class="nav-item" type="button" data-view="texts" id="navTexts" title="Texts">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+          <span id="navTextsLbl"></span>
+          <span class="nav-badge hidden" id="textCount" aria-label="texts"></span>
+        </button>
+        <button class="nav-item" type="button" data-view="subs" id="navSubs" title="Subtitles">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 14h4M12 14h6M6 17h8"/></svg>
+          <span id="navSubsLbl"></span>
+        </button>
         <button class="nav-item" type="button" data-view="models" id="navModels" title="Models">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
           <span id="navModelsLbl"></span>
@@ -154,6 +163,7 @@
       <section class="view" id="view-voices">
         <div class="voices-head">
           <div class="voices-path" id="voicesPath" dir="ltr"></div>
+          <div class="lib-search"><input type="search" id="voiceSearch" aria-label="Search voices"><button class="star-filter" id="voiceStarred" type="button" aria-pressed="false" title="Starred only">★</button></div>
           <div class="voices-tools">
             <button class="t-btn" type="button" id="voiceAllBtn"></button>
             <button class="t-btn danger" type="button" id="voiceDelBtn" disabled></button>
@@ -167,6 +177,43 @@
           <div class="audio-bar-track"><div class="audio-bar-fill" id="voiceFill"></div></div>
           <span id="voiceTime">0:00</span>
           <button class="t-btn mint" type="button" id="voiceTxtBtn" disabled></button>
+        </div>
+      </section>
+
+      <!-- VIEW: TEXTS — the texts saved from the Studio (TXT) and the subtitles made (SRT): open, load, label, delete -->
+      <section class="view" id="view-texts">
+        <div class="voices-head">
+          <div class="voices-path" id="textsPath" dir="ltr"></div>
+          <div class="lib-search"><input type="search" id="textSearch" aria-label="Search texts"><button class="star-filter" id="textStarred" type="button" aria-pressed="false" title="Starred only">★</button></div>
+          <div class="voices-tools">
+            <button class="t-btn" type="button" id="textAllBtn"></button>
+            <button class="t-btn danger" type="button" id="textDelBtn" disabled></button>
+            <button class="t-btn" type="button" id="textOpenBtn"></button>
+          </div>
+        </div>
+        <div class="voice-list" id="textList"></div>
+      </section>
+
+      <!-- VIEW: SUBTITLES — a video's speech becomes subtitles: shown on the video as it plays, saved as SRT -->
+      <section class="view" id="view-subs">
+        <div class="dropzone" id="subDropzone" role="button" tabindex="0" aria-labelledby="subDropTitle">
+          <div class="orb-wrap" style="width:70px;height:70px;">
+            <div class="orb-halo" style="transform:scale(1)"></div>
+            <svg style="position:relative;color:var(--lavender-deep)" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 21l4-1 4 1"/><path d="M10 9.5v5M8 12h4M15 9.5v5"/></svg>
+          </div>
+          <b class="drop-title" id="subDropTitle"></b>
+          <span class="drop-sub" id="subDropSub"></span>
+          <span class="drop-status" id="subStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div class="sub-stage hidden" id="subStage">
+          <div class="sub-video-wrap"><video id="subVideo" controls playsinline></video><div class="sub-overlay" id="subOverlay" aria-hidden="true"></div></div>
+          <div class="sub-side">
+            <div class="voices-head">
+              <span class="sub-count" id="subCueCount"></span>
+              <div class="voices-tools"><button class="t-btn" type="button" id="subAnotherBtn"></button><button class="t-btn mint" type="button" id="subSaveBtn" disabled></button></div>
+            </div>
+            <div class="sub-cues" id="subCues"></div>
+          </div>
         </div>
       </section>
 
@@ -247,6 +294,15 @@
   <div class="dlg-card">
     <p id="confirmText"></p>
     <div class="dlg-actions"><button class="t-btn" id="confirmNo" type="button"></button><button class="t-btn danger" id="confirmYes" type="button"></button></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="dropDlg" role="dialog" aria-modal="true" aria-labelledby="dropQTitle" aria-hidden="true">
+  <div class="dlg-card drop-card">
+    <h3 id="dropQTitle"></h3>
+    <p class="dlg-sub" id="dropQSub"></p>
+    <ul class="drop-files" id="dropFiles"></ul>
+    <div class="drop-acts" id="dropActs"></div>
+    <div class="dlg-actions"><button class="t-btn" id="dropCancel" type="button"></button><button class="t-btn mint" id="dropOk" type="button"></button></div>
   </div>
 </div>
 <audio id="player" preload="auto"></audio>

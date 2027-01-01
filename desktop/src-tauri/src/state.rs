@@ -31,6 +31,15 @@ pub fn recordings_dir_of(settings: &crate::settings::Settings) -> PathBuf {
     }
 }
 
+/// The folder the saved texts are kept in: the one the user chose in Settings, or the default.
+pub fn texts_dir_of(settings: &crate::settings::Settings) -> PathBuf {
+    if settings.texts_dir.trim().is_empty() {
+        data_dir().join("texts")
+    } else {
+        PathBuf::from(settings.texts_dir.trim())
+    }
+}
+
 pub enum RecState {
     Idle,
     /// starting: loading the model / opening the microphone (a stop request is honoured once it runs)
@@ -40,6 +49,8 @@ pub enum RecState {
 
 pub struct AppState {
     pub settings: SettingsStore,
+    /// stars, labels and the transcripts kept for the search
+    pub library: crate::library::Library,
     /// the model downloads the user asked for (one background thread runs them)
     pub downloads: Mutex<crate::downloader::Queue>,
     engine: Mutex<Option<Arc<Engine>>>,
@@ -92,6 +103,7 @@ pub fn new_state() -> AppState {
     std::fs::create_dir_all(models::dir()).ok();
     AppState {
         settings: SettingsStore::load(&config_dir()),
+        library: crate::library::Library::load(&data_dir()),
         downloads: Mutex::new(crate::downloader::Queue::default()),
         engine: Mutex::new(None),
         rec: Mutex::new(RecState::Idle),

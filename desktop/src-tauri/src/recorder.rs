@@ -64,6 +64,12 @@ pub fn words_text(words: &[serde_json::Value]) -> String {
     out
 }
 
+/// The automatic thread count: every core but one, at most four. The window (its WebView) needs a core of
+/// its own, or the beam-4 final pass starves it and the page cannot be used while it runs.
+fn auto_threads() -> usize {
+    std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(4).saturating_sub(1).max(1)
+}
+
 /// Mirrors the web app's `Transcript.apply` for the live paragraph (commit appends, replace rewrites).
 fn mirror(words: &mut Vec<serde_json::Value>, events: &serde_json::Value, reset: bool) {
     if reset {
@@ -75,6 +81,30 @@ fn mirror(words: &mut Vec<serde_json::Value>, events: &serde_json::Value, reset:
             Some("replace") => *words = e["words"].as_array().cloned().unwrap_or_default(),
             _ => {}
         }
+    }
+}
+
+/// Applies the voice commands to the live words: the changed words go to the window as a `replace`
+/// event, and the "live" typing mode receives the command's key and the text that is new since last time.
+fn run_commands(app: &AppHandle, id: u64, words: &mut Vec<serde_json::Value>, commands: &Option<crate::live::Commands>, typer: &mut Option<crate::live::Live>, lang: &str) {
+    if let Some(c) = commands {
+        let found = c.apply(words);
+        if !found.is_empty() {
+            let _ = app.emit("talky", Msg::events(id, serde_json::json!([{ "type": "replace", "words": words }]), false, Some(lang.to_string())));
+            if let Some(t) = typer.as_mut() {
+                for cmd in &found {
+                    match cmd {
+                        crate::live::Cmd::Newline | crate::live::Cmd::Next => t.enter(),
+                        crate::live::Cmd::Clear => t.clear(),
+                        _ => {}
+                    }
+                }
+            }
+            eprintln!("voice commands: {found:?}");
+        }
+    }
+    if let Some(t) = typer.as_mut() {
+        t.type_new(&words_text(words));
     }
 }
 
@@ -242,7 +272,7 @@ pub fn start(app: &AppHandle, control: Control, requested: Option<String>) -> Re
     let _ = app.emit("talky", Msg::status("loading", Some(start_lang.clone()), None, None));
     require_pack(app, m, pack)?;
     let engine = engine_of(app)?;
-    let threads = if settings.threads > 0 { settings.threads } else { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(4) };
+    let threads = if settings.threads > 0 { settings.threads } else { auto_threads() };  // automatic leaves a core to the window
     let _ = engine.set_threads(threads);
     let model_id = load_pack(&engine, m, pack)?;
 
@@ -505,6 +535,9 @@ fn run(
     let mut pcm: Vec<f32> = Vec::new();
     let mut pushed = 0usize;
     let mut words: Vec<serde_json::Value> = Vec::new();
+    // voice commands ("new line", "comma", …) and the live typing of the "live" insertion mode
+    let mut commands = if settings.voice_cmds { Some(crate::live::Commands::for_lang(&lang, &settings)) } else { None };
+    let mut typer = if settings.insert_mode == "live" { Some(crate::live::Live::start()) } else { None };
     let lid = Lid::new(&engine);
     let mut step = 0usize;
     let mut confirmed = !auto;
@@ -547,6 +580,7 @@ fn run(
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&json) {
                     mirror(&mut words, &v, false);
                     let _ = app.emit("talky", Msg::events(id, v, false, Some(live.lang.clone())));
+                    run_commands(app, id, &mut words, &commands, &mut typer, &live.lang);
                 }
             }
         }
@@ -674,6 +708,11 @@ fn run(
     // the paragraph as the UI will have it after the final events
     let mut final_words = words.clone();
     mirror(&mut final_words, &serde_json::Value::Array(fin.clone()), false);
+    // the final pass hears the spoken commands again: their phrases go, their marks stay (no second action)
+    let cmds_after = commands.as_ref().map(|c| c.apply(&mut final_words)).unwrap_or_default();
+    if !cmds_after.is_empty() {
+        fin = vec![serde_json::json!({ "type": "replace", "words": final_words })];
+    }
     let _ = app.emit("talky", Msg::events(id, serde_json::Value::Array(fin), false, Some(live.lang.clone())));
     let text = words_text(&final_words);
     let wav: Option<PathBuf> = if settings.keeps_audio(pcm.len() as f64 / RATE as f64) && !pcm.is_empty() {
@@ -742,9 +781,14 @@ pub fn decode_wav(bytes: &[u8]) -> Result<Vec<f32>, String> {
 }
 
 /// Transcribes a whole WAV file on a background thread; results arrive as `file-done` / `error` messages.
-pub fn transcribe_path(app: AppHandle, path: PathBuf) -> Result<(), String> {
+pub fn transcribe_path(app: AppHandle, path: PathBuf, keep: bool) -> Result<(), String> {
     let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let pcm = decode_wav(&bytes)?;
+    // WAV files take the fast reader; MP3, M4A, OGG, MP4 and the rest are decoded
+    let pcm = match decode_wav(&bytes) {
+        Ok(p) => p,
+        Err(e) if crate::decode::kind_of(&path) == "wav" => return Err(e),
+        Err(_) => crate::decode::decode_all(&path, &mut |_| {})?,
+    };
     std::thread::Builder::new()
         .name("talky-file".into())
         .spawn(move || {
@@ -758,7 +802,7 @@ pub fn transcribe_path(app: AppHandle, path: PathBuf) -> Result<(), String> {
                     return;
                 }
             };
-            let _ = engine.set_threads(if settings.threads > 0 { settings.threads } else { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(4) });
+            let _ = engine.set_threads(if settings.threads > 0 { settings.threads } else { auto_threads() });
             let sp = speech_only(&pcm);
             let probe = &sp[..sp.len().min(30 * RATE)];
             let langs = engine.lid_languages();
@@ -794,13 +838,19 @@ pub fn transcribe_path(app: AppHandle, path: PathBuf) -> Result<(), String> {
             let code = m.code(pack, &lang);
             let dur = pcm.len() as f64 / RATE as f64;
             let app_p = app.clone();
-            let wav = if settings.keeps_audio(pcm.len() as f64 / RATE as f64) { write_wav(&crate::state::recordings_dir_of(&settings), &pcm).ok() } else { None };
+            // a recording of the Voices view is not copied again: it is already in the folder
+            let inside = crate::recordings::inside(&crate::state::recordings_dir_of(&settings), &path.display().to_string()).is_some();
+            let wav = if !inside && keep && settings.keeps_audio(pcm.len() as f64 / RATE as f64) { write_wav(&crate::state::recordings_dir_of(&settings), &pcm).ok() } else { None };
             match engine.transcribe_file(model_id, &code, if settings.final_pass { 4 } else { 1 }, &pcm, move |p| {
                 let _ = app_p.emit("talky", Msg::progress("file", (p * 100.0) as u64, 100));
             }) {
                 Ok(ws) => {
                     let words = word_values(&ws);
                     let text = words_text(&words);
+                    let key = crate::library::normalise_path(&path.display().to_string());
+                    if wav.is_some() || crate::recordings::inside(&crate::state::recordings_dir_of(&state.settings.get()), &key).is_some() {
+                        state.library.set_text(&key, &text);
+                    }
                     let _ = app.emit("talky", Msg::file_done(words, text, lang, wav, dur, path.display().to_string()));
                 }
                 Err(e) => {

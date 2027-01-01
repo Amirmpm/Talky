@@ -65,7 +65,14 @@ window.__TAURI__ = {
       case "mic_devices": return ["Fake Microphone", "Stereo Mix (Realtek High Definition Audio)"];
       case "mic_test_start": setTimeout(() => emit("mic-level", { level: 0.5 }), 100); setTimeout(() => emit("mic-level", { level: -1 }), 600); return null;
       case "mic_test_stop": return null;
-      case "list_recordings": return JSON.parse(JSON.stringify(m.recordings || []));
+      case "list_recordings": { let r = JSON.parse(JSON.stringify(m.recordings || [])); if (args.q) r = r.filter(v => (v.name + " " + (v.label || "")).toLowerCase().includes(args.q.toLowerCase())); return r; }
+      case "list_texts": { let t = JSON.parse(JSON.stringify(m.texts || [])); if (args.q) t = t.filter(x => (x.name + " " + (x.label || "") + " " + (x.preview || "")).toLowerCase().includes(args.q.toLowerCase())); return t; }
+      case "save_text_into": { const ext = args.ext || "txt", name = args.stem + "." + ext, path = "/tmp/Talky/texts/" + name; m.texts = m.texts || []; m.texts.unshift({ name, path, bytes: args.text.length, modified: Date.now(), star: false, label: "", kind: ext, preview: args.text.slice(0, 60), full: args.text }); return path; }
+      case "read_text": { const t = (m.texts || []).find(x => x.path === args.path); return t ? t.full : null; }
+      case "delete_texts": m.texts = (m.texts || []).filter(t => !args.paths.includes(t.path)); return null;
+      case "lib_set": { m.lib = m.lib || []; m.lib.push([args.path, args.patch]); for (const list of [m.recordings || [], m.texts || []]) { const it = list.find(x => x.path === args.path); if (it) Object.assign(it, args.patch); } return null; }
+      case "open_texts": case "open_text": m.opened = (m.opened || 0) + 1; return null;
+      case "import_file": { m.imports = m.imports || []; m.imports.push(args.path); const name = args.path.split("/").pop().replace(/\.[^.]+$/, "") + ".wav", path = "/tmp/Talky/recordings/" + name; m.recordings.push({ name, path, bytes: 960044, secs: 3.0, modified: Date.now() }); return path; }
       case "delete_recordings": m.recordings = (m.recordings || []).filter(v => !args.paths.includes(v.path)); return null;
       case "open_recordings": m.opened = (m.opened || 0) + 1; return null;
       case "update_download": m.upd.push("download"); return null;
@@ -139,11 +146,12 @@ def fixture():
     return {
         "settings": {"lang": "auto", "ui": "fa", "finalPass": False, "holdKey": "Ctrl+Alt+Space", "toggleKey": "Ctrl+Alt+R", "insertMode": "paste",
                      "mic": "", "closeToTray": True, "autoInsert": False, "keepAudio": True, "threads": 0, "theme": "system", "lastLang": "en", "flowBar": True, "onboarded": False, "updatesAuto": True,
-                     "keepAudioMinSec": 0, "recordingsDir": "", "font": "", "sound": True, "autostart": False, "autostartHidden": True, "railCollapsed": False},
+                     "keepAudioMinSec": 60, "keepAudioUnit": "min", "autoDeleteDays": 0, "textsDir": "", "voiceCmds": True, "voiceCmdPhrases": {},
+                     "recordingsDir": "", "font": "", "sound": True, "autostart": False, "autostartHidden": True, "railCollapsed": False},
         "packs": [{"file": p["file"], "fa": p["fa"], "en": p["en"], "langs": p["langs"], "mb": p["mb"], "stored": False, "bytes": 0, "pinned": True, "ok": False, "problem": None} for p in m["models"]],
         "aux": [{"name": k, "mb": v, "stored": False, "bytes": 0, "sha256": None, "pinned": True, "ok": False, "problem": None} for k, v in m["aux"].items()],
         "recording": False, "starting": False, "last": {"text": "", "lang": "en", "wav": None, "dur": 0},
-        "version": "1.0.2", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings", "autostartOn": False,
+        "version": "1.0.2", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings", "textsDir": "/tmp/Talky/texts", "autostartOn": False,
         "modelSrc": [m["src"]["hf"], m["src"]["gh"]],
         "langs": sorted([{"code": c, "name": n} for c, n in m["names"].items()], key=lambda l: l["name"].lower()),
         "downloads": [],
@@ -153,8 +161,10 @@ def fixture():
 def open_window(browser, state, ui=None):
     ctx = browser.new_context(viewport={"width": 1100, "height": 760})
     ctx.add_init_script(MOCK + "\nwindow.__mock.state = JSON.parse(" + json.dumps(json.dumps(state, ensure_ascii=False)) + ");\nwindow.__mock.recordings = " + json.dumps([
-        {"name": "1735736400000.wav", "path": "/tmp/Talky/recordings/1735736400000.wav", "bytes": 960044, "secs": 30.0, "modified": 1735736400000},
-        {"name": "1735736700000.wav", "path": "/tmp/Talky/recordings/1735736700000.wav", "bytes": 1920044, "secs": 60.0, "modified": 1735736700000}]) + ";")
+        {"name": "1735736400000.wav", "path": "/tmp/Talky/recordings/1735736400000.wav", "bytes": 960044, "secs": 30.0, "modified": 1735736400000, "star": False, "label": ""},
+        {"name": "1735736700000.wav", "path": "/tmp/Talky/recordings/1735736700000.wav", "bytes": 1920044, "secs": 60.0, "modified": 1735736700000, "star": False, "label": ""}]) + ";\nwindow.__mock.texts = " + json.dumps([
+        {"name": "2026-12-30_10-00-00.txt", "path": "/tmp/Talky/texts/2026-12-30_10-00-00.txt", "bytes": 420, "modified": 1735539600000, "star": True, "label": "meeting notes", "kind": "txt", "preview": "Notes of the weekly meeting", "full": "Notes of the weekly meeting: the release ships on Friday."},
+        {"name": "holiday.mp4.srt", "path": "/tmp/Talky/texts/holiday.srt", "bytes": 210, "modified": 1735453200000, "star": False, "label": "", "kind": "srt", "preview": "1", "full": "1\n00:00:00,000 --> 00:00:02,000\nHello\n"}]) + ";")
     if ui:
         ctx.add_init_script(f"try {{ localStorage.setItem('talky.ui', {json.dumps(ui)}); }} catch {{}}")
     page = ctx.new_page()
@@ -372,7 +382,7 @@ with sync_playwright() as p:
     page.locator("#voiceList [data-play]").first.click(); page.wait_for_timeout(300)
     check("Play reads the recording and shows the player", calls(page, "read_wav") and page.evaluate("() => document.getElementById('voicePlayer').classList.contains('show')") and page.evaluate("() => document.getElementById('voiceAudio').src.length > 0") and page.evaluate("() => document.querySelector('#voiceList .voice-item').classList.contains('playing')"))
     page.locator("#voiceList [data-txt]").first.click(); page.wait_for_timeout(150)
-    check("To text hands the recording to the backend and returns to the Studio", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/Talky/recordings/1735736400000.wav"}]] and view_active(page, "studio"))
+    check("To text hands the recording to the backend and returns to the Studio", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/Talky/recordings/1735736400000.wav", "keep": None}]] and view_active(page, "studio"))
     native_dialogs = []
     page.on("dialog", lambda d: (native_dialogs.append(d.message), d.accept()))
     page.click("#navVoices"); page.wait_for_timeout(200); page.click("#voiceAllBtn"); page.click("#voiceDelBtn"); page.wait_for_timeout(150)
@@ -387,7 +397,7 @@ with sync_playwright() as p:
 
     # ---- settings: bento cards with the microphone picker and its test, the new switches, the shortcuts, the wizard again
     page.click("#navSettings"); page.wait_for_timeout(200)
-    check("the sidebar opens the Settings view with its six cards", view_active(page, "settings") and page.locator("#settingsBody .bento-card").count() == 6)
+    check("the sidebar opens the Settings view with its ten cards", view_active(page, "settings") and page.locator("#settingsBody .bento-card").count() == 10)
     shot(page, "settings")
     page.locator("#settingsBody .psel[data-psel='micPick'] > button").click(); page.wait_for_timeout(100)
     check("Settings list the audio inputs with the system default (the microphone picker)", page.locator("#settingsBody .psel[data-psel='micPick'] [data-v]").count() == 3 and "Stereo Mix" in page.inner_text("#settingsBody .psel[data-psel='micPick']"))
@@ -402,12 +412,17 @@ with sync_playwright() as p:
     page.locator("#settingsBody .psel[data-psel='font'] > button").click(); page.wait_for_timeout(100)
     page.locator("#settingsBody .psel[data-psel='font'] [data-v='estedad']").click(); page.wait_for_timeout(300)
     check("the font setting changes the interface font", page.evaluate("() => window.__mock.state.settings.font") == "estedad" and page.evaluate("() => document.documentElement.dataset.font") == "estedad")
-    page.locator("#settingsBody .psel[data-psel='keep'] > button").click(); page.wait_for_timeout(100)
-    page.locator("#settingsBody .psel[data-psel='keep'] [data-v='long']").click(); page.wait_for_timeout(300)
-    check("'only recordings longer than a minute' keeps audio with a one-minute minimum", page.evaluate("() => window.__mock.state.settings.keepAudio") is True and page.evaluate("() => window.__mock.state.settings.keepAudioMinSec") == 60)
-    page.locator("#settingsBody .psel[data-psel='keep'] > button").click(); page.wait_for_timeout(100)
-    page.locator("#settingsBody .psel[data-psel='keep'] [data-v='off']").click(); page.wait_for_timeout(300)
-    check("'keep nothing' switches keeping audio off", page.evaluate("() => window.__mock.state.settings.keepAudio") is False)
+    check("the Voices card keeps the recording on with a one-minute minimum by default", page.is_checked("#settingsBody input[data-k='keepAudio']") and page.input_value("#minLenIn") == "1" and page.locator("#settingsBody .psel[data-psel='minUnit'] > button").inner_text() == "minutes", f"{page.is_checked('#settingsBody input[data-k=\'keepAudio\']')} / {page.input_value('#minLenIn')!r} / {page.locator('#settingsBody .psel[data-psel=\'minUnit\'] > button').inner_text()!r}")
+    page.fill("#minLenIn", "2"); page.locator("#minLenIn").press("Enter"); page.locator("#minLenIn").blur(); page.wait_for_timeout(300)
+    check("two minutes is kept as 120 seconds", page.evaluate("() => window.__mock.state.settings.keepAudioMinSec") == 120)
+    page.locator("#settingsBody .psel[data-psel='minUnit'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='minUnit'] [data-v='sec']").click(); page.wait_for_timeout(300)
+    check("the unit switches to seconds (two minutes become 120 seconds)", page.evaluate("() => window.__mock.state.settings.keepAudioMinSec") == 120 and page.evaluate("() => window.__mock.state.settings.keepAudioUnit") == "sec" and page.input_value("#minLenIn") == "120")
+    page.locator("#settingsBody .psel[data-psel='autoDel'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='autoDel'] [data-v='30']").click(); page.wait_for_timeout(300)
+    check("recordings older than 30 days are deleted automatically", page.evaluate("() => window.__mock.state.settings.autoDeleteDays") == 30)
+    page.click("#settingsBody input[data-k='keepAudio']"); page.wait_for_timeout(300)
+    check("'keep the recording' off stops keeping audio", page.evaluate("() => window.__mock.state.settings.keepAudio") is False)
     # ---- the pastel switches: a click on the switch flips the setting and saves it
     page.click("#settingsBody .ios-switch[data-k='sound']"); page.wait_for_timeout(300)
     saved_sound = [p for p in page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'set_settings').map(c => c[1].patch)") if "sound" in p]
@@ -467,21 +482,101 @@ with sync_playwright() as p:
     check("the sidebar opens the Open audio view with its drop zone", view_active(page, "file") and page.is_visible("#dropzone") and page.inner_text("#navFileLbl") == "Open audio")
     page.click("#dropzone"); page.wait_for_timeout(100)
     check("clicking the drop zone opens the file dialog (nothing is sent to the backend by itself)", page.evaluate("() => window.__mock.dialog") == ["open"] and not calls(page, "transcribe_file"))
-    page.evaluate("() => window.__mock.ls['tauri://drag-drop'].forEach(cb => cb({ payload: { paths: ['/tmp/notes.mp3'] } }))")
+    page.evaluate("() => window.__mock.ls['tauri://drag-drop'].forEach(cb => cb({ payload: { paths: ['/tmp/notes.txt'] } }))")
     page.wait_for_timeout(100)
-    check("a file that is not WAV is refused with a notice", not calls(page, "transcribe_file") and "WAV" in page.inner_text("#toast"), page.inner_text("#toast"))
+    check("a file that is neither audio nor video is refused with a notice", not page.evaluate("() => document.getElementById('dropDlg').classList.contains('open')") and "audio and video" in page.inner_text("#toast"), page.inner_text("#toast"))
     page.evaluate("() => window.__mock.ls['tauri://drag-enter'].forEach(cb => cb({ payload: { paths: [] } }))")
     page.wait_for_timeout(50)
     check("dragging a file over the window highlights the drop zone", page.evaluate("() => document.getElementById('dropzone').classList.contains('drag')"))
     page.evaluate("() => window.__mock.ls['tauri://drag-leave'].forEach(cb => cb({ payload: {} }))")
     page.evaluate("() => window.__mock.ls['tauri://drag-drop'].forEach(cb => cb({ payload: { paths: ['/tmp/talky.wav'] } }))")
     page.wait_for_timeout(150)
-    check("a dropped WAV file is handed to the backend and the zone says it is busy", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/talky.wav"}]] and page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')"))
+    check("a dropped audio file is asked what should happen to it (to text is suggested)", page.evaluate("() => document.getElementById('dropDlg').classList.contains('open')") and page.locator("#dropFiles li").count() == 1 and page.locator("#dropActs input").count() == 2 and page.is_checked("#dropActs input[value='text']") and not calls(page, "transcribe_file"))
+    page.click("#dropOk"); page.wait_for_timeout(150)
+    check("'Do it' hands the file to the backend and the zone says it is busy", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/talky.wav", "keep": None}]] and page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')") and not page.evaluate("() => document.getElementById('dropDlg').classList.contains('open')"))
     words = [{"text": w, "start": 0.1 * i, "end": 0.1 * i + 0.3} for i, w in enumerate(["Dropped", "files", "work", "too"])]
     emit(page, "file-done", lang="en", dur=1.6, path=None, words=words)
     page.wait_for_function("() => document.getElementById('transcript').textContent.includes('Dropped')")
     check("the file's text appears in the Studio view and the zone is free again", view_active(page, "studio") and page.inner_text("#count") == "4" and not page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')"))
     shot(page, "studio-file-done")
+    # ---- Save writes into the texts folder without a dialog and says so; its action shows the Texts view
+    page.click("#saveBtn"); page.wait_for_timeout(200)
+    saved = calls(page, "save_text_into")
+    check("Save writes the text into the texts folder without asking for a name", len(saved) == 1 and saved[0][1]["text"] == "Dropped files work too" and saved[0][1]["ext"] == "txt" and saved[0][1]["stem"][:2] == "20" and page.evaluate("() => window.__mock.dialog") == ["open"] and "Saved to the Texts folder" in page.inner_text("#toast"), page.inner_text("#toast"))
+    page.click("#toastUndo"); page.wait_for_timeout(200)
+    check("the notice's action opens the Texts view with the saved text on top", view_active(page, "texts") and page.locator("#textList .text-item").count() == 3 and page.inner_text("#textCount") == "3" and "Dropped" in page.locator("#textList .text-item").first.inner_text() and page.inner_text("#toastUndo") == "View")
+    shot(page, "texts")
+    page.fill("#textSearch", "meeting"); page.wait_for_timeout(400)
+    check("the search of the texts keeps only the matches", page.locator("#textList .text-item").count() == 1 and "meeting" in page.inner_text("#textList"))
+    page.fill("#textSearch", ""); page.wait_for_timeout(400)
+    page.click("#textStarred"); page.wait_for_timeout(200)
+    check("the starred filter shows the starred texts only", page.locator("#textList .text-item").count() == 1 and page.evaluate("() => document.querySelector('#textList .star-btn').getAttribute('aria-pressed')") == "true")
+    page.click("#textStarred"); page.wait_for_timeout(200)
+    page.locator("#textList .text-item").first.locator(".star-btn").click(); page.wait_for_timeout(100)
+    check("a star is stored in the library", page.evaluate("() => window.__mock.lib.some(x => x[1].star === true)") and page.evaluate("() => document.querySelector('#textList .star-btn').getAttribute('aria-pressed')") == "true")
+    page.locator("#textList .text-item").first.locator(".label-in").fill("dropped"); page.locator("#textList .text-item").first.locator(".label-in").press("Enter"); page.wait_for_timeout(200)
+    check("a label is stored and shown with the text", page.evaluate("() => window.__mock.lib.some(x => x[1].label === 'dropped')") and "dropped" in page.locator("#textList .text-item").first.inner_text())
+    page.locator("#textList [data-tload]").last.click(); page.wait_for_timeout(200)
+    check("'To Studio' loads a saved text into the Studio", view_active(page, "studio") and "Hello" in page.inner_text("#transcript") and len(calls(page, "read_text")) == 1)
+    page.click("#navTexts"); page.wait_for_timeout(200)
+    page.click("#textAllBtn"); page.click("#textDelBtn"); page.wait_for_timeout(150)
+    check("Delete asks first", page.evaluate("() => document.getElementById('confirmDlg').classList.contains('open')") and not calls(page, "delete_texts"))
+    page.click("#confirmYes"); page.wait_for_timeout(200)
+    check("and removes the selected texts through the backend", len(calls(page, "delete_texts")) == 1 and len(calls(page, "delete_texts")[0][1]["paths"]) == 3 and page.locator("#textList .text-item").count() == 0 and "No text has been saved" in page.inner_text("#textList"))
+    # ---- the Voices view: star, label and the search over names, labels and transcripts
+    page.click("#navVoices"); page.wait_for_timeout(200)
+    page.locator("#voiceList .voice-item").first.locator(".star-btn").click(); page.wait_for_timeout(100)
+    page.locator("#voiceList .voice-item").first.locator(".label-in").fill("interview"); page.locator("#voiceList .voice-item").first.locator(".label-in").press("Enter"); page.wait_for_timeout(150)
+    check("a recording can be starred and labelled", page.evaluate("() => window.__mock.lib.filter(x => x[0].includes('.wav')).length") == 2 and page.evaluate("() => window.__mock.recordings[0].star") is True and page.evaluate("() => window.__mock.recordings[0].label") == "interview")
+    page.fill("#voiceSearch", "interview"); page.wait_for_timeout(400)
+    check("the search of the voices goes through the backend and keeps the matches", calls(page, "list_recordings")[-1][1] == {"q": "interview"} and page.locator("#voiceList .voice-item").count() == 1)
+    page.fill("#voiceSearch", "nothing-here"); page.wait_for_timeout(400)
+    check("no match says so", page.locator("#voiceList .voice-item").count() == 0 and "Nothing found" in page.inner_text("#voiceList"))
+    page.fill("#voiceSearch", ""); page.wait_for_timeout(400)
+    # ---- Settings: the regrouped cards and the new rows
+    page.click("#navSettings"); page.wait_for_timeout(200)
+    titles = page.evaluate("() => [...document.querySelectorAll('#settingsBody .bento-card h3')].map(h => h.textContent)")
+    check("settings come in cards that each cover one subject", titles == ["Appearance", "Language & Accuracy", "Microphone & recording", "Voices folder", "Texts folder", "Text insertion", "Voice commands", "Shortcuts", "System & updates", "Help"], str(titles))
+    check("the microphone and its test live in the microphone card, the final pass in the accuracy card", page.locator("#settingsBody .bento-card").nth(2).locator(".psel[data-psel='micPick']").count() == 1 and page.locator("#settingsBody .bento-card").nth(1).locator("input[data-k='finalPass']").count() == 1)
+    page.click("#settingsBody #txtOpenBtn"); page.wait_for_timeout(100)
+    check("the texts folder can be opened from Settings", page.evaluate("() => window.__mock.opened") == 1)
+    page.locator("#settingsBody .psel[data-psel='insertMode'] > button").click(); page.wait_for_timeout(100)
+    check("the insertion mode offers live typing as a third way", page.locator("#settingsBody .psel[data-psel='insertMode'] [data-v='live']").count() == 1)
+    page.locator("#settingsBody .psel[data-psel='insertMode'] [data-v='live']").click(); page.wait_for_timeout(300)
+    check("choosing it saves the mode", page.evaluate("() => window.__mock.state.settings.insertMode") == "live")
+    check("the voice commands card lists the five commands with their built-in phrases as hints", page.locator("#settingsBody input[data-cmd]").count() == 5 and "new line | next line" in page.evaluate("() => document.querySelector('#settingsBody input[data-cmd=\"newline\"]').placeholder"))
+    page.locator("#settingsBody input[data-cmd='period']").fill("dot"); page.locator("#settingsBody input[data-cmd='period']").press("Enter"); page.wait_for_timeout(300)
+    check("a custom phrase is saved for its command", page.evaluate("() => window.__mock.state.settings.voiceCmdPhrases.period") == "dot")
+    page.click("#settingsBody #cmdResetBtn"); page.wait_for_timeout(300)
+    check("Reset phrases clears the custom ones", page.evaluate("() => Object.keys(window.__mock.state.settings.voiceCmdPhrases).length") == 0)
+    page.click("#settingsBody input[data-k='voiceCmds']"); page.wait_for_timeout(300)
+    check("switching the commands off hides their rows", page.evaluate("() => window.__mock.state.settings.voiceCmds") is False and page.locator("#settingsBody input[data-cmd]").count() == 0)
+    page.click("#settingsBody input[data-k='voiceCmds']"); page.wait_for_timeout(300)
+    shot(page, "settings")
+    # ---- files dropped anywhere: several files, several actions
+    page.evaluate("() => { window.talkyDrop(['/tmp/song.mp3', '/tmp/holiday.mp4']); }"); page.wait_for_timeout(150)
+    check("two dropped files are listed and every possible action offered (subtitles for the video)", page.locator("#dropFiles li").count() == 2 and page.locator("#dropActs input").count() == 3 and page.is_checked("#dropActs input[value='text']"))
+    page.locator("#dropActs input[value='text']").uncheck(); page.click("#dropOk"); page.wait_for_timeout(100)
+    check("choosing nothing keeps the dialog open and says why", page.evaluate("() => document.getElementById('dropDlg').classList.contains('open')") and "at least one" in page.inner_text("#toast"))
+    page.locator("#dropActs input[value='voices']").check(); page.locator("#dropActs input[value='subs']").check(); page.click("#dropOk"); page.wait_for_timeout(600)
+    check("'Add to Voices' copies both files into the recordings folder", page.evaluate("() => window.__mock.imports") == ["/tmp/song.mp3", "/tmp/holiday.mp4"] and page.evaluate("() => window.__mock.recordings.length") == 4)
+    check("'Make subtitles' transcribes the video's sound without keeping it and opens the Subtitles view", calls(page, "transcribe_file")[-1] == ["transcribe_file", {"path": "/tmp/holiday.mp4", "keep": False}] and view_active(page, "subs") and not page.is_visible("#subDropzone") and page.evaluate("() => document.getElementById('subVideo').getAttribute('src')") == "/tmp/holiday.mp4")
+    check("until the words arrive there are no cues yet and Save is disabled", page.locator("#subCues .sub-cue").count() == 0 and page.is_disabled("#subSaveBtn"))
+    vwords = [{"text": w, "start": 0.5 * i, "end": 0.5 * i + 0.4} for i, w in enumerate(["Hello", "world", "welcome", "to", "the", "holiday", "video", "with", "a", "very", "long", "list", "of", "spoken", "words", "for", "everyone"])]
+    emit(page, "file-done", lang="en", dur=8.5, path="/tmp/holiday.mp4", words=vwords)
+    page.wait_for_timeout(200)
+    ncues = page.locator("#subCues .sub-cue").count()
+    check("the words become cues in a list (none longer than 42 characters)", ncues >= 2 and ncues <= 4 and page.evaluate("() => [...document.querySelectorAll('#subCues .sub-cue span')].every(s => s.textContent.length <= 42)") and not page.is_disabled("#subSaveBtn"), f"{ncues} cues")
+    shot(page, "subtitles")
+    srt = page.evaluate("() => window.talkySubs.srtOf(window.talkySubs.cues())")
+    check("the SRT has numbered cues with timed lines", srt.startswith("1\n00:00:00,000 --> ") and "\n\n2\n" in srt and srt.rstrip().endswith("everyone"), srt[:60])
+    page.click("#subSaveBtn"); page.wait_for_timeout(200)
+    check("Save SRT writes the subtitles into the texts folder as SRT", calls(page, "save_text_into")[-1][1]["ext"] == "srt" and calls(page, "save_text_into")[-1][1]["stem"] == "holiday" and "Saved to the Texts folder" in page.inner_text("#toast"))
+    page.click("#subAnotherBtn"); page.wait_for_timeout(100)
+    check("'Another video' returns to the drop zone", page.is_visible("#subDropzone") and page.locator("#subCues .sub-cue").count() == 0)
+    page.evaluate("() => { window.talkyDrop(['/tmp/voice.ogg']); }"); page.wait_for_timeout(150)
+    page.click("#dropCancel"); page.wait_for_timeout(100)
+    check("Cancel does nothing to the file", not page.evaluate("() => document.getElementById('dropDlg').classList.contains('open')") and page.evaluate("() => window.__mock.imports.length") == 2)
     # ---- updates: a found release waits for the Update button; the download shows like a model download; no release is said plainly
     page.click("#navSettings"); page.wait_for_timeout(200)
     row = page.evaluate("() => { const i = document.querySelector(\"#settingsBody input[data-k='updatesAuto']\"); return [!!i, i && i.checked, !!document.getElementById('updNow'), document.getElementById('updStatus').textContent]; }")
