@@ -376,20 +376,27 @@ input:focus-visible {
 .stage-title-wrap p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
 
 .head-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* the select draws its own arrow so that it follows the theme on every engine (a native one stays light in the dark theme) */
 .pill-select {
+  appearance: none;
+  -webkit-appearance: none;
   height: 34px;
   max-width: 260px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--surface-solid);
+  background-color: var(--surface-solid);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238289a5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
   color: var(--text);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  padding: 0 13px;
+  padding: 0 32px 0 13px;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(34, 40, 72, 0.04);
 }
+html[dir="rtl"] .pill-select { background-position: left 12px center; padding: 0 13px 0 32px; }
 .status-chip {
   height: 34px;
   display: inline-flex;
