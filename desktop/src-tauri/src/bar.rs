@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Listener, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Listener, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "bar";
 /// flow.py's geometry: the 388×58 pill plus a 26 px margin for its glow
@@ -139,7 +139,9 @@ impl Bar {
             .build();
         match built {
             Ok(w) => {
-                let _ = w.set_size(PhysicalSize::new(WIDTH as u32, HEIGHT as u32));
+                // logical units: a physical size would shrink the page on a display scaled above 100 %
+                // (the pill was cut off at the right edge on Windows at 125 % / 150 %)
+                let _ = w.set_size(tauri::LogicalSize::new(WIDTH, HEIGHT));
                 let _ = w.set_focusable(false); // the keyboard focus stays where the user is typing
                 // and so do the clicks (tao's X11 backend panics on this call: on Linux the bar takes a
                 // click on itself, which does nothing — it has no controls)
