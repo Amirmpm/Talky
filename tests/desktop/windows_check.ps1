@@ -5,7 +5,7 @@
 #
 # The app runs with TALKY_FAKE_MIC (the clip as the microphone) and TALKY_TEST_SESSION=1 (one session
 # started from outside the window, as a shortcut would start it, six seconds after the app is ready).
-# Results: PASS/FAIL lines on stdout and <OutDir>/windows-test.txt; screenshots main.png, bar-*.png,
+# Results: PASS/FAIL lines on stdout and <OutDir>/windows-test.txt; screenshots main-startup.png (the window at start), main.png, bar-*.png,
 # target.png.
 param([string]$Exe, [string]$Clip, [string]$OutDir)
 $ErrorActionPreference = "Stop"
@@ -75,6 +75,7 @@ $p = Start-Process -FilePath $Exe -PassThru -RedirectStandardError $err -Redirec
 $tree = @($p.Id)
 $seen = @{}
 $ready = $false
+$startShot = $false
 $t0 = Get-Date
 while (((Get-Date) - $t0).TotalSeconds -lt 90) {
   $kids = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" -ErrorAction SilentlyContinue
@@ -82,6 +83,15 @@ while (((Get-Date) - $t0).TotalSeconds -lt 90) {
   if (Test-Path $err) {
     if (Select-String -Path $err -Pattern "talky: test session starting" -Quiet) { break }
     $ready = Select-String -Path $err -Pattern "talky: ready" -Quiet
+  }
+  # the window as it looks right after the start, before the test session hides it (evidence of the window's design on Windows)
+  if ($ready -and -not $startShot) {
+    $m = MainWindow
+    if ($m -ne [IntPtr]::Zero) {
+      $r0 = New-Object Win+RECT
+      [Win]::GetWindowRect($m, [ref]$r0) | Out-Null
+      if (Shot (Join-Path $OutDir "main-startup.png") $r0) { $startShot = $true }
+    }
   }
   Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { $seen["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.OwningProcess }
   Start-Sleep -Milliseconds 250
