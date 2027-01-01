@@ -567,7 +567,18 @@ fn save_text_into(app: AppHandle, text: String, stem: String, ext: Option<String
         return Err("there is no text to save".into());
     }
     let dir = state::texts_dir_of(&app.state::<AppState>().settings.get());
-    let path = texts::save_into(&dir, &text, ext.as_deref().unwrap_or("txt"), &stem)?;
+    let path = texts::save_into(&dir, text.as_bytes(), ext.as_deref().unwrap_or("txt"), &stem)?;
+    Ok(path.display().to_string())
+}
+
+/// Saves the transcript as a Word document: the paragraphs with their direction.
+#[tauri::command]
+fn save_docx(app: AppHandle, paras: Vec<(String, bool)>, stem: String) -> Result<String, String> {
+    if paras.iter().all(|(t, _)| t.trim().is_empty()) {
+        return Err("there is no text to save".into());
+    }
+    let dir = state::texts_dir_of(&app.state::<AppState>().settings.get());
+    let path = texts::save_into(&dir, &texts::docx(&paras), "docx", &stem)?;
     Ok(path.display().to_string())
 }
 
