@@ -23,10 +23,13 @@ export class Recorder extends EventTarget {
   _on(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._handlers.push(() => target.removeEventListener(type, fn, opts)); }
 
   // start(); resolves when audio flows. Throws on permission denied / no device / unsupported browser.
-  async start({ deviceId = "", raw = true, onChunk, processed = false } = {}) {
+  async start({ deviceId = "", raw = true, onChunk, processed = false, mode: m } = {}) {
     if (this.state !== "idle") throw new Error("recorder busy");
     this._set("requesting");
-    let audio = raw && !processed ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true;
+    // mode: "raw" (none of the browser's processing) | "agc" (gain control only: no noise suppression to
+    // scratch, but the browser's audio path for microphones that stay silent without it) | "processed" (all)
+    const mode = m || (processed ? "processed" : "raw");
+    let audio = mode === "processed" ? true : mode === "agc" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     if (deviceId) audio = audio === true ? { deviceId: { exact: deviceId } } : Object.assign(audio, { deviceId: { exact: deviceId } });
     this.raw = raw && !processed;
     let stream, ctx;

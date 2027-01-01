@@ -162,7 +162,7 @@ async function startRecording() {
   const rec = { lang: startLang, file, step: 0, busy: false, done: false, confirmed: false, para: transcript.live, pi: transcript.paras.length - 1, noteId: note.id };
   scheduleSave(); rec.saver = setInterval(() => { dirty = true; saveNow(); }, 3000);  // written straight away: the debounced save is reset by every live event
   rec.chunks = [];
-  let peak = 0, heard = 0, rawTried = false;
+  let peak = 0, heard = 0, fallback = 0;  // how far the microphone went when it stayed silent: agc, then the full processing
   const handleChunk = x => {
     for (let i = 0; i < x.length; i += 7) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
     heard += x.length;
@@ -172,9 +172,9 @@ async function startRecording() {
     // 2 s of (near) zeros from the raw microphone: some setups only deliver sound with the browser's
     // own processing; reopen it that way and keep recording (as the official demo does)
     if (recorder.state === "recording" && heard >= 2 * 16000 && peak < 0.001 && recording === rec) {
-      if (!rawTried) {
-        rawTried = true; heard = 0;
-        reopenProcessed(rec, handleChunk);
+      if ($set("micMode", "auto") === "auto" && fallback < 2) {
+        heard = 0; fallback++;
+        reopenWith(rec, handleChunk, fallback === 1 ? "agc" : "processed");
       } else if (heard < 2 * 16000 + x.length) {
         const st = recorder.track?.getSettings?.() || {};
         setPill("err", t("noSoundMic", recorder.deviceLabel || "default", nfi(st.sampleRate || recorder.sampleRate), peak ? (20 * Math.log10(peak)).toFixed(0) + " dBFS" : "0"));
@@ -185,7 +185,8 @@ async function startRecording() {
     if (auto()) autoStep(rec);
   };
   try {
-    await recorder.start({ deviceId: $("micSel").value || "", raw: true, onChunk: handleChunk });
+    const micMode = $set("micMode", "auto");
+    await recorder.start({ deviceId: $("micSel").value || "", mode: micMode === "processed" ? "processed" : "raw", onChunk: handleChunk });
   } catch (err) {
     starting = false; updateUI();
     toast(err.code === "NotAllowedError" ? t("micDenied") : t("micFail", err.message || "?"), "err");
@@ -202,12 +203,12 @@ async function startRecording() {
   document.title = isRTL() ? "● در حال ضبط — تاکی" : "● Recording — Talky";
   eqStart();
 }
-// raw input gave digital silence: reopen with the browser's processing and continue the same recording
-async function reopenProcessed(rec, handleChunk) {
+// raw input gave digital silence: reopen with more of the browser's processing and continue the same recording
+async function reopenWith(rec, handleChunk, mode) {
   const wasPaused = recorder.paused;
   await recorder.stop(true);
   try {
-    await recorder.start({ deviceId: $("micSel").value || "", processed: true, onChunk: handleChunk });
+    await recorder.start({ deviceId: $("micSel").value || "", mode, onChunk: handleChunk });
     if (wasPaused) recorder.pause();
   } catch (err) {
     toast(t("micFail", err.message), "err");
@@ -242,7 +243,7 @@ async function stopRecording(silent = false) {
 }
 // optional higher-accuracy final pass: the whole recording through the file API (worker's beam),
 // replacing the paragraph's words once; worker messages are ordered, so it runs after any replay
-function runFinalPass(rec) {
+async function runFinalPass(rec) {
   const p = rec.para, mi = MODEL_OF[p.lang];
   if (mi == null) return;
   const file = MODELS[mi].file;
@@ -250,7 +251,11 @@ function runFinalPass(rec) {
   let n = 0; for (const c of rec.chunks) n += c.length;
   const x = new Float32Array(n); let k = 0;
   for (const c of rec.chunks) { x.set(f32FromI16(c), k); k += c.length; }
-  fileBusy = true; pendingFile = { pi: rec.pi, words: [], final: true };
+  fileBusy = true;
+  // the session's last events (the remaining words, the punctuation) are still on their way from the
+  // worker; they must not be taken for the final pass's output, so the pass starts once they are here
+  await engine.whenStopped();
+  pendingFile = { pi: rec.pi, words: [], final: true };
   setPill("", t("finalizing"));
   engine.transcribe(file, code(file, p.lang), x, 4);
 }
@@ -529,7 +534,7 @@ function updateUI() {
   $("comboBtn").disabled = !engine.ready || busy;
   $("subLangSelect").disabled = !engine.ready || busy;
   $("filebtn").disabled = !engine.ready || busy;
-  $("micSel").disabled = busy;
+  $("micSel").disabled = busy; $("micModeSel").disabled = busy;
   $("updBtn").disabled = busy;  // an update reloads the page: not while something is running
   $("editBtn").disabled = !!recording || fileBusy || !transcript.text().trim();
   $("livePill").classList.toggle("live", !!recording);
@@ -610,6 +615,14 @@ async function refreshMicList() {
   $("micRow").hidden = !devs.length;  // shown as soon as there is one input to choose
 }
 function setMic(v) { Settings.set("mic", v); $("micSel").value = v; $("wzMicSel").value = v; }
+// the microphone's processing: raw by default, the browser's by choice (a recording that crackles often comes from its noise suppression)
+const MIC_MODE_KEYS = [["auto", "micModeAuto"], ["raw", "micModeRaw"], ["processed", "micModeProcessed"]];
+function paintMicMode() {
+  const o = $("micModeSel").options;
+  MIC_MODE_KEYS.forEach(([v, k], i) => { o[i].value = v; o[i].textContent = t(k); });
+  $("micModeLbl").textContent = t("micModeLabel"); $("micModeRow").title = t("micModeHint");
+}
+$("micModeSel").addEventListener("change", () => Settings.set("micMode", $("micModeSel").value));
 $("micSel").addEventListener("change", () => setMic($("micSel").value));
 $("wzMicSel").addEventListener("change", () => setMic($("wzMicSel").value));
 
@@ -964,6 +977,7 @@ function applyI18n() {
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
   renderShortcuts(); renderComboLabel(); renderLibrary(); updateStats(); syncModelUI(); updateUI();
   if (notes.active) loadNoteIntoEditor(notes.active);
+  paintMicMode(); $("micModeSel").value = $set("micMode", "auto");
 }
 function cycleUI() { const order = ["fa", "en", "ru"]; setUI(order[(order.indexOf(getUI()) + 1) % order.length]); applyI18n(); }
 $("uiSeg").addEventListener("click", ev => { const b = ev.target.closest("[data-ui]"); if (b) { setUI(b.dataset.ui); applyI18n(); } });

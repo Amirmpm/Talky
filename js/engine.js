@@ -139,6 +139,7 @@ export class Engine {
         break;
       case "stopped":
         this.session = null;
+        this._stoppedRes?.(); this._stoppedRes = null;
         this.hooks.onStopped?.();
         break;
     }
@@ -172,7 +173,17 @@ export class Engine {
     this.session = finish ? null : { file, lang };
     this.worker.postMessage({ type: "replay", file, lang, chunks, finish }, chunks.map(c => c.buffer));
   }
-  stopSession() { if (this.session) this.worker.postMessage({ type: "stop" }); }
+  stopSession() {
+    if (!this.session) return;
+    // the worker answers "stopped" after the session's last events; `whenStopped` lets what must come
+    // after them (the final pass) wait for them
+    this._stopped = new Promise(res => { this._stoppedRes = res; });
+    this.worker.postMessage({ type: "stop" });
+  }
+  whenStopped() {
+    // never a hang: if the worker stays silent, the wait ends by itself
+    return Promise.race([this._stopped || Promise.resolve(), new Promise(res => setTimeout(res, 3000))]);
+  }
   // ---- whole-file / final pass ----
   // whole-file pass; beam undefined -> the worker's default (BEAM = 1, the official demo default)
   transcribe(file, lang, x, beam) {
