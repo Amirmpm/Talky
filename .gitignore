@@ -27,3 +27,6 @@ desktop/flowbar/dist/
 desktop/flowbar/build/
 desktop/flowbar/flowbar/__pycache__/
 desktop/src-tauri/core
+
+# local copies of the model packs for the web tests (never stored in the repository)
+/models/
