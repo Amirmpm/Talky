@@ -152,10 +152,12 @@ fn find_blocking(app: &AppHandle) -> Result<Option<Found>, String> {
 #[cfg(windows)]
 pub async fn download(app: &AppHandle) -> Result<(), String> {
     let st = app.state::<AppState>();
-    let mut guard = st.update.found.lock().unwrap_or_else(|e| e.into_inner());
-    let found = guard.as_mut().ok_or("no update was found")?;
-    let update = found.update.take().ok_or("the update is being downloaded")?;
-    drop(guard);
+    // the update leaves the state for the download (so a second download cannot start); the block ends the lock
+    let update = {
+        let mut guard = st.update.found.lock().unwrap_or_else(|e| e.into_inner());
+        let found = guard.as_mut().ok_or("no update was found")?;
+        found.update.take().ok_or("the update is being downloaded")?
+    };
     let _ = app.emit("talky", Msg::update("downloading", &update.version.to_string(), Some(0), None));
     let app2 = app.clone();
     let version = update.version.to_string();
