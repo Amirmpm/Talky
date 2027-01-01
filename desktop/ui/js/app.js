@@ -239,7 +239,7 @@ Object.assign(S.fa, {
   recDir: "مسیر پوشهٔ ویس‌ها", recDirHint: "ضبط‌ها در این پوشه ذخیره می‌شوند.",
   autostart: "اجرای تاکی با استارت‌آپ ویندوز", autostartHint: "وقتی ویندوز بالا می‌آید، تاکی هم باز می‌شود.",
   autostartHidden: "باز شدن فقط در نوار کنار ساعت", autostartHiddenHint: "در استارت‌آپ فقط آیکون تاکی در نوار سیستم می‌آید؛ پنجره تا وقتی روی آن کلیک نکنی باز نمی‌شود.",
-  updLatest: "به‌روزترین نسخه نصب است", updInstall: "به‌روزرسانی", updInstalling: "نسخهٔ جدید در حال نصب است؛ تاکی چند لحظهٔ دیگر دوباره باز می‌شود…", updDownloadStart: "در حال دانلود به‌روزرسانی…",
+  updLatest: "شما آخرین نسخه را دارید", updInstall: "به‌روزرسانی", updInstalling: "نسخهٔ جدید در حال نصب است؛ تاکی چند لحظهٔ دیگر دوباره باز می‌شود…", updDownloadStart: "در حال دانلود به‌روزرسانی…",
   searchLang: "جستجوی زبان…",
   railFold: "جمع‌کردن منوی کناری", railUnfold: "بازکردن منوی کناری", updNone: "به‌روزترین نسخه نصب است",
 });
@@ -293,7 +293,7 @@ Object.assign(S.en, {
   recDir: "Recordings folder", recDirHint: "Your recordings are stored in this folder.",
   autostart: "Start Talky with Windows", autostartHint: "Talky opens when you sign in to Windows.",
   autostartHidden: "Start in the system tray only", autostartHiddenHint: "At sign-in only Talky's tray icon appears; the window stays closed until you click it.",
-  updLatest: "The latest version is installed", updInstall: "Update", updInstalling: "The new version is being installed; Talky reopens in a moment…", updDownloadStart: "Downloading the update…",
+  updLatest: "You have the latest version", updInstall: "Update", updInstalling: "The new version is being installed; Talky reopens in a moment…", updDownloadStart: "Downloading the update…",
   searchLang: "Search languages…",
   railFold: "Fold the sidebar", railUnfold: "Unfold the sidebar", updNone: "The latest version is installed",
 });
@@ -347,7 +347,7 @@ Object.assign(S.ru, {
   recDir: "Папка записей", recDirHint: "Записи сохраняются в эту папку.",
   autostart: "Запускать Talky вместе с Windows", autostartHint: "Talky открывается при входе в Windows.",
   autostartHidden: "Запускаться только в системном трее", autostartHiddenHint: "При входе в систему появляется только значок Talky в трее; окно закрыто, пока вы его не откроете.",
-  updLatest: "Установлена последняя версия", updInstall: "Обновить", updInstalling: "Устанавливается новая версия; Talky сейчас откроется снова…", updDownloadStart: "Загрузка обновления…",
+  updLatest: "У вас последняя версия", updInstall: "Обновить", updInstalling: "Устанавливается новая версия; Talky сейчас откроется снова…", updDownloadStart: "Загрузка обновления…",
   searchLang: "Поиск языка…",
   railFold: "Свернуть боковую панель", railUnfold: "Развернуть боковую панель", updNone: "Установлена последняя версия",
 });
@@ -449,11 +449,14 @@ function showView(name) {
   if (viewName === "settings") paintUsage();
   renderModels();
 }
-// the rail folds down to the icons of its sections; the choice is kept
+// the rail folds down to the icons of its sections; the choice is kept. Folded, the names are not shown:
+// every icon then says its section's name on hover and to screen readers, in the interface language (report 119)
+const NAV_SECTIONS = { navStudio: "studio", navFile: "file", navVoices: "voices", navTexts: "texts", navSubs: "subs", navModels: "models", navSettings: "settings" };
 function paintRail() {
   const folded = !!st?.settings.railCollapsed;
   $("shell").classList.toggle("rail-collapsed", folded);
   $("railToggle").title = folded ? T.railUnfold : T.railFold; $("railToggle").setAttribute("aria-label", $("railToggle").title);
+  for (const [id, k] of Object.entries(NAV_SECTIONS)) { const el = $(id); if (!el) continue; el.title = T[k]; el.setAttribute("aria-label", T[k]); }
 }
 $("railToggle").addEventListener("click", () => save({ railCollapsed: !st?.settings.railCollapsed }));
 function paintStageTitle() { $("stageTitle").textContent = T[VIEWS[viewName][0]]; $("stageSub").textContent = T[VIEWS[viewName][1]]; }
@@ -520,7 +523,7 @@ function applyTexts() {
   T = S[getUI()] || S.fa;
   document.documentElement.lang = getUI(); document.documentElement.dir = isRTL() ? "rtl" : "ltr";
   for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navVoicesLbl", "voices"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
-    ["openRecBtn", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
+    ["openRecLbl", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
     ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"], ["navTextsLbl", "texts"], ["navSubsLbl", "subs"], ["textAllBtn", "selAll"], ["textOpenBtn", "open"], ["subSaveBtn", "subSaveSrt"], ["subAnotherBtn", "subAnother"], ["subDropTitle", "subDropTitle"], ["subDropSub", "subDropSub"],
     ["lockUnlock", "lockUnlock"]]) { const el = $(id); if (el) el.textContent = T[k]; }
   $("lockPin").placeholder = T.lockPin; $("captionsBtn").title = T.captions; $("captionsBtn").setAttribute("aria-label", T.captions);
@@ -580,7 +583,8 @@ function paintMeta() {
   const tail = lastMeta.lang || lastMeta.dur ? ` · ${[lastMeta.lang ? langName(lastMeta.lang) : "", lastMeta.dur ? t("sec", { t: fmt(lastMeta.dur.toFixed(1)) }) : ""].filter(Boolean).join(" · ")}` : "";
   $("tMeta").textContent = n ? t("metaWords", { n: wordsLabel(n) }) + tail : T.metaReady;
 }
-function updateCount() { $("count").textContent = fmt(transcript.wordCount()); paintMeta(); }
+/** the Studio's counter: shown only when there is something to count (a bubble reading 0 on the folded rail's icon would be noise); its tooltip says the words */
+function updateCount() { const n = transcript.wordCount(), c = $("count"); c.textContent = fmt(n); c.classList.toggle("hidden", !n); c.title = n ? wordsLabel(n) : ""; paintMeta(); }
 function updateEmpty() {
   const has = hasText();
   $("empty").classList.toggle("hidden", has);
@@ -669,7 +673,7 @@ function renderLangs() {
   if (pack && !pack.stored) showNotice(t("noticeInstall", { lang: langName(st.settings.lang) }), T.download, () => downloadPack(pack.file), true);
   else if (!st.packs.some(p => p.stored) && !dl.size) showNotice(T.noticeNone, T.models, () => showView("models"), true);
   else if (!noticeAction?.isUpdate) hideNotice();
-  if ($("langPop").classList.contains("open")) renderLangList();
+  if ($("langPop").classList.contains("open")) { renderLangList(); placePop($("langPop"), $("langBtn")); }
 }
 function renderLangList() {
   const q = $("langSearch").value.trim().toLowerCase();
@@ -677,14 +681,16 @@ function renderLangList() {
   $("langList").innerHTML = items.map(l => `<button class="pop-item${l.code === st.settings.lang ? " sel" : ""}" type="button" role="option" data-lang="${esc(l.code)}" aria-selected="${l.code === st.settings.lang}"><span>${esc(langLabel(l.code))}</span>${l.code !== "auto" ? `<span class="pop-ext" dir="ltr">${esc(packOf(l.code).file)}</span>` : ""}</button>`).join("") +
     (q ? "" : `<button class="pop-item dl" type="button" role="option" data-lang="__dl"><span>${esc(T.dlLang)}</span></button>`);
 }
+$("langPop")._home = $("langWrap"); $("langPop")._trigger = $("langBtn");
 function toggleLangPop(open) {
   const o = open ?? !$("langPop").classList.contains("open");
-  if (o) closeLists();
-  $("langPop").classList.toggle("open", o); $("langBtn").setAttribute("aria-expanded", String(o));
-  if (o) { $("langSearch").value = ""; renderLangList(); $("langSearch").focus(); }
+  if (!o) { closeLists(); return; }
+  // the list is filled before it is placed: its height decides whether it opens downwards or upwards
+  openPop($("langPop"), $("langBtn"), () => { $("langSearch").value = ""; renderLangList(); });
+  $("langSearch").focus();
 }
 $("langBtn").addEventListener("click", ev => { ev.stopPropagation(); toggleLangPop(); });
-$("langSearch").addEventListener("input", renderLangList);
+$("langSearch").addEventListener("input", () => { renderLangList(); if ($("langPop").classList.contains("open")) placePop($("langPop"), $("langBtn")); });
 $("langSearch").addEventListener("keydown", ev => {
   const items = [...$("langList").querySelectorAll(".pop-item")];
   const at = items.findIndex(x => x.classList.contains("active"));
@@ -699,11 +705,24 @@ $("langList").addEventListener("click", async ev => {
   st.settings = await invoke("set_settings", { patch: { lang: it.dataset.lang } });
   renderLangs();
 });
-// any click elsewhere closes the open lists
+// a click elsewhere closes the open lists; a click inside an open one (its search box, its padding) keeps it
+const inOpenPop = target => !!target?.closest?.(".popover.open");
 document.addEventListener("click", ev => {
-  if (!ev.target.closest("#langWrap")) toggleLangPop(false);
-  if (!ev.target.closest(".psel")) closeLists();
+  if (!inOpenPop(ev.target) && !ev.target.closest?.("#langWrap")) toggleLangPop(false);
+  if (!inOpenPop(ev.target) && !ev.target.closest?.(".psel")) closeLists();
 });
+// so does a scroll of what is behind a list, once that moves its trigger (a list is placed against the
+// trigger's place in the window; a scroll elsewhere, or an engine's own when the list opens, leaves it), a
+// resize of the window, or Escape — which closes the list only (the wizard behind it stays open)
+window.addEventListener("scroll", ev => {
+  if (inOpenPop(ev.target)) return;
+  for (const pop of document.querySelectorAll(".popover.open")) {
+    const tr = pop._trigger, r = tr?.getBoundingClientRect();
+    if (!tr?.isConnected || !r || !pop._at || Math.abs(r.left - pop._at.x) > 0.5 || Math.abs(r.top - pop._at.y) > 0.5) closePop(pop);
+  }
+}, true);
+window.addEventListener("resize", closeLists);
+document.addEventListener("keydown", ev => { if (ev.key !== "Escape" || !document.querySelector(".popover.open")) return; ev.stopPropagation(); closeLists(); }, true);
 
 // ---- backend messages ----
 function paraFor(id, lang) {
@@ -1127,18 +1146,22 @@ function wzTexts() {  // the wizard's strings, in the interface language
   $("wzNext").textContent = wzStep === 2 ? T.wzFinish : T.wzNext;
   for (const k of [1, 2, 3]) { $(`wz${k}Title`).textContent = T[`wz${k}Title`]; $(`wz${k}Sub`).textContent = T[`wz${k}Sub`]; }
   $("obMicTest").textContent = obMicTesting ? T.wzMicStop : T.wzMicStart;
+  $("wzMicRefresh").title = T.micRefresh; $("wzMicRefresh").setAttribute("aria-label", T.micRefresh);
   const sub = $("obMicSub");
   if (obMicTesting) sub.textContent = T.micTesting;
   else if (!sub.dataset.verdict) sub.textContent = T.wzMicHint;
   else sub.textContent = sub.dataset.verdict === "ok" ? T.wzMicOk : T.wzMicNone;
   document.querySelectorAll("[data-wz-lang]").forEach(x => x.classList.toggle("sel", x.dataset.wzLang === getUI()));
   if (st) fillWzMic();
+  paintMicVerdict();
 }
 function fillWzMic() {
-  const old = $("wzMicPick"), mics = st.mics || [];
-  old.outerHTML = psel("wzMicPick", st.settings.mic, [["", T.micDefault], ...mics.map(m => [m, m])], "wzMicPick");
+  closeLists();  // the picker is built anew: a list left open belonged to the old one
+  const old = $("wzMicPick");
+  old.outerHTML = psel("wzMicPick", st.settings.mic, micOptions(), "wzMicPick", true);
   wirePsel($("wzMicPick"), (k, v) => save({ mic: v }));
 }
+$("wzMicRefresh").addEventListener("click", refreshMics);
 function wzPage(k) {
   wzStep = k;
   document.querySelectorAll("#wizardOverlay .wz-pane").forEach(p => p.classList.toggle("active", +p.dataset.wz === k));
@@ -1158,41 +1181,52 @@ $("wzBack").addEventListener("click", () => wzPage(Math.max(0, wzStep - 1)));
 $("wzSkip").addEventListener("click", wzFinish);
 $("wzNext").addEventListener("click", () => { if (wzStep < 2) wzPage(wzStep + 1); else wzFinish(); });
 document.addEventListener("keydown", ev => { if (ev.key !== "Escape") return; if (confirmDone) { confirmDone(false); return; } if (wizardOpen()) wzFinish(); });
-// ---- the quick microphone test (the backend reports the loudness): the equalizer follows it ----
-const EQ_SHAPE = [0.62, 0.82, 1, 0.9, 1, 0.78, 0.58];
-function eqPaint(el, level) {
-  el.classList.add("live");
-  const bars = el.children;
-  for (let i = 0; i < bars.length; i++) bars[i].style.transform = `scaleY(${Math.max(0.12, Math.min(1, level * EQ_SHAPE[i])).toFixed(3)})`;
+// ---- the quick microphone test (the backend reports the loudness): the level meters follow it — the
+//      wizard's and the one in Settings, the same two lines (report 114) ----
+const micOptions = () => [["", T.micDefault], ...(st?.mics || []).map(m => [m, m])];
+const micMeters = () => [...document.querySelectorAll(".mic-level")];
+/** the fill of each slot rises from its baseline with the loudness, a little less at the ends (a dome) */
+function micMeterPaint(level) {
+  for (const meter of micMeters()) {
+    const n = meter.children.length;
+    for (let i = 0; i < n; i++) meter.children[i].style.setProperty("--lv", Math.max(0.15, Math.min(1, level * 1.6 * (0.7 + 0.3 * Math.sin(Math.PI * (i + 0.5) / n)))).toFixed(3));
+  }
 }
-function eqRest(el) { el.classList.remove("live", "active"); for (const b of el.children) b.style.transform = ""; }
-let micMeterOn = false;
+/** the meters at rest in a tone — 'good' (a voice was heard), 'bad' (none was) or '' — holding the peak that was reached */
+function micMeterRest(tone, peak = 0) {
+  for (const m of micMeters()) m.className = `mic-level ${tone}`;
+  if (peak) micMeterPaint(peak); else for (const m of micMeters()) for (const b of m.children) b.style.removeProperty("--lv");
+}
 function obMicToggle() {
   if (obMicTesting) { invoke("mic_test_stop").catch(() => {}); return; }
   obMicTesting = true; obMicPeak = 0; delete $("obMicSub").dataset.verdict;
-  $("obMicEq").classList.add("active"); micMeterOn = true;
+  for (const m of micMeters()) m.className = "mic-level on";
   wzTexts();
-  invoke("mic_test_start").catch(e => { obMicTesting = false; eqRest($("obMicEq")); $("obMicSub").textContent = String(e); $("obMicSub").dataset.verdict = "none"; wzTexts(); });
+  invoke("mic_test_start").catch(e => { obMicTesting = false; micMeterRest("bad"); $("obMicSub").textContent = String(e); $("obMicSub").dataset.verdict = "none"; wzTexts(); });
 }
 $("obMicTest").addEventListener("click", obMicToggle);
 function obMicLevel(level) {
-  const meter = $("micLevel");
   if (level < 0) {  // the test ended: say whether a voice was heard
-    obMicTesting = false; micMeterOn = false; eqRest($("obMicEq"));
+    obMicTesting = false;
     const heard = obMicPeak > 0.04;
     $("obMicSub").dataset.verdict = heard ? "ok" : "none";
     $("obMicSub").className = `wz-mic-verdict${heard ? " ok" : " warn"}`;
+    micMeterRest(heard ? "good" : "bad", obMicPeak);
     wzTexts();
-    if (meter) meter.className = `mic-level ${heard ? "good" : "bad"}`;
     return;
   }
   obMicPeak = Math.max(obMicPeak, level);
-  if (wizardOpen()) eqPaint($("obMicEq"), level);
-  if (meter) {
-    meter.className = `mic-level on${obMicPeak > 0.04 ? " good" : ""}`;
-    for (const b of meter.children) b.style.transform = `scaleY(${Math.max(0.15, Math.min(1, level * 1.6)).toFixed(3)})`;
-  }
+  for (const m of micMeters()) m.className = `mic-level on${obMicPeak > 0.04 ? " good" : ""}`;
+  micMeterPaint(level);
 }
+/** what Settings says of the microphone test in words (the wizard has its own line under the meter) */
+function micVerdict() {
+  const v = $("obMicSub")?.dataset.verdict;
+  const tone = obMicTesting ? "" : v === "ok" ? " ok" : v === "none" ? " bad" : "";
+  const text = obMicTesting ? T.micTesting : v === "ok" ? T.wzMicOk : v === "none" ? T.wzMicNone : "";
+  return { tone, text };
+}
+function paintMicVerdict() { const el = $("micVerdict"), v = micVerdict(); if (el) { el.className = `mic-verdict${v.tone}`; el.textContent = v.text; } }
 // ---- the Voices view: the recordings kept on this device ----
 let voices = [], voiceSel = new Set(), voiceNow = null, voiceUrl = null, voiceQuery = "", voiceStarred = false;
 const voiceAudio = () => $("voiceAudio");
@@ -1208,7 +1242,7 @@ async function refreshVoices() {
 const voiceDate = ms => { try { return new Date(ms).toLocaleString(getUI() === "fa" ? "fa-IR" : getUI() === "ru" ? "ru-RU" : "en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
 function paintVoices() {
   if (!T.voices) return;
-  $("voiceCount").textContent = fmt(voices.length); $("voiceCount").classList.toggle("hidden", !voices.length);
+  $("voiceCount").textContent = fmt(voices.length); $("voiceCount").classList.toggle("hidden", !voices.length); $("voiceCount").title = t("voiceCount", { n: fmt(voices.length) });
   $("voicesPath").textContent = st?.recordingsDir || ""; $("voicesPath").title = st?.recordingsDir || "";
   paintVoiceTools();
   const list = $("voiceList");
@@ -1272,7 +1306,7 @@ async function refreshTexts() {
 }
 function paintTexts() {
   if (!T.texts) return;
-  $("textCount").textContent = fmt(texts.length); $("textCount").classList.toggle("hidden", !texts.length);
+  $("textCount").textContent = fmt(texts.length); $("textCount").classList.toggle("hidden", !texts.length); $("textCount").title = t("textCount", { n: fmt(texts.length) });
   $("textsPath").textContent = st?.textsDir || ""; $("textsPath").title = st?.textsDir || "";
   const all = texts.length && textSel.size === texts.length;
   $("textAllBtn").textContent = all ? T.selNone : T.selAll;
@@ -1359,23 +1393,84 @@ const ICONS = {
 };
 const sRow = (icon, tone, label, hint, control, wide = false) => `<div class="s-row${wide ? " s-wide" : ""}"><div class="s-row-left"><div class="s-icon ${tone}">${ICONS[icon]}</div><div class="s-text"><span>${esc(label)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</div></div><div class="s-ctl">${control}</div></div>`;
 const sCard = (title, rows) => `<div class="bento-card"><h3>${esc(title)}</h3>${rows}</div>`;
-// a list in the app's own look, in place of a native select
-const psel = (key, val, opts, id = "") => {
+// a list in the app's own look, in place of a native select; `wide`: the picker fills its line (the microphone).
+// The chosen name sits in its own span: a long one is shortened with an ellipsis, the full one is the tooltip
+const psel = (key, val, opts, id = "", wide = false) => {
   val = val ?? "";
   // a saved value that is not among the options now (a microphone that is unplugged) is still shown by name
   if (!opts.some(o => o[0] === val)) opts = [[val, val], ...opts];
-  return `<div class="psel"${id ? ` id="${id}"` : ""} data-psel="${esc(key)}"><button type="button" aria-haspopup="listbox" aria-expanded="false">${esc(opts.find(o => o[0] === val)[1])}</button><div class="popover" role="listbox">${opts.map(([v, l]) => `<button class="pop-item${v === val ? " sel" : ""}" type="button" role="option" data-v="${esc(v)}" aria-selected="${v === val}"><span>${esc(l)}</span></button>`).join("")}</div></div>`;
+  const label = opts.find(o => o[0] === val)[1];
+  return `<div class="psel${wide ? " psel-wide" : ""}"${id ? ` id="${id}"` : ""} data-psel="${esc(key)}"><button type="button" aria-haspopup="listbox" aria-expanded="false" title="${esc(label)}"><span class="psel-lbl">${esc(label)}</span></button><div class="popover psel-pop" popover="manual" role="listbox">${opts.map(([v, l]) => `<button class="pop-item${v === val ? " sel" : ""}" type="button" role="option" data-v="${esc(v)}" aria-selected="${v === val}"><span>${esc(l)}</span></button>`).join("")}</div></div>`;
 };
-// opens the list under its button; a chosen item is handed to onPick(key, value)
+// ---- every list opens above everything: unclipped by the scrolling card its picker sits in and covered by
+//      nothing (report 109). In the top layer through the Popover API (`popover="manual"`) where the engine has
+//      one — the list stays beside its button; an engine without it has the list moved to the window's root,
+//      above every layer of the app, for as long as it is open. Fixed under its trigger, turned up when there
+//      is no room below, kept inside the window; the interface size zooms the page, so the place of a list is
+//      measured rather than assumed. Closed by closeLists(): a click elsewhere, a scroll that moves its
+//      trigger, a resize, Escape ----
+const popLayer = typeof HTMLElement.prototype.showPopover === "function";
+function openPop(pop, trigger, fill = null) {
+  let top = false;
+  if (popLayer) { try { pop.showPopover(); } catch {} top = pop.matches(":popover-open"); }  // the top layer: above everything, whatever is painted later
+  if (!top) document.body.appendChild(pop);  // an engine without the top layer: the window's root, above every layer of the app
+  pop.classList.add("open"); trigger.setAttribute("aria-expanded", "true");
+  if (fill) fill();  // what the list holds decides its height, and so whether it opens upwards
+  placePop(pop, trigger);
+}
+function closePop(pop) {
+  const back = pop.contains(document.activeElement) ? pop._trigger : null;
+  pop.classList.remove("open");
+  pop._trigger?.setAttribute("aria-expanded", "false");
+  if (popLayer && pop.matches(":popover-open")) { try { pop.hidePopover(); } catch {} }
+  for (const k of ["min-width", "max-width", "max-height", "left", "top"]) pop.style.removeProperty(k);
+  if (pop._home && pop.parentElement !== pop._home) pop._home.appendChild(pop);  // back beside its button
+  if (back?.isConnected) back.focus();
+}
+/** Places an open list under its trigger (turned up when there is no room below), inside the window. A style
+ *  length and a rectangle may differ by the zoom of the interface size, so their factor is measured on the list. */
+function placePop(pop, trigger) {
+  const r = trigger.getBoundingClientRect(), win = document.documentElement.getBoundingClientRect(), pad = 8, gap = 7;
+  for (const k of ["min-width", "max-width", "max-height", "left", "top"]) pop.style.removeProperty(k);
+  pop.style.left = "0px"; pop.style.top = "0px";
+  const zero = pop.getBoundingClientRect();
+  pop.style.left = "100px"; pop.style.top = "100px";
+  const hundred = pop.getBoundingClientRect();
+  const kx = (hundred.left - zero.left) / 100 || 1, ky = (hundred.top - zero.top) / 100 || 1;  // rect px per style px
+  pop.style.maxWidth = `${(win.width - 2 * pad) / kx}px`; pop.style.maxHeight = `${(win.height - 2 * pad) / ky}px`;
+  if (pop.classList.contains("psel-pop")) pop.style.minWidth = `${r.width / kx}px`;  // never narrower than its picker
+  const box = pop.getBoundingClientRect();
+  let left = isRTL() ? r.left : r.right - box.width;  // flush with the picker's end edge
+  left = Math.max(pad, Math.min(left, win.width - pad - box.width));
+  let top = r.bottom + gap;
+  if (top + box.height > win.height - pad && r.top - gap - box.height >= 0) top = r.top - gap - box.height;  // no room below: upwards
+  top = Math.max(pad, Math.min(top, win.height - pad - box.height));
+  pop.style.left = `${(left - zero.left) / kx}px`; pop.style.top = `${(top - zero.top) / ky}px`;
+  pop._at = { x: r.left, y: r.top };  // where its trigger was: a scroll that moves it from there closes the list
+}
+// opens the list under its button; a chosen item is handed to onPick(key, value). Opened from the keyboard
+// (a click without a pointer), the focus goes to the chosen item — on an engine without the top layer the
+// list sits at the window's root while open, out of the Tab order that follows its button
 function wirePsel(p, onPick) {
   const btn = p.querySelector(":scope > button"), pop = p.querySelector(".popover");
-  btn.addEventListener("click", ev => { ev.stopPropagation(); const o = !pop.classList.contains("open"); closeLists(); pop.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); });
+  pop._home = p; pop._trigger = btn;
+  btn.addEventListener("click", ev => { ev.stopPropagation(); const o = !pop.classList.contains("open"); closeLists(); if (!o) return; openPop(pop, btn); if (ev.detail === 0) (pop.querySelector(".pop-item.sel") || pop.querySelector(".pop-item"))?.focus(); });
   pop.querySelectorAll("[data-v]").forEach(it => it.addEventListener("click", ev => { ev.stopPropagation(); closeLists(); onPick(p.dataset.psel, it.dataset.v); }));
 }
+/** Closes every open list (wherever the engine keeps it); the keyboard focus returns to the button that opened it. */
 function closeLists() {
-  document.querySelectorAll(".psel .popover.open, .lang-pop.open").forEach(x => x.classList.remove("open"));
+  document.querySelectorAll(".popover.open").forEach(closePop);
   document.querySelectorAll(".psel > button[aria-expanded], #langBtn[aria-expanded]").forEach(b => b.setAttribute("aria-expanded", "false"));
 }
+/** Microphone (report 114), the same in Settings and in the wizard: the input on its own full-width line with
+ *  the refresh action as an icon button at its end, then the test and its level meter on one line. */
+const micBox = (pick, val, refresh, test, meter, verdict) => {
+  const v = verdict ? micVerdict() : null;
+  return `<div class="mic-box">
+    <div class="mic-line">${psel(pick, val, micOptions(), pick, true)}<button class="icon-btn" id="${refresh}" type="button" title="${esc(T.micRefresh)}" aria-label="${esc(T.micRefresh)}">${ICONS.refresh}</button></div>
+    <div class="mic-line"><button class="t-btn mint" id="${test}" type="button">${esc(T.micTest)}</button><div class="mic-level" id="${meter}" aria-hidden="true">${"<span></span>".repeat(12)}</div>${verdict ? `<small class="mic-verdict${v.tone}" id="${verdict}" role="status" aria-live="polite">${esc(v.text)}</small>` : ""}</div>
+    ${st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : ""}</div>`;
+};
 const seg3 = (key, val, opts) => `<div class="seg-3" role="group" aria-label="${esc(key)}">${opts.map(([v, l]) => `<button type="button" class="${v === val ? "active" : ""}" data-seg="${esc(key)}" data-v="${esc(v)}" aria-pressed="${v === val}">${esc(l)}</button>`).join("")}</div>`;
 const CMD_DEFAULTS = {
   fa: { newline: ["خط جدید", "سطر جدید"], comma: ["ویرگول"], period: ["نقطه"], question: ["علامت سوال"], exclamation: ["علامت تعجب"], colon: ["دو نقطه"], clear: ["پاک کن", "پاک کردن"], next: ["بعدی"] },
@@ -1396,6 +1491,7 @@ function fontOptions(current) {
 }
 function renderSettings() {
   if (!st || !T.grpAppearance) return;
+  closeLists();  // the cards are built anew: a list left open belonged to the old ones
   const s = st.settings, body = $("settingsBody");
   // a pastel iOS-style switch: the checkbox keeps the keyboard and screen-reader access of a plain one
   const chk = (key, on, tone = "", hint = "") => `<input type="checkbox" class="ios-switch ${tone}" data-k="${key}" ${on ? "checked" : ""} aria-label="${esc(hint)}">`;
@@ -1419,7 +1515,7 @@ function renderSettings() {
       sRow("mic", "sky", T.langLabel, T.langHint, psel("lang", s.lang, [["auto", T.langAuto], ...installedLangs().map(l => [l.code, l.name])])) +
       sRow("spark", "lav", T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint", T.finalPass))) +
     sCard(T.grpMic,
-      sRow("headset", "lav", T.mic, T.micHint, `<div class="mic-test-box">${psel("micPick", s.mic, [["", T.micDefault], ...(st.mics || []).map(m => [m, m])])}<button class="refresh-btn" id="micRefresh" type="button" title="${esc(T.micRefresh)}">↻</button><button class="t-btn mint" id="micTestBtn" type="button">${esc(T.micTest)}</button><div class="mic-level" id="micLevel" aria-hidden="true">${'<span></span>'.repeat(7)}</div></div>${st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : ""}`, true) +
+      sRow("headset", "lav", T.mic, T.micHint, micBox("micPick", s.mic, "micRefresh", "micTestBtn", "micLevel", "micVerdict"), true) +
       sRow("bell", "mint", T.sound, T.soundHint, chk("sound", s.sound, "mint", T.sound)) +
       sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar)) +
       sRow("captions", "mint", T.captions, T.captionsHint, `<div class="upd-box"><label class="chk-inline"><input type="checkbox" class="ios-switch mint" data-k="captions" ${s.captions ? "checked" : ""} aria-label="${esc(T.captions)}"></label><button class="t-btn" id="captionsShowBtn" type="button">${esc(T.captionsShow)}</button></div>`, true)) +
@@ -1547,6 +1643,7 @@ $("captionsBtn").addEventListener("click", async () => {
 let lockBusy = false;
 function paintLock(locked) {
   const o = $("lockOverlay");
+  if (locked) closeLists();  // no list stays open above the lock screen
   o.classList.toggle("open", locked); o.setAttribute("aria-hidden", String(!locked));
   $("shell").inert = locked;
   if (locked) { $("lockMsg").textContent = ""; $("lockPin").value = ""; setTimeout(() => $("lockPin").focus(), 50); }
@@ -1598,12 +1695,20 @@ function paintUpdButton() {
   const a = updAction();
   b.textContent = a.label; b.disabled = !!a.busy; b.classList.toggle("mint", updStatus.state === "found" || updStatus.state === "ready");
 }
+/** A failed check whose cause is that there is no release to compare with — no manifest was published (a 404)
+ *  or what came back is not a manifest: the running version is then the newest there is. Anything else (a
+ *  request that could not be made, a broken manifest) is a real error and stays one. */
+const noRelease = text => /404|not found|release manifest (is not json|has no version)/i.test(text || "");
+// the result line: 'checking' neutral; 'none' — and a check that found no release to compare with — in mint
+// with "You have the latest version" (report 112), for a check by hand and the automatic one alike; a real error in peach
 function paintUpdStatus() {
   const el = $("updStatus"); if (!el) return;
-  const tt = (k, v) => T[k].replace("{v}", v || "");
-  el.className = updStatus.state === "error" ? "err" : updStatus.state === "ready" || updStatus.state === "found" || updStatus.state === "none" ? "ok" : "";
-  el.textContent = updStatus.state === "checking" ? T.updChecking : updStatus.state === "none" ? T.updLatest : updStatus.state === "downloading" ? `${T.updDownloading} ${updStatus.total ? Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`
-    : updStatus.state === "found" ? tt("updFound", updStatus.text) : updStatus.state === "ready" ? tt("updReady", updStatus.text) : updStatus.state === "error" ? (/valid release JSON|404|not found|release/i.test(updStatus.text) ? T.updNoRelease : T.updErr) : "";
+  const tt = (k, v) => T[k].replace("{v}", v || ""), s = updStatus.state;
+  const latest = s === "none" || (s === "error" && noRelease(updStatus.text));
+  el.className = latest || s === "ready" || s === "found" ? "ok" : s === "error" ? "err" : "";
+  el.title = s === "error" ? updStatus.text : "";
+  el.textContent = s === "checking" ? T.updChecking : latest ? T.updLatest : s === "downloading" ? `${T.updDownloading} ${updStatus.total ? Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`
+    : s === "found" ? tt("updFound", updStatus.text) : s === "ready" ? tt("updReady", updStatus.text) : s === "error" ? T.updErr : "";
   paintUpdButton();
 }
 function onUpdate(m) {
@@ -1627,13 +1732,15 @@ function onUpdate(m) {
     if (noticeAction?.isUpdate) hideNotice();
     toast(T.updLatest);
   }
-  // a missing manifest (no published update yet) or a failed request: said in the user's words, the detail stays in the log
-  else if (m.state === "error") { $("dlbar").classList.remove("show"); toast(/valid release JSON|404|not found|release/i.test(m.text || "") ? T.updNoRelease : `${T.updErr}: ${m.text}`, true); }
+  // a missing manifest (no release published yet) is said like 'none' — the latest version, no error; a request
+  // that failed is an error, with its detail in the notice
+  else if (m.state === "error") { $("dlbar").classList.remove("show"); if (noRelease(m.text)) toast(T.updLatest); else toast(`${T.updErr}: ${m.text}`, true); }
 }
-// Settings → Microphone: the input devices of the system (or a note that there is none) and a refresh button
+// Microphone: the input devices of the system (or a note that there is none), asked for again by the refresh buttons of Settings and the wizard
 async function refreshMics() {
-  st.mics = await invoke("mic_devices");
+  try { st.mics = await invoke("mic_devices"); } catch (e) { toast(String(e), true); return; }
   if ($("settingsBody").querySelector(".psel[data-psel='micPick']")) renderSettings();
+  if (wizardOpen()) fillWzMic();
 }
 function capture(key, btn) {
   btn.classList.add("capturing"); btn.querySelector("kbd").textContent = T.pressKeys;
