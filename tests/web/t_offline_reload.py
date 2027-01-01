@@ -55,8 +55,8 @@ def open_app(ctx, label):
                fcp_ms: p['first-contentful-paint'] }; }""")
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=180000)
     ready_s = time.time() - t0
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"):
-        page.click("#obSkip")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"):
+        page.click("#wzSkip")
     s = net.summary()
     print(f"[{label}] ttfb {nav['ttfb_ms']} ms, DOMContentLoaded {nav['dcl_ms']} ms, load {nav['load_ms']} ms, first paint {nav['fcp_ms']} ms, "
           f"engine ready after {ready_s:.1f} s; {s['requests']} requests, app shell {s['app_bytes'] / 1e6:.2f} MB, model files {s['model_bytes'] / 1e6:.2f} MB "

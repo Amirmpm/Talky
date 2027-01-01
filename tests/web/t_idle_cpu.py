@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Idle-CPU regression test: with the page loaded and idle (not recording), no thread of the browser may
-burn CPU. Talky v2 kept the GPU-process compositor (VizCompositorThread) at ~100% of one core because of
+"""Idle-CPU regression test: with the page loaded and idle (not recording, nobody interacting: the mascot rests after a few seconds
+without input), no thread of the browser may burn CPU. Talky v2 kept the GPU-process compositor (VizCompositorThread) at ~100% of one core because of
 always-on CSS animations, which starved the wasm inference threads (RTF 17x -> 10x on 2 vCPUs).
 
 Run: python3 tests/web/t_idle_cpu.py <url>
@@ -29,8 +29,10 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.goto(url)
     page.wait_for_function("() => window.talky && !document.getElementById('comboBtn').disabled", timeout=120000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obSkip")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"): page.click("#wzSkip")
     page.wait_for_timeout(4000)  # let boot, service worker and fonts settle
+    # the mascot animates for a few seconds after every interaction and then holds still: "idle" begins with that
+    page.wait_for_function("() => document.body.classList.contains('mascot-rest')", timeout=15000)
     procs = [int(x) for x in subprocess.check_output(["pgrep", "-f", "headless_shell|chrome"]).decode().split()]
     before = {pid: read_tasks(pid) for pid in procs}
     time.sleep(3.0)

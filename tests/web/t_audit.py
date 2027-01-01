@@ -25,7 +25,7 @@ def check(name, ok, info=""):
 def boot(page, u=url):
     page.goto(u)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=180000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obSkip")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"): page.click("#wzSkip")
 
 
 def dismiss(page):

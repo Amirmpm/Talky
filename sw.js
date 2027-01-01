@@ -4,8 +4,8 @@
 //    - Navigation (HTML): network-first (picks up deploys immediately, offline fallback).
 //    - Immutable fonts/wasm: cache-first (0ms load).
 //    - JS/CSS/images: stale-while-revalidate (instant 0ms paint + quiet background refresh).
-const VER = "talky-v5";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./css/wizard.css", "./assets/ghost.webp", "./assets/ghost-mini.webp", "./assets/loading.webp",
+const VER = "talky-v6";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./assets/ghost_main.webp", "./assets/ghost_mini.webp", "./assets/loading.webp",
   "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js",
   "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
 

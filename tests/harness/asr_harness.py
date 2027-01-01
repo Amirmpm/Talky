@@ -148,8 +148,8 @@ def run_talky(browser, url, audio, pack, lang, tag, variants, a_settle=0):
     page.add_init_script(TAP)
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=120000)  # engine ready
-    if page.evaluate("() => document.getElementById('obModal') && document.getElementById('obModal').classList.contains('open')"):
-        page.click("#obStart")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"):
+        page.click("#wzSkip")
     if pack is not None:
         page.evaluate("() => document.getElementById('comboBtn').click()")
         page.wait_for_selector(f".combo-item[data-v='{pack}']", state="attached")

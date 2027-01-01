@@ -152,6 +152,9 @@ async function startRecording() {
   const handleChunk = x => {
     for (let i = 0; i < x.length; i += 7) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
     heard += x.length;
+    // the loudness of this chunk (RMS, scaled as Recorder.level() does) moves the equalizer
+    let e = 0; for (let i = 0; i < x.length; i += 3) e += x[i] * x[i];
+    eqLevel(Math.min(1, Math.sqrt(e / Math.ceil(x.length / 3)) * 3.2));
     // 2 s of (near) zeros from the raw microphone: some setups only deliver sound with the browser's
     // own processing; reopen it that way and keep recording (as the official demo does)
     if (recorder.state === "recording" && heard >= 2 * 16000 && peak < 0.001 && recording === rec) {
@@ -183,7 +186,7 @@ async function startRecording() {
   setPill("", auto() ? t("listeningDetect", langName(startLang)) : t("listeningLang", langName(theLang())));
   updateUI(); updateStats();
   document.title = isRTL() ? "● در حال ضبط — تاکی" : "● Recording — Talky";
-  startWave();
+  eqStart();
 }
 // raw input gave digital silence: reopen with the browser's processing and continue the same recording
 async function reopenProcessed(rec, handleChunk) {
@@ -204,7 +207,7 @@ async function stopRecording(silent = false) {
   clearInterval(rec.saver);
   const dur = await recorder.stop();
   engine.stopSession();
-  stopWave();
+  eqStop();
   const p = rec.para;
   p.durSec = dur || rec.chunks.reduce((a, c) => a + c.length, 0) / 16000;
   p.open = []; p.tail = [];
@@ -221,7 +224,6 @@ async function stopRecording(silent = false) {
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
   if (!silent) setPill("done", t("done"));
   view.sync(); updateStats(); updateUI(); scheduleSave();
-  obTryEnded();
   if ($set("finalPass", false) && rec.chunks.length && p.lang) runFinalPass(rec);
 }
 // optional higher-accuracy final pass: the whole recording through the file API (worker's beam),
@@ -475,7 +477,7 @@ function closeModal(id) {
 }
 document.addEventListener("keydown", ev => {
   if (ev.key !== "Tab") return;
-  const m = document.querySelector(".modal-backdrop.open");
+  const m = document.querySelector(".modal-backdrop.open, .wizard-overlay.open");
   if (!m) return;
   const items = [...m.querySelectorAll("button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex='0']")].filter(el => !el.hidden && el.offsetParent !== null);
   if (!items.length) return;
@@ -511,49 +513,46 @@ function updateUI() {
   $("livePill").classList.toggle("live", !!recording);
   if (focusReturn && !focusReturn.el.disabled && focusReturn.el.isConnected && document.activeElement === document.body && performance.now() - focusReturn.t < 15000) focusReturn.el.focus();
 }
-// ---- waveform (real amplitude; rAF only while recording) ----
-let waveRaf = 0;
-const waveBars = new Float32Array(48);
-function startWave() {
-  cancelAnimationFrame(waveRaf);
-  const c = $("wave"), ctx = c.getContext("2d");
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  const resize = () => { const r = c.getBoundingClientRect(); c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr); };
-  resize();
-  // Cache computed color outside the 60fps loop to avoid forced style recalcs every frame
-  const liveColor = getComputedStyle(document.documentElement).getPropertyValue("--live").trim() || "#ef4444";
-  const step = () => {
-    if (!recording) { ctx.clearRect(0, 0, c.width, c.height); waveRaf = 0; return; }
-    const lv = recorder.level();
-    waveBars.copyWithin(0, 1); waveBars[waveBars.length - 1] = lv;
-    ctx.clearRect(0, 0, c.width, c.height);
-    const w = c.width / waveBars.length, h = c.height;
-    ctx.fillStyle = liveColor;
-    // beginPath() once per frame prevents unbounded path accumulation (massive CPU leak!)
-    ctx.beginPath();
-    for (let i = 0; i < waveBars.length; i++) {
-      const bh = Math.max(2 * dpr, waveBars[i] * h);
-      ctx.roundRect(i * w + w * 0.2, (h - bh) / 2, w * 0.6, bh, w * 0.3);
-    }
-    ctx.fill();
-    waveRaf = requestAnimationFrame(step);
-  };
-  waveRaf = requestAnimationFrame(step);
+// ---- the equalizer: seven CSS bars that follow the loudness of the microphone while a recording runs.
+// No canvas and no loop of our own: the level arrives with the audio chunks and is written at most
+// every 80 ms; idle and paused, the bars rest ----
+const EQ_SHAPE = [0.62, 0.82, 1, 0.9, 1, 0.78, 0.58];  // the middle bars move a little more
+let eqLast = 0;
+function eqPaint(el, level) {
+  el.classList.add("live");
+  const bars = el.children;
+  for (let i = 0; i < bars.length; i++) bars[i].style.transform = `scaleY(${Math.max(0.12, Math.min(1, level * EQ_SHAPE[i])).toFixed(3)})`;
 }
-function stopWave() { cancelAnimationFrame(waveRaf); waveRaf = 0; drawIdleWave(); }
-function drawIdleWave() {
-  const c = $("wave"), ctx = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
-  const r = c.getBoundingClientRect(); c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
-  ctx.clearRect(0, 0, c.width, c.height);
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--border-strong").trim() || "#cfd4e2";
-  const n = 24, w = c.width / n, h = c.height;
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) { const bh = (2 + 1.5 * Math.abs(Math.sin(i * 0.9))) * dpr; ctx.roundRect(i * w + w * 0.25, (h - bh) / 2, w * 0.5, bh, w * 0.25); }
-  ctx.fill();
+function eqRest(el) { el.classList.remove("live"); for (const b of el.children) b.style.transform = ""; }
+function eqStart() { const w = $("wave"); w.classList.add("active"); eqRest(w); eqLast = 0; }
+function eqStop() { eqRest($("wave")); $("wave").classList.remove("active"); }
+function eqLevel(level) {
+  const w = $("wave"), now = performance.now();
+  if (!w.classList.contains("active") || now - eqLast < 80) return;
+  eqLast = now; eqPaint(w, level);
 }
 
+// ---- the mascot moves while someone is there: after a few seconds without a pointer or key, or while
+// nothing runs, its animations are paused (a compositor that keeps drawing them costs CPU on slow devices
+// that the recognition threads need); any movement, a recording or a dialog wakes it again ----
+let mascotTimer = 0, mascotWakeAt = 0;
+function mascotRest() {
+  if (recording || fileBusy || starting || document.querySelector(".modal-backdrop.open, .wizard-overlay.open")) { mascotWake(); return; }
+  document.body.classList.add("mascot-rest");
+}
+function mascotWake() {
+  const now = performance.now();
+  if (now - mascotWakeAt < 1000) return;  // a moving pointer would otherwise re-arm this dozens of times a second
+  mascotWakeAt = now;
+  document.body.classList.remove("mascot-rest");
+  clearTimeout(mascotTimer);
+  mascotTimer = setTimeout(mascotRest, 5000);
+}
+for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"]) document.addEventListener(ev, mascotWake, { passive: true });
+mascotWake();
+
 // ---- recorder events ----
-recorder.addEventListener("statechange", () => updateUI());
+recorder.addEventListener("statechange", () => { updateUI(); if (recording && recorder.state === "recording") eqStart(); else if (recorder.paused || !recording) eqStop(); });
 recorder.addEventListener("lost", () => { toast(t("micLost"), "err"); if (recording) stopRecording(true); });
 recorder.addEventListener("error", ev => { toast(ev.detail?.code === "stalled" ? t("micStalled") : t("micFail", ev.detail?.message || ""), "err"); if (recording) stopRecording(true); });
 recorder.addEventListener("mute", ev => { if (!recording) return; if (ev.detail) { setPill("", t("micSysMuted")); } else setPill("", auto() ? t("listeningDetect", langName(recording.lang)) : t("listeningLang", langName(theLang()))); });
@@ -570,18 +569,21 @@ document.addEventListener("dragenter", ev => { ev.preventDefault(); if (++dragDe
 document.addEventListener("dragleave", ev => { ev.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragover"); } });
 document.addEventListener("drop", ev => { ev.preventDefault(); dragDepth = 0; document.body.classList.remove("dragover"); if (ev.dataTransfer.files[0]) transcribeFile(ev.dataTransfer.files[0]); });
 
-// ---- microphone picker ----
+// ---- microphone picker (Settings; the wizard's test uses the same choice) ----
 async function refreshMicList() {
   const devs = await listMicrophones();
-  const sel = $("micSel");
-  sel.setAttribute("aria-label", t("micLabel"));
-  if (!devs.length) { sel.hidden = true; return; }  // shown as soon as there is one input to choose (the owner asked for a visible source picker)
+  const html = `<option value="">${esc(t("micDefault"))}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t("micN", nfi(i + 1)))}</option>`).join("");
   const saved = $set("mic", "");
-  sel.innerHTML = `<option value="">${esc(t("micDefault"))}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t("micN", nfi(i + 1)))}</option>`).join("");
-  sel.hidden = false;
-  if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+  for (const id of ["micSel", "wzMicSel"]) {
+    const sel = $(id);
+    sel.innerHTML = html; sel.hidden = !devs.length; sel.setAttribute("aria-label", t("micLabel"));
+    if (devs.length && saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+  }
+  $("micRow").hidden = !devs.length;  // shown as soon as there is one input to choose
 }
-$("micSel").addEventListener("change", () => Settings.set("mic", $("micSel").value));
+function setMic(v) { Settings.set("mic", v); $("micSel").value = v; $("wzMicSel").value = v; }
+$("micSel").addEventListener("change", () => setMic($("micSel").value));
+$("wzMicSel").addEventListener("change", () => setMic($("wzMicSel").value));
 
 // ---- language picker ----
 function renderComboLabel() {
@@ -668,7 +670,9 @@ function dlBarShow(name, got, total) {
   const bar = $("dlBar");
   if (!name) { bar.classList.remove("show"); return; }
   bar.classList.add("show");
-  $("dlBarFill").style.width = (total ? Math.min(100, got / total * 100) : 5) + "%";
+  const p = total ? Math.min(100, got / total * 100) : 5;
+  $("dlBarFill").style.width = p + "%";
+  $("dlBarPct").textContent = nfi(Math.round(p)) + pct();
   const spd = performance.now() - dlT0 > 800 ? (got / 1e6 / ((performance.now() - dlT0) / 1000)).toFixed(1) : "";
   const M = MODELS.find(m => m.file === name);
   const st = { name, got, total };
@@ -740,6 +744,14 @@ $("finalPassChk").checked = $set("finalPass", false);
 $("finalPassChk").addEventListener("change", () => Settings.set("finalPass", $("finalPassChk").checked));
 $("keepAudioChk").checked = $set("keepAudio", true);
 $("keepAudioChk").addEventListener("change", () => Settings.set("keepAudio", $("keepAudioChk").checked));
+// lite mode: the mascot and the calligraphy hold still (slower devices, battery)
+$("liteModeChk").checked = $set("lite", false);
+document.body.classList.toggle("lite-mode", $("liteModeChk").checked);
+$("liteModeChk").addEventListener("change", () => {
+  Settings.set("lite", $("liteModeChk").checked);
+  document.body.classList.toggle("lite-mode", $("liteModeChk").checked);
+  toast(t($("liteModeChk").checked ? "liteOn" : "liteOff"));
+});
 const importPicker = document.createElement("input");
 importPicker.type = "file"; importPicker.accept = ".tzf,.gz,.tzf.gz"; importPicker.hidden = true;
 document.body.append(importPicker);
@@ -763,6 +775,7 @@ const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.
 function renderLibrary() {
   const q = $("libSearch").value.trim().toLowerCase(), list = $("libList");
   $("libCount").textContent = String(notes.list.length);
+  $("mobBadge").textContent = nfi(notes.list.length); $("mobBadge").classList.toggle("hidden", !notes.list.length);
   const filtered = notes.list.filter(n => (n.title || "").toLowerCase().includes(q) || (n.text || "").toLowerCase().includes(q));
   if (!filtered.length) { list.innerHTML = `<div class="lib-empty">${esc(t("libEmpty"))}</div>`; return; }
   const frag = document.createDocumentFragment();
@@ -808,8 +821,9 @@ $("libList").addEventListener("click", async ev => {
   const item = ev.target.closest(".lib-item"); if (!item) return;
   if (recording || fileBusy) return toast(t("stopFirst"), "err");
   await loadNote(item.dataset.id);
+  setMobileTab("studio");  // on a phone the archive gives way to the document
 });
-$("newNoteBtn").addEventListener("click", () => { if (recording || fileBusy) return toast(t("stopFirst"), "err"); createNewNote(); });
+$("newNoteBtn").addEventListener("click", () => { if (recording || fileBusy) return toast(t("stopFirst"), "err"); createNewNote(); setMobileTab("studio"); });
 let _libSearchT = 0; $("libSearch").addEventListener("input", () => { clearTimeout(_libSearchT); _libSearchT = setTimeout(renderLibrary, 120); });
 function createNewNote() {
   if (view.editing) view.setEditing(false);
@@ -902,7 +916,7 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
   $("langBtn").textContent = shortName(nextUI());
-  if ($("obModal") && $("obModal").classList.contains("open")) obTexts();
+  wzTexts();
   $("langSearch").placeholder = t("searchLang"); $("langSearch").setAttribute("aria-label", t("searchLang"));
   $("libSearch").placeholder = t("searchLib"); $("libSearch").setAttribute("aria-label", t("searchLib"));
   $("q").placeholder = t("searchText"); $("q").setAttribute("aria-label", t("searchText"));
@@ -913,6 +927,7 @@ function applyI18n() {
   $("baseMode").options[0].textContent = t("baseAuto");
   $("baseMode").options[1].textContent = t("baseCustom");
   $("recordBtnLabel").textContent = recordLabel();
+  document.querySelectorAll(".setrow .switch input").forEach(inp => { const lbl = inp.closest(".setrow").querySelector(".lbl"); if (lbl) inp.setAttribute("aria-label", lbl.textContent.trim()); });
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
   renderShortcuts(); renderComboLabel(); renderLibrary(); updateStats(); syncModelUI(); updateUI();
   if (notes.active) loadNoteIntoEditor(notes.active);
@@ -950,19 +965,21 @@ function fsStep(dd) {
 }
 $("fontDownBtn").addEventListener("click", () => fsStep(-1));
 $("fontUpBtn").addEventListener("click", () => fsStep(1));
-$("focusBtn").addEventListener("click", () => { document.body.classList.toggle("focus-mode"); $("focusBtn").classList.toggle("active"); });
-// wide screens: the library is a column the button folds away; narrow ones: a slide-in panel the button opens
+// wide screens: the library is a column the button folds away; on a phone the Archive tab shows it
 $("libraryToggleBtn").addEventListener("click", () => {
-  const ws = $("workspace"), narrow = matchMedia("(max-width: 860px)").matches;
-  const closed = narrow ? !ws.classList.toggle("library-open") : ws.classList.toggle("library-closed");
+  const closed = $("workspace").classList.toggle("library-closed");
   $("libraryToggleBtn").classList.toggle("active", !closed);
 });
-// the slide-in library covers the button that opened it: a tap anywhere else, or Escape, closes it
-document.addEventListener("click", ev => {
-  const ws = $("workspace");
-  if (!ws.classList.contains("library-open") || ev.target.closest(".library") || ev.target.closest("#libraryToggleBtn")) return;
-  ws.classList.remove("library-open"); $("libraryToggleBtn").classList.remove("active");
-});
+// ---- the phone's four tabs: Record, Archive (with the number of notes), Models, Settings ----
+function setMobileTab(tab) {
+  $("appRoot").classList.toggle("mob-tab-archive", tab === "archive");
+  $("tabStudio").classList.toggle("active", tab !== "archive");
+  $("tabArchive").classList.toggle("active", tab === "archive");
+}
+$("tabStudio").addEventListener("click", () => setMobileTab("studio"));
+$("tabArchive").addEventListener("click", () => setMobileTab("archive"));
+$("tabModels").addEventListener("click", () => { renderManager(); openModal("modelsModal"); });
+$("tabSettings").addEventListener("click", () => openSettings());
 $("modelsBtn").addEventListener("click", () => { renderManager(); openModal("modelsModal"); });
 $("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); openModal("modelsModal"); });
 $("openSettingsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openSettings(); });
@@ -970,7 +987,8 @@ $("settingsBtn").addEventListener("click", () => openSettings());
 $("helpBtn").addEventListener("click", () => openModal("helpModal"));
 $("openHelpMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openModal("helpModal"); });
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
-document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd && bd.id !== "obModal") closeModal(bd.id); }));
+document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) closeModal(bd.id); }));
+$("menuFileBtn").addEventListener("click", () => { $("moreMenu").classList.remove("open"); $("audioInput").click(); });
 $("moreBtn").addEventListener("click", e => { e.stopPropagation(); $("moreMenu").classList.toggle("open"); });
 $("expBtn").addEventListener("click", e => { e.stopPropagation(); $("expMenu").classList.toggle("open"); });
 document.addEventListener("click", e => {
@@ -1019,6 +1037,7 @@ $("keyPause").addEventListener("click", () => captureKey("keyPause", "pause"));
 $("keySearch").addEventListener("click", () => captureKey("keySearch", "search"));
 document.addEventListener("keydown", ev => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if ($("wizardOverlay").classList.contains("open")) { if (ev.key === "Escape") wzFinish(); return; }
   const keys = { ...DEFAULT_KEYS, ...$set("keys", {}) };
   const k = ev.key.toLowerCase();
   if (ev.target.matches?.("input, select, textarea") || ev.target.isContentEditable) {
@@ -1036,8 +1055,6 @@ document.addEventListener("keydown", ev => {
     if (open) closeModal(open.id);
     else if ($("comboPopover").classList.contains("open")) $("comboPopover").classList.remove("open");
     else if ($("expMenu").classList.contains("open") || $("moreMenu").classList.contains("open")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
-    else if (document.body.classList.contains("focus-mode")) { document.body.classList.remove("focus-mode"); $("focusBtn").classList.remove("active"); }
-    else if ($("workspace").classList.contains("library-open")) { $("workspace").classList.remove("library-open"); $("libraryToggleBtn").classList.remove("active"); }
   }
 });
 // ---- settings modal ----
@@ -1045,165 +1062,87 @@ function openSettings() {
   openModal("settingsModal");
   renderShortcuts();
 }
-// ---- onboarding (first run): the wizard — language and theme, the model and a microphone test, a first
-// recording, done (the supplied design; css/wizard.css) ----
-const OB_PACKS = { fa: "fa.tzf", en: "en-ru-uk.tzf", ru: "en-ru-uk.tzf" };  // the pack of the chosen language
-function obModel() { return MODELS.find(m => m.file === $("obModelSel").value) || MODELS.find(m => m.file === OB_PACKS[getUI()]) || MODELS[0]; }
-function obModelReady() { return store.get(obModel().file).state === "verified"; }
-let obStep = 1, obMicTesting = false, obMicPeak = 0, obMicRec = null, obTryOn = false, obTryStarted = 0, obTryTimer = 0;
-function obPage(n) {
-  obStep = n;
-  for (const i of [1, 2, 3, 4]) $(`obPage${i}`).classList.toggle("active", i === n);
-  document.querySelectorAll("#obDots .dot-pill").forEach((d, i) => d.classList.toggle("active", i < n));
-  // page 1 has "Skip" in the footer's left slot, the other pages "Back"
-  $("obSkip").classList.toggle("hidden", n !== 1); $("obBack").classList.toggle("hidden", n === 1);
-  if (n === 2) fillObModels();
-  renderObStatus();
+// ---- the 3-step setup wizard (the supplied design): welcome and language, a quick microphone test, ready.
+// It opens on the first run only; Settings and the More menu offer to run it again ----
+let wzStep = 0, wzMicTesting = false, obMicPeak = 0, obMicRec = null, wzOpener = null;
+function replayWzHello() {  // the calligraphy writes again from its first stroke
+  const svg = $("wzHelloSvg"); if (!svg) return;
+  svg.classList.remove("is-playing"); void svg.getBoundingClientRect(); svg.classList.add("is-playing");
 }
-function renderObFooter() {
-  $("obStart").textContent = obStep === 4 ? t("obStart") : obStep === 2 && !obModelReady() ? t("wzOpenModels") : t("wzNext");
+function wzTexts() {  // the wizard's strings, in the interface language
+  $("wzSkip").textContent = t("wzSkip"); $("wzBack").textContent = t("wzBack");
+  for (const k of [1, 2, 3]) { $(`wz${k}Title`).textContent = t(`wz${k}Title`); $(`wz${k}Sub`).textContent = t(`wz${k}Sub`); }
+  $("wzNext").textContent = wzStep === 2 ? t("wzFinish") : t("wzNext");
+  $("obMicTest").textContent = t(wzMicTesting ? "wzMicStop" : "wzMicStart");
+  const sub = $("obMicSub");
+  if (!wzMicTesting && !sub.classList.contains("warn") && !sub.classList.contains("ok")) sub.textContent = t("wzMicHint");
+  document.querySelectorAll("[data-wz-lang]").forEach(x => x.classList.toggle("sel", x.dataset.wzLang === getUI()));
 }
-let obModelChosen = false;  // the user picked a pack in the wizard: later language changes do not replace it
-function fillObModels() {
-  const cur = obModelChosen ? $("obModelSel").value : OB_PACKS[getUI()];
-  const wanted = [OB_PACKS.fa, OB_PACKS.en, "ar.tzf", "fr-de.tzf", "tr-az.tzf", "zh.tzf", "es.tzf"].filter((f, i, a) => MODELS.some(m => m.file === f) && a.indexOf(f) === i);
-  if (!wanted.includes(cur)) wanted.unshift(cur);
-  $("obModelSel").innerHTML = wanted.map(f => { const M = MODELS.find(m => m.file === f); return `<option value="${f}">${esc(packTitle(M))} · ${M.mb.toFixed(0)} MB</option>`; }).join("");
-  $("obModelSel").value = wanted.includes(cur) ? cur : wanted[0];
+function wzPage(k) {
+  wzStep = k;
+  document.querySelectorAll("#wizardOverlay .wz-pane").forEach(p => p.classList.toggle("active", +p.dataset.wz === k));
+  document.querySelectorAll("#wzDots .dot-pill").forEach((d, i) => { d.classList.toggle("active", i === k); d.classList.toggle("done", i < k); });
+  $("wzBack").classList.toggle("hidden", k === 0);
+  $("wzFooter").classList.toggle("solo", k === 0);
+  wzTexts();
+  if (k === 0) replayWzHello();
 }
-function obRefresh() {
-  const M = obModel(), st = store.get(M.file);
-  $("obModelName").textContent = packTitle(M);
-  $("obModelSize").textContent = `~${M.mb.toFixed(0)} MB`;
-  const installing = st.state === "downloading" || st.state === "loading";
-  $("obInstall").disabled = installing || st.state === "verified";
-  $("obInstall").textContent = t(st.state === "verified" ? "obInstalled" : installing ? "obInstalling" : "obInstall");
-  $("obProgress").classList.toggle("hidden", st.state !== "downloading");
-  $("obLoading").classList.toggle("hidden", st.state !== "downloading" && st.state !== "loading");
-  const pctDone = st.total ? Math.min(100, st.got / st.total * 100) : st.state === "verified" ? 100 : 0;
-  $("obProgressFill").style.width = pctDone + "%";
-  $("obProgress").setAttribute("aria-valuenow", String(Math.round(pctDone)));
-  $("obProgressText").textContent = st.state === "downloading" ? t("dlMB", nf(st.got / 1e6), nf(st.total / 1e6), "") : st.state === "loading" ? t("obInstalling") : "";
-  renderObStatus();
+function openWizard() {
+  if ($("wizardOverlay").classList.contains("open")) return;
+  wzOpener = document.activeElement;
+  wzPage(0);
+  $("wizardOverlay").classList.add("open");
+  requestAnimationFrame(() => { if ($("wizardOverlay").classList.contains("open")) $("wzCard").focus(); });
 }
-function renderObStatus() {
-  const status = $("obStatus");
-  const off = obStep === 2 ? "" : " hidden";  // the readiness line belongs to the second page
-  if (!engine.ready) { status.className = "ob-status busy" + off; status.textContent = t("engineLoading"); }
-  else if (obModelReady()) { status.className = "ob-status ready" + off; status.textContent = t("obReady"); }
-  else { status.className = "ob-status warn" + off; status.textContent = t("obNotReady"); }
-  renderObFooter();
+function closeWizard() {
+  $("wizardOverlay").classList.remove("open");
+  obMicEnd();
+  const back = wzOpener; wzOpener = null;
+  if (back && back.isConnected && typeof back.focus === "function" && back !== document.body) back.focus();
 }
-async function obInstall() {
-  const M = obModel();
-  try { await store.getBytes(M.file); toast(t("dlDone", packTitle(M))); }
-  catch (e) { if (e.message === "sha256-mismatch") promptShaMismatch(e, M.file, () => obInstall()); else if (e.message !== "interrupted") toast(t("errModel", e.message || "?"), "err"); }
-  obRefresh();
-}
-function obTexts() {  // the wizard's strings, in the interface language
-  const d = I18N[getUI()];
-  $("obHelloSub").textContent = d.wzHelloSub; $("obLight").textContent = d.wzLight; $("obDark").textContent = d.wzDark;
-  $("obS2Title").textContent = d.wzS2Title; $("obS2Sub").textContent = d.wzS2Sub;
-  $("obMicTitle").textContent = d.wzMicTitle; if (!obMicTesting && !$("obMicSub").className.includes("ok") && !$("obMicSub").className.includes("warn")) $("obMicSub").textContent = d.wzMicSub;
-  $("obS3Title").textContent = d.wzS3Title; $("obS3Sub").textContent = d.wzS3Sub;
-  $("obTryTitle").textContent = d.wzTryTitle; $("obTrySub").textContent = d.wzTrySub;
-  $("obDoneTitle").textContent = d.wzDoneTitle; $("obDoneSub").textContent = d.wzDoneSub;
-  $("obBack").textContent = d.obBack; $("obSkip").textContent = d.skip;
-  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("selected", x.dataset.obUi === getUI()));
-  renderObMic(); renderObTry(); renderObFooter();
-}
+function wzFinish() { Settings.set("onboarded", true); closeWizard(); }
+function maybeOnboard() { if (!$set("onboarded", false)) openWizard(); }
+for (const b of document.querySelectorAll("[data-wz-lang]")) b.addEventListener("click", () => {
+  setUI(b.dataset.wzLang); applyI18n();  // the whole interface changes at once
+  wzTexts();
+});
+$("wzHelloReplay").addEventListener("click", replayWzHello);
+$("wzBack").addEventListener("click", () => wzPage(Math.max(0, wzStep - 1)));
+$("wzSkip").addEventListener("click", wzFinish);
+$("wzNext").addEventListener("click", () => { if (wzStep < 2) wzPage(wzStep + 1); else wzFinish(); });
+$("openWizardFromSettings").addEventListener("click", () => { closeModal("settingsModal"); openWizard(); });
+$("menuWizardBtn").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openWizard(); });
 // ---- the quick microphone test: the equalizer follows the loudness of the chosen input ----
-function renderObMic() {
-  $("obMicTest").textContent = t(obMicTesting ? "wzMicStop" : "wzMicStart");
-  $("obMicEq").classList.toggle("on", obMicTesting);
-}
 async function obMicToggle() {
-  if (obMicTesting) { await obMicRec?.stop(); return; }  // the loop below ends with it
-  obMicTesting = true; obMicPeak = 0;
-  $("obMicSub").textContent = t("wzMicSub"); $("obMicSub").className = "box-sub";
-  renderObMic();
+  if (wzMicTesting) { await obMicRec?.stop(); return; }  // the loop below ends with it
+  if (recording) return;
+  wzMicTesting = true; obMicPeak = 0;
+  const sub = $("obMicSub"); sub.textContent = t("wzMicHint"); sub.className = "wz-mic-verdict";
+  $("obMicEq").classList.add("active");
+  wzTexts();
   const r = new Recorder(); obMicRec = r;
   let error = "";
   try {
-    await r.start({ deviceId: $("micSel").value || "", raw: true, onChunk() {} });  // nothing is kept
+    await r.start({ deviceId: $("wzMicSel").value || "", raw: true, onChunk() {} });  // nothing is kept
     const t0 = performance.now();
     while (r.state === "recording" && performance.now() - t0 < 6000) {
       await new Promise(res => setTimeout(res, 40));
       const level = r.level();
       obMicPeak = Math.max(obMicPeak, level);
-      document.querySelectorAll("#obMicEq span").forEach((bar, i) => {
-        const v = Math.max(0.08, Math.min(1, level * (0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 130 + i * 0.9)))));
-        bar.style.transform = `scaleY(${v})`;
-      });
+      eqPaint($("obMicEq"), level);
     }
-  } catch (e) { error = e?.message || String(e); }
+  } catch (e) { error = e?.code === "NotAllowedError" ? t("micDenied") : e?.message || String(e); }
   await r.stop().catch(() => {});
-  obMicRec = null; obMicTesting = false; renderObMic();
-  if (error) { $("obMicSub").textContent = error; $("obMicSub").className = "box-sub warn"; return; }
+  obMicRec = null; wzMicTesting = false;
+  eqRest($("obMicEq")); $("obMicEq").classList.remove("active");
+  wzTexts();
+  if (error) { sub.textContent = error; sub.className = "wz-mic-verdict warn"; return; }
   const heard = obMicPeak > 0.04;  // the level is the RMS of the last moment, scaled
-  $("obMicSub").textContent = t(heard ? "wzMicOk" : "wzMicNone");
-  $("obMicSub").className = `box-sub ${heard ? "ok" : "warn"}`;
+  sub.textContent = t(heard ? "wzMicOk" : "wzMicNone");
+  sub.className = `wz-mic-verdict${heard ? " ok" : " warn"}`;
 }
-// ---- the first recording: the real transcript, live; the wizard comes back on the done page ----
-function renderObTry() {
-  $("obTry").textContent = t(obTryOn ? "wzTryStop" : "wzTry");
-  $("obFlowDemo").classList.toggle("hidden", !obTryOn);
-  $("obFlowTxt").textContent = t("wzTryListening");
-}
-async function obTryToggle() {
-  if (obTryOn) { await stopRecording(); return; }
-  if (!engine.ready || recording) return;
-  obTryOn = true; obTryStarted = performance.now(); renderObTry();
-  closeModal("obModal");  // so the live transcript is visible
-  await startRecording();
-  if (!recording) { obTryOn = false; renderObTry(); if (!$set("onboarded", false)) return; openModal("obModal"); return; }
-  obTryTimer = setInterval(() => {
-    if (!obTryOn) return;
-    const s = Math.floor((performance.now() - obTryStarted) / 1000);
-    $("obFlowTime").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    if (s >= 6) stopRecording();
-  }, 250);
-}
-function obTryEnded() {  // the recording stopped: back to the wizard, on the done page
-  if (!obTryOn) return;
-  obTryOn = false; clearInterval(obTryTimer); renderObTry();
-  if (!$set("onboarded", false)) { openModal("obModal"); obPage(4); }
-}
-function maybeOnboard() {
-  if ($set("onboarded", false)) return;
-  // the card follows the theme in use (with "auto" it is the system's), and no card is marked unless it was chosen
-  const eff = document.documentElement.dataset.theme === "dark" ? "dark" : "light", chosen = $set("theme", "auto");
-  $("obModal").querySelector(".ob-panel").dataset.theme = eff;
-  document.querySelectorAll("[data-ob-theme]").forEach(x => x.classList.toggle("selected", x.dataset.obTheme === chosen));
-  obPage(1); obTexts();
-  openModal("obModal");
-  obRefresh();
-}
-for (const b of document.querySelectorAll("[data-ob-ui]")) b.addEventListener("click", () => {
-  setUI(b.dataset.obUi); applyI18n();  // the whole interface changes at once
-  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("selected", x === b));
-  obTexts();
-});
-for (const b of document.querySelectorAll("[data-ob-theme]")) b.addEventListener("click", () => {
-  document.querySelectorAll("[data-ob-theme]").forEach(x => x.classList.toggle("selected", x === b));
-  Settings.set("theme", b.dataset.obTheme);
-  $("obModal").querySelector(".ob-panel").dataset.theme = b.dataset.obTheme;
-  applyTheme();
-});
-$("obBack").addEventListener("click", () => obPage(Math.max(1, obStep - 1)));
-$("obSkip").addEventListener("click", () => { Settings.set("onboarded", true); closeModal("obModal"); });
-$("obModelSel").addEventListener("change", () => { obModelChosen = true; modelSel = String(MODELS.indexOf(obModel())); Settings.set("modelSel", modelSel); renderComboLabel(); obRefresh(); });
-$("obInstall").addEventListener("click", obInstall);
+function obMicEnd() { if (wzMicTesting) obMicRec?.stop().catch(() => {}); }  // the wizard closed during a test
 $("obMicTest").addEventListener("click", obMicToggle);
-$("obTry").addEventListener("click", obTryToggle);
-$("obStart").addEventListener("click", () => {
-  if (obStep === 1) { obPage(2); return; }
-  if (obStep === 2 && !obModelReady()) { openModal("modelsModal"); return; }  // the model manager downloads it
-  if (obStep < 4) { obPage(obStep + 1); return; }
-  Settings.set("onboarded", true); closeModal("obModal");
-});
-store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); if ($("obModal").classList.contains("open")) obRefresh(); };
-setInterval(() => { if ($("obModal").classList.contains("open")) obRefresh(); }, 1000);  // the readiness line follows the engine
 
 // ---- a newer version of the site: version.json (never cached) against this page's build stamp. When they
 // differ, a bar offers the update: the service worker then fetches every cached file afresh — only the app
@@ -1261,7 +1200,6 @@ if (window.isSecureContext && "serviceWorker" in navigator) {
 // ---------------------------------------------------------------- init
 (async () => {
   applyTheme(); applyFont();
-  drawIdleWave(); window.addEventListener("resize", () => { if (!recording) drawIdleWave(); });
   const fs = $set("fs", 0); if (fs) document.documentElement.style.setProperty("--doc-font-size", fs + "px");
   modelSel = $set("modelSel", "auto"); if (modelSel !== "auto" && !MODELS[+modelSel]) modelSel = "auto";
   $("baseMode").value = store.base ? "custom" : "auto";

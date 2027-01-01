@@ -1,70 +1,84 @@
 #!/usr/bin/env python3
-"""First-run onboarding of the web app: the four-step wizard — "Hello" (the interface language changes at
-once, the theme), the model (an explicit installation) with the readiness line, the first recording,
-done — and it does not come back.
+"""First-run onboarding of the web app: the three-step wizard — welcome (the interface language changes
+at once, the calligraphy plays and replays), the quick microphone test (a real input), ready — and it does
+not come back, but Settings and the More menu run it again.
 
-    python3 tests/web/t_onboarding.py <url>
+    python3 tests/web/t_onboarding.py <url> <fake16k.wav>
 """
-import sys
+import re, sys
 from playwright.sync_api import sync_playwright
 
-url = sys.argv[1]
+url, wav = sys.argv[1], sys.argv[2]
 results = []
 def check(name, ok, info=""):
     results.append((name, bool(ok))); print(("PASS " if ok else "FAIL ") + name + (f" — {info}" if info else ""))
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
-    ctx = browser.new_context(viewport={"width": 1100, "height": 760})
+    browser = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-audio-capture={wav}"])
+    ctx = browser.new_context(viewport={"width": 1100, "height": 760}, permissions=["microphone"])
     page = ctx.new_page(); errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(url)
-    page.wait_for_selector("#obModal.open", timeout=60000)
-    first = page.evaluate("() => [document.getElementById('obHello').textContent.trim(), document.getElementById('obPage1').classList.contains('active'), document.getElementById('obPage2').classList.contains('active'), document.getElementById('obStart').textContent, document.getElementById('obSkip').textContent]")
-    check("first run: the wizard opens on page 1 with the English greeting, Next and Skip", first[0] == "Hello" and first[1] and not first[2] and first[3] == "Next" and first[4] == "Skip", f"{first}")
+    page.wait_for_selector("#wizardOverlay.open", timeout=60000)
+    first = page.evaluate("""() => [document.querySelector('[data-wz="0"]').classList.contains('active'), document.querySelectorAll('#wizardOverlay .wz-pane').length,
+        document.getElementById('wz1Title').textContent, document.getElementById('wzNext').textContent, document.getElementById('wzSkip').textContent,
+        document.getElementById('wzBack').classList.contains('hidden'), document.getElementById('wzFooter').classList.contains('solo'),
+        document.getElementById('wzHelloSvg').classList.contains('is-playing'), document.getElementById('wzHelloReplay').dir,
+        document.querySelectorAll('[data-wz-lang]').length, document.querySelector('[data-wz-lang="en"]').classList.contains('sel'),
+        document.getElementById('wizardOverlay').contains(document.activeElement)]""")
+    check("first run: the wizard opens on step 1 — three steps, the welcome title, Next alone in the footer and Skip on top", first[0] and first[1] == 3 and first[2] == "Welcome to Talky" and first[3] == "Next" and first[4] == "Skip" and first[5] and first[6], f"{first}")
+    check("the calligraphy is writing, from left to right whatever the interface language; the browser's language is preselected; the focus is inside the wizard", first[7] and first[8] == "ltr" and first[9] == 3 and first[10] and first[11], f"{first[7:]}")
     check("no model is downloaded before the user asks", page.evaluate("() => talky.store.get('en-ru-uk.tzf').state") == "not_downloaded")
-    page.screenshot(path="/tmp/render/ob-1.png")
-    page.click("[data-ob-ui='en']"); page.wait_for_timeout(400)
-    lang = page.evaluate("() => [document.documentElement.lang, document.documentElement.dir, document.querySelector('[data-ob-ui=\"en\"]').classList.contains('selected'), document.getElementById('obHelloSub').textContent]")
-    check("English: the interface changes at once, the card is marked, the wizard stays on page 1", lang[0] == "en" and lang[1] == "ltr" and lang[2] and lang[3] == "Choose your language and appearance", f"{lang}")
-    page.click("[data-ob-theme='dark']"); page.wait_for_timeout(200)
-    dark = page.evaluate("() => [document.documentElement.dataset.theme, localStorage.getItem('talky.set.theme'), document.querySelector('.ob-panel').dataset.theme]")
-    page.click("[data-ob-theme='light']"); page.wait_for_timeout(200)
-    light = page.evaluate("() => document.documentElement.dataset.theme")
-    check("the theme cards change the appearance at once", dark == ["dark", "\"dark\"", "dark"] and light == "light", f"dark: {dark}, then {light}")
-    page.click("[data-ob-ui='ru']"); page.wait_for_timeout(400)
-    page.click("#obStart"); page.wait_for_timeout(300)
-    ru = page.evaluate("""() => [document.documentElement.lang, document.getElementById('obS2Title').textContent, document.getElementById('obModelSel').value, document.getElementById('obBack').textContent, document.getElementById('obSkip').classList.contains('hidden'), document.body.scrollWidth <= innerWidth, document.querySelector('.ob-panel').scrollWidth <= document.querySelector('.ob-panel').clientWidth + 1]""")
-    check("Russian on page 2: every visible string is translated, the Russian-capable pack is preselected, Back instead of Skip, nothing overflows", ru[0] == "ru" and ru[1].startswith("Настройка голоса") and ru[2] == "en-ru-uk.tzf" and ru[3] == "Назад" and ru[4] and ru[5] and ru[6], f"{ru}")
-    page.screenshot(path="/tmp/render/ob-2-ru.png")
-    page.click("#obBack"); page.click("[data-ob-ui='fa']"); page.wait_for_timeout(400)
-    page.click("#obStart"); page.wait_for_timeout(300)
-    fa = page.evaluate("() => [document.documentElement.lang, document.documentElement.dir, document.getElementById('obModelSel').value, document.body.scrollWidth <= innerWidth, document.querySelector('.ob-panel').scrollWidth <= document.querySelector('.ob-panel').clientWidth + 1]")
-    check("Persian: right-to-left, the Persian pack is preselected, nothing overflows", fa[0] == "fa" and fa[1] == "rtl" and fa[2] == "fa.tzf" and fa[3] and fa[4], f"{fa}")
-    page.screenshot(path="/tmp/render/ob-3-fa.png")
-    page.click("#obBack"); page.click("[data-ob-ui='en']"); page.wait_for_timeout(400)
-    page.click("#obStart"); page.wait_for_timeout(300)
-    check("page 2 without a model: the button offers the models, the readiness line says not ready", page.inner_text("#obStart") == "Open Models" and page.evaluate("() => document.getElementById('obStatus').classList.contains('warn')"))
-    page.click("#obInstall")
-    page.wait_for_function("() => talky.store.get('en-ru-uk.tzf').state === 'verified'", timeout=300000)
-    page.wait_for_function("() => document.getElementById('obStatus').classList.contains('ready')", timeout=180000)
-    status = page.inner_text("#obStatus"); btn = page.inner_text("#obInstall"); nxt = page.inner_text("#obStart")
-    check("the explicit installation downloads, verifies and the readiness line says ready", status == "Talky is ready." and btn == "Installed ✓" and nxt == "Next", f"status={status!r}, button={btn!r}, next={nxt!r}")
-    page.screenshot(path="/tmp/render/ob-4-ready.png")
-    page.click("#obStart"); page.wait_for_timeout(300)
-    p3 = page.evaluate("() => [document.getElementById('obPage3').classList.contains('active'), document.getElementById('obTry').textContent, document.querySelectorAll('#obDots .dot-pill.active').length]")
-    check("page 3: the first recording is offered, three steps are marked", p3[0] and p3[1] == "Try" and p3[2] == 3, f"{p3}")
-    page.screenshot(path="/tmp/render/ob-5-try.png")
-    page.click("#obStart"); page.wait_for_timeout(300)
-    p4 = page.evaluate("() => [document.getElementById('obPage4').classList.contains('active'), document.getElementById('obStart').textContent]")
-    check("page 4: done, the button says Start", p4[0] and p4[1] == "Start", f"{p4}")
-    page.click("#obStart"); page.wait_for_timeout(300)
-    closed = page.evaluate("() => !document.getElementById('obModal').classList.contains('open') && localStorage.getItem('talky.set.onboarded') === 'true'")
-    check("Start closes the wizard and it does not come back", closed)
+    page.screenshot(path="/tmp/render/wz-1.png")
+    page.click("[data-wz-lang='fa']"); page.wait_for_timeout(400)
+    fa = page.evaluate("() => [document.documentElement.lang, document.documentElement.dir, document.querySelector('[data-wz-lang=\"fa\"]').classList.contains('sel'), document.getElementById('wz1Title').textContent, document.getElementById('wzNext').textContent, document.getElementById('wzHelloReplay').dir, document.body.scrollWidth <= innerWidth]")
+    check("Persian: the interface changes at once (right-to-left), the choice is marked, the calligraphy keeps its left-to-right direction", fa[0] == "fa" and fa[1] == "rtl" and fa[2] and fa[3] == "به تاکی خوش آمدی" and fa[4] == "ادامه" and fa[5] == "ltr" and fa[6], f"{fa}")
+    page.screenshot(path="/tmp/render/wz-1-fa.png")
+    page.click("[data-wz-lang='ru']"); page.wait_for_timeout(300)
+    ru = page.evaluate("() => [document.documentElement.lang, document.getElementById('wz1Title').textContent, document.getElementById('wzNext').textContent, document.getElementById('wzSkip').textContent]")
+    check("Russian: every visible string is translated", ru == ["ru", "Добро пожаловать в Talky", "Далее", "Пропустить"], f"{ru}")
+    page.click("[data-wz-lang='en']"); page.wait_for_timeout(300)
+    page.wait_for_timeout(3200)  # the writing is over
+    num = lambda v: float(re.sub(r"[^0-9.+-]", "", v) or 0)
+    before = num(page.evaluate("() => getComputedStyle(document.querySelector('#wzHelloSvg .hw-pen')).strokeDashoffset"))
+    page.click("#wzHelloReplay"); page.wait_for_timeout(300)
+    after = page.evaluate("() => [document.getElementById('wzHelloSvg').classList.contains('is-playing'), getComputedStyle(document.querySelector('#wzHelloSvg .hw-pen')).strokeDashoffset]")
+    check("clicking the calligraphy replays it", after[0] and num(after[1]) > before, f"before {before}, after {after[1]}")
+
+    # ---- step 2: the microphone test with a real input
+    page.click("#wzNext"); page.wait_for_timeout(400)
+    two = page.evaluate("""() => [document.querySelector('[data-wz="1"]').classList.contains('active'), document.getElementById('wz2Title').textContent,
+        document.getElementById('wzBack').classList.contains('hidden'), document.querySelectorAll('#wzDots .dot-pill.done').length, document.querySelectorAll('#wzDots .dot-pill.active').length,
+        document.getElementById('wzMicSel').options.length, document.getElementById('wzMicSel').hidden, document.getElementById('obMicTest').textContent, document.getElementById('obMicSub').textContent]""")
+    check("step 2: the microphone test — Back appears, the first step is marked done, the real inputs are listed, Test is offered", two[0] and two[1] == "Quick microphone test" and not two[2] and two[3] == 1 and two[4] == 1 and two[5] >= 2 and not two[6] and two[7] == "Test" and two[8] == "Press Test and say a few words.", f"{two}")
+    page.click("#obMicTest"); page.wait_for_timeout(600)
+    running = page.evaluate("() => [document.getElementById('obMicTest').textContent, document.getElementById('obMicEq').classList.contains('active'), talky.recorder.state]")
+    page.screenshot(path="/tmp/render/wz-2.png")
+    page.wait_for_function("() => !document.getElementById('obMicTest').textContent.includes('Stop')", timeout=15000)
+    verdict = page.evaluate("() => [document.getElementById('obMicSub').textContent, document.getElementById('obMicSub').className, talky.recorder.state, document.getElementById('obMicEq').classList.contains('active')]")
+    check("the test hears the fake microphone, says so, and releases it", running[0] == "Stop test" and running[1] and verdict[0] == "Your voice is received ✓" and verdict[1].endswith("ok") and verdict[2] == "idle" and not verdict[3], f"while: {running}, after: {verdict}")
+    page.click("#wzBack"); page.wait_for_timeout(200)
+    check("Back returns to the welcome, which writes again", page.evaluate("() => document.querySelector('[data-wz=\"0\"]').classList.contains('active') && document.getElementById('wzHelloSvg').classList.contains('is-playing')"))
+    page.click("#wzNext"); page.click("#wzNext"); page.wait_for_timeout(300)
+    three = page.evaluate("() => [document.querySelector('[data-wz=\"2\"]').classList.contains('active'), document.getElementById('wz3Title').textContent, document.getElementById('wzNext').textContent, document.querySelectorAll('#wzDots .dot-pill.done').length]")
+    check("step 3: ready, the button says Open Talky", three[0] and three[1] == "You’re all set!" and three[2] == "Open Talky" and three[3] == 2, f"{three}")
+    page.screenshot(path="/tmp/render/wz-3.png")
+    page.click("#wzNext"); page.wait_for_timeout(300)
+    closed = page.evaluate("() => !document.getElementById('wizardOverlay').classList.contains('open') && localStorage.getItem('talky.set.onboarded') === 'true'")
+    check("Open Talky closes the wizard", closed)
     page.reload(); page.wait_for_function("() => window.talky", timeout=60000); page.wait_for_timeout(800)
-    again = page.evaluate("() => document.getElementById('obModal').classList.contains('open')")
-    check("the wizard stays closed on the next visit", not again)
+    check("the wizard stays closed on the next visit", not page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"))
+    page.click("#settingsBtn"); page.wait_for_timeout(200)
+    page.click("#openWizardFromSettings"); page.wait_for_timeout(300)
+    again = page.evaluate("() => [document.getElementById('wizardOverlay').classList.contains('open'), document.getElementById('settingsModal').classList.contains('open'), document.querySelector('[data-wz=\"0\"]').classList.contains('active'), document.getElementById('wizardOverlay').contains(document.activeElement)]")
+    check("Settings runs the wizard again from the first step, with the focus inside", again == [True, False, True, True], f"{again}")
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    check("Escape closes it too", not page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"))
+    page.click("#moreBtn"); page.wait_for_timeout(200); page.click("#menuWizardBtn"); page.wait_for_timeout(300)
+    check("the More menu runs it again as well", page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open') && !document.getElementById('moreMenu').classList.contains('open')"))
+    page.click("#wzSkip"); page.wait_for_timeout(300)
+    check("Skip closes it and remembers", not page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')") and page.evaluate("() => localStorage.getItem('talky.set.onboarded') === 'true'"))
     check("no page errors", not errs, str(errs)[:200])
     browser.close()
 print(f"\n{sum(1 for r in results if r[1])}/{len(results)} passed")

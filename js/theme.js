@@ -10,4 +10,5 @@ try {
   document.documentElement.dir = ui === "fa" ? "rtl" : "ltr";
   const font = get("font");
   if (font) document.documentElement.dataset.font = font;
+  if (get("lite")) document.documentElement.classList.add("lite-mode");  // the mascot and the calligraphy hold still
 } catch {}

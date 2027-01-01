@@ -15,8 +15,8 @@ with sync_playwright() as p:
     t0 = time.time()
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=120000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"):
-        page.click("#obStart")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"):
+        page.click("#wzSkip")
         print("onboarding dismissed")
     print(f"engine ready in {time.time()-t0:.1f}s; coi={page.evaluate('crossOriginIsolated')} threads={page.evaluate('talky.engine.threads')}")
     page.evaluate("() => document.getElementById('comboBtn').click()")

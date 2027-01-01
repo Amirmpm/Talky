@@ -33,10 +33,8 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=180000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"):
-        page.keyboard.press("Tab"); page.keyboard.press("Enter")  # the first control is a language button; Enter picks it
-        page.click("#obSkip")
-    page.wait_for_function("() => document.getElementById('obModal') && !document.getElementById('obModal').classList.contains('open')", timeout=30000)
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"): page.click("#wzSkip")
+    page.wait_for_function("() => !document.getElementById('wizardOverlay').classList.contains('open')", timeout=30000)
 
     # ---- every control that is visible has an accessible name
     unnamed = page.evaluate("""() => [...document.querySelectorAll('button, select, input:not([type=file]), [role=button]')].filter(e => e.offsetParent !== null)
@@ -125,17 +123,24 @@ with sync_playwright() as p:
     page.evaluate("() => { const t = document.getElementById('transcript'); t.focus(); const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }")
     check("text in the transcript can be selected", page.evaluate("() => String(getSelection()).length") > 0)
 
-    # ---- on a phone-sized screen the library is a slide-in panel that the Archive button opens and closes
+    # ---- on a phone-sized screen the bottom tabs replace the top bar's buttons: Archive shows the library
+    page.evaluate("() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); }")
     page.set_viewport_size({"width": 420, "height": 800}); page.wait_for_timeout(200)
     hidden = not page.is_visible("#libList")
-    page.click("#libraryToggleBtn"); page.wait_for_timeout(200)
-    check("on a narrow screen the Archive button opens the library", hidden and page.is_visible("#libList") and page.evaluate("() => document.getElementById('workspace').classList.contains('library-open')"), f"hidden before: {hidden}")
-    page.mouse.click(410, 400)  # a tap outside the panel (the panel covers 86 % of the width)
-    page.wait_for_timeout(200)
-    check("a tap outside the panel closes it", not page.is_visible("#libList") and not page.evaluate("() => document.getElementById('workspace').classList.contains('library-open')"))
-    page.click("#libraryToggleBtn"); page.wait_for_timeout(200)
+    tabs = page.evaluate("() => ['tabStudio', 'tabArchive', 'tabModels', 'tabSettings'].every(id => { const e = document.getElementById(id); return e && e.offsetParent !== null; })")
+    check("on a narrow screen the library is folded away, the four tabs are shown and the top bar's buttons go", hidden and tabs and not page.is_visible("#libraryToggleBtn") and not page.is_visible("#modelsBtn"), f"hidden before: {hidden}, tabs: {tabs}")
+    page.click("#tabArchive"); page.wait_for_timeout(200)
+    check("the Archive tab shows the library", page.is_visible("#libList") and page.evaluate("() => document.getElementById('appRoot').classList.contains('mob-tab-archive') && document.getElementById('tabArchive').classList.contains('active')"))
+    page.click("#tabStudio"); page.wait_for_timeout(200)
+    check("the Record tab returns to the document", not page.is_visible("#libList") and not page.evaluate("() => document.getElementById('appRoot').classList.contains('mob-tab-archive')"))
+    page.click("#tabModels"); page.wait_for_timeout(200)
+    check("the Models tab opens the models", page.evaluate("() => document.getElementById('modelsModal').classList.contains('open')"))
     page.keyboard.press("Escape"); page.wait_for_timeout(200)
-    check("and so does Escape", not page.is_visible("#libList"))
+    page.click("#tabSettings"); page.wait_for_timeout(200)
+    check("the Settings tab opens the settings", page.evaluate("() => document.getElementById('settingsModal').classList.contains('open')"))
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    gap = page.evaluate("""() => { const d = document.querySelector('.control-deck').getBoundingClientRect(), n = document.querySelector('.mob-navbar').getBoundingClientRect(); return n.top - d.bottom; }""")
+    check("the recording deck touches the navigation with no gap", abs(gap) < 1, f"gap {gap}px")
     page.set_viewport_size({"width": 1280, "height": 800})
 
     check("no page errors", not errs, str(errs)[:200])

@@ -45,8 +45,8 @@ def run(browser, name, net, clip):
     # engine ready
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=300000)
     ready_s = time.time() - t0
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"):
-        page.click("#obSkip")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"):
+        page.click("#wzSkip")
     res = page.evaluate("""() => performance.getEntriesByType('resource').map(e => ({ u: e.name, b: e.encodedBodySize, ms: Math.round(e.duration) }))""")
     kinds = {"wasm_bytes": 0, "aux_bytes": 0, "shell_bytes": 0, "wasm_requests": 0, "model_requests": 0}
     for r in res:

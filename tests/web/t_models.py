@@ -17,7 +17,7 @@ def check(name, ok, info=""):
 def boot(page, u):
     page.goto(u)
     page.wait_for_function("() => window.talky && !document.getElementById('comboBtn').disabled", timeout=120000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obStart")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"): page.click("#wzSkip")
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)

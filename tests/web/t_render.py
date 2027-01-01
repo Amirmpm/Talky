@@ -21,7 +21,7 @@ with sync_playwright() as p:
     errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(url)
     page.wait_for_function("() => !document.getElementById('comboBtn').disabled", timeout=120000)
-    if page.evaluate("() => document.getElementById('obModal').classList.contains('open')"): page.click("#obSkip")
+    if page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"): page.click("#wzSkip")
     # the one-time preparation that follows readiness (a pack already on the device is loaded into the engine,
     # the language identifier starts in automatic mode) is not idle time: wait for it, up to 10 s
     try:
