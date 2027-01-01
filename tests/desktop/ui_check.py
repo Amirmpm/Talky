@@ -569,6 +569,7 @@ with sync_playwright() as p:
     page.locator("#settingsBody .psel[data-psel='uiScale'] [data-v='100']").click(); page.wait_for_timeout(300)
     page.click("#settingsBody #captionsShowBtn"); page.wait_for_timeout(100)
     check("'Show captions' opens the captions window", page.evaluate("() => window.__mock.captions") is True)
+    check("the Studio's captions button stays an icon with its name as a tooltip", page.locator("#captionsBtn svg").count() == 1 and page.get_attribute("#captionsBtn", "title") == "Live captions on screen", f"{page.locator('#captionsBtn svg').count()} / {page.get_attribute('#captionsBtn', 'title')!r}")
     page.click("#navStudio"); page.wait_for_timeout(100); page.click("#captionsBtn"); page.wait_for_timeout(300)
     check("the Studio's captions button toggles the window and saves the choice", page.evaluate("() => window.__mock.captions") is False and page.evaluate("() => window.__mock.state.settings.captions") is False)
     page.click("#navSettings"); page.wait_for_timeout(200)

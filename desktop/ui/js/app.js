@@ -501,7 +501,7 @@ function applyTexts() {
   for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navVoicesLbl", "voices"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
     ["openRecBtn", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
     ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"], ["navTextsLbl", "texts"], ["navSubsLbl", "subs"], ["textAllBtn", "selAll"], ["textOpenBtn", "open"], ["subSaveBtn", "subSaveSrt"], ["subAnotherBtn", "subAnother"], ["subDropTitle", "subDropTitle"], ["subDropSub", "subDropSub"],
-    ["lockUnlock", "lockUnlock"], ["captionsBtn", "captions"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+    ["lockUnlock", "lockUnlock"]]) { const el = $(id); if (el) el.textContent = T[k]; }
   $("lockPin").placeholder = T.lockPin; $("captionsBtn").title = T.captions; $("captionsBtn").setAttribute("aria-label", T.captions);
   for (const [id, k] of [["voiceSearch", "searchVoices"], ["textSearch", "searchTexts"]]) { const el = $(id); if (el) { el.placeholder = T[k]; el.setAttribute("aria-label", T[k]); } }
   for (const id of ["voiceStarred", "textStarred"]) { const el = $(id); if (el) { el.title = T.starredOnly; el.setAttribute("aria-label", T.starredOnly); el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") || "false"); } }
