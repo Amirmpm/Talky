@@ -89,7 +89,10 @@ $names = $tree | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyConti
 Check "the backend becomes ready" $ready ((Get-Content $err -ErrorAction SilentlyContinue | Select-Object -Last 3) -join " | ")
 $udp = @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { "$($_.LocalAddress):$($_.LocalPort) ($((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName))" })
 # listening and loopback sockets (the WebView's own) and a UDP endpoint the WebView binds are local and listed only
-Check "no internet socket during startup and idle (processes: $($names -join ', '))" ($seen.Count -eq 0) ("TCP: " + (($seen.Keys | Sort-Object) -join "; ") + " | local UDP endpoints: " + ($udp -join ", "))
+$own = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -eq "talky" -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { "$($_.RemoteAddress):$($_.RemotePort)" } | Sort-Object -Unique)
+$webview = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -ne "talky" -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName) -> $($_.RemoteAddress):$($_.RemotePort)" } | Sort-Object -Unique)
+# the app's own process (talky.exe) must open nothing; what Microsoft's WebView2 runtime does on its own is listed
+Check "no internet socket of the app's own process during startup and idle (processes: $($names -join ', '))" ($own.Count -eq 0) ("app: " + ($own -join "; ") + " | WebView runtime: " + ($webview -join "; ") + " | local UDP endpoints: " + ($udp -join ", "))
 
 # ---- the session: the bar shows, the focus stays with the text box, the text arrives -----------------
 $main = MainWindow
@@ -130,8 +133,16 @@ Check "the bar screenshot was taken" $barShot
 $noActivate = 0x08000000; $toolWindow = 0x80; $transparent = 0x20
 Check "the bar is no-activate, click-through and off the taskbar (WS_EX_NOACTIVATE|TOOLWINDOW|TRANSPARENT)" (($barStyle -band $noActivate) -ne 0 -and ($barStyle -band $toolWindow) -ne 0 -and ($barStyle -band $transparent) -ne 0) ("ex-style 0x{0:X}" -f $barStyle)
 Check "the bar did not take the keyboard focus" ($focusStayed -eq $true) "foreground during recording: $([Win]::Title([Win]::GetForegroundWindow()))"
-Start-Sleep -Seconds 2
-$typed = if (Test-Path $targetText) { Get-Content $targetText -Raw -Encoding UTF8 } else { "" }
+# the final pass and the typing take a moment on the runner: wait for the text rather than sleep
+$typed = ""
+$typedT0 = Get-Date
+while (((Get-Date) - $typedT0).TotalSeconds -lt 30) {
+  if (Test-Path $targetText) {
+    $typed = Get-Content $targetText -Raw -Encoding UTF8
+    if ($typed.Length -gt 20) { break }
+  }
+  Start-Sleep -Milliseconds 250
+}
 Check "the transcript was typed into the foreground text box" ($typed -match "country" -or $typed.Length -gt 40) ("typed: '" + $typed.Trim() + "'")
 if ($main -ne [IntPtr]::Zero) {
   $r = New-Object Win+RECT

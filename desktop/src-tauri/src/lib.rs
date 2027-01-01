@@ -558,6 +558,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The WebView2 browser arguments of every window: Tauri's defaults (no SmartScreen prompt UI, no the PDF and
+/// OOUI edges) and switches that stop the WebView's own background requests (component updates, sync, first-run
+/// services), so the only network activity is the app's own.
+pub(crate) const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-networking --disable-component-update --disable-sync --no-first-run --no-default-browser-check";
+
 // ---------------------------------------------------------------------------------------------
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

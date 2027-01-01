@@ -45,6 +45,7 @@ pub fn open(app: &AppHandle) {
             .always_on_top(true)
             .skip_taskbar(true)
             .visible(false)
+            .additional_browser_args(crate::BROWSER_ARGS)
             .build();
         if let Err(e) = built {
             eprintln!("talky: cannot open the tray menu: {e}");
