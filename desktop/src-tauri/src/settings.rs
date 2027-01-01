@@ -45,6 +45,35 @@ pub struct Settings {
     /// when the update check last ran (unix seconds)
     #[serde(default)]
     pub update_checked_at: u64,
+    /// while `keep_audio` is on: keep only recordings at least this long (seconds; 0 = every recording)
+    #[serde(default)]
+    pub keep_audio_min_sec: u64,
+    /// where the recordings are kept ("" = the default folder inside the app's data directory)
+    #[serde(default)]
+    pub recordings_dir: String,
+    /// interface font: "" (Vazirmatn) | "estedad" | "shabnam" | "system"
+    #[serde(default)]
+    pub font: String,
+    /// a short sound when a recording starts and when it ends
+    #[serde(default = "sound_on")]
+    pub sound: bool,
+    /// Windows starts Talky when the user signs in (the start entry follows this switch)
+    #[serde(default)]
+    pub autostart: bool,
+    /// started by Windows at sign-in: only the tray icon appears; the window stays closed until asked for
+    #[serde(default = "hidden_on")]
+    pub autostart_hidden: bool,
+    /// the sidebar rail is folded down to its icons
+    #[serde(default)]
+    pub rail_collapsed: bool,
+}
+
+fn sound_on() -> bool {
+    true
+}
+
+fn hidden_on() -> bool {
+    true
 }
 
 fn updates_on() -> bool {
@@ -78,6 +107,13 @@ impl Default for Settings {
             schema: 1,
             updates_auto: true,
             update_checked_at: 0,
+            keep_audio_min_sec: 0,
+            recordings_dir: String::new(),
+            font: String::new(),
+            sound: true,
+            autostart: false,
+            autostart_hidden: true,
+            rail_collapsed: false,
         }
     }
 }
@@ -97,6 +133,11 @@ impl Settings {
 
     pub fn is_auto(&self) -> bool {
         self.lang == "auto" || self.lang.is_empty()
+    }
+
+    /// Whether a recording of `secs` seconds is kept as a WAV file.
+    pub fn keeps_audio(&self, secs: f64) -> bool {
+        self.keep_audio && (self.keep_audio_min_sec == 0 || secs >= self.keep_audio_min_sec as f64)
     }
 }
 

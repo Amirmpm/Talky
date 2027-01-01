@@ -676,8 +676,8 @@ fn run(
     mirror(&mut final_words, &serde_json::Value::Array(fin.clone()), false);
     let _ = app.emit("talky", Msg::events(id, serde_json::Value::Array(fin), false, Some(live.lang.clone())));
     let text = words_text(&final_words);
-    let wav: Option<PathBuf> = if settings.keep_audio && !pcm.is_empty() {
-        match write_wav(&pcm) {
+    let wav: Option<PathBuf> = if settings.keeps_audio(pcm.len() as f64 / RATE as f64) && !pcm.is_empty() {
+        match write_wav(&crate::state::recordings_dir_of(&settings), &pcm) {
             Ok(p) => Some(p),
             Err(e) => {
                 let _ = app.emit("talky", Msg::error(e));
@@ -694,8 +694,7 @@ fn run(
 }
 
 /// Writes the recording as a 16 kHz mono WAV in the recordings directory.
-pub fn write_wav(pcm: &[f32]) -> Result<PathBuf, String> {
-    let dir = crate::state::recordings_dir();
+pub fn write_wav(dir: &std::path::Path, pcm: &[f32]) -> Result<PathBuf, String> {
     fs::create_dir_all(&dir).map_err(|e| format!("cannot create the recordings directory: {e}"))?;
     let ts = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let path = dir.join(format!("{ts}.wav"));
@@ -795,7 +794,7 @@ pub fn transcribe_path(app: AppHandle, path: PathBuf) -> Result<(), String> {
             let code = m.code(pack, &lang);
             let dur = pcm.len() as f64 / RATE as f64;
             let app_p = app.clone();
-            let wav = if settings.keep_audio { write_wav(&pcm).ok() } else { None };
+            let wav = if settings.keeps_audio(pcm.len() as f64 / RATE as f64) { write_wav(&crate::state::recordings_dir_of(&settings), &pcm).ok() } else { None };
             match engine.transcribe_file(model_id, &code, if settings.final_pass { 4 } else { 1 }, &pcm, move |p| {
                 let _ = app_p.emit("talky", Msg::progress("file", (p * 100.0) as u64, 100));
             }) {

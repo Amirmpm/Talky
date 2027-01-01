@@ -22,6 +22,15 @@ pub fn recordings_dir() -> PathBuf {
     data_dir().join("recordings")
 }
 
+/// The folder the recordings are kept in: the one the user chose in Settings, or the default.
+pub fn recordings_dir_of(settings: &crate::settings::Settings) -> PathBuf {
+    if settings.recordings_dir.trim().is_empty() {
+        recordings_dir()
+    } else {
+        PathBuf::from(settings.recordings_dir.trim())
+    }
+}
+
 pub enum RecState {
     Idle,
     /// starting: loading the model / opening the microphone (a stop request is honoured once it runs)

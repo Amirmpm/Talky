@@ -30,7 +30,8 @@ const S = {
     studioTitle: "استودیو صدا", studioSub: "تمام پردازش‌ها به‌صورت کاملاً محلی روی دستگاه شما انجام می‌شود.",
     fileTitle: "پیاده‌سازی فایل", fileSub: "تبدیل فایل صوتی دستگاه شما به متن تعاملی، کاملاً آفلاین.",
     langLabel: "زبان گفتار", langAuto: "تشخیص خودکار (tinylid)", langHint: "در هر ضبط یک زبان تشخیص داده می‌شود.",
-    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه", updNoRelease: "نسخهٔ جدیدی پیدا نشد",
+    confirmYes: "تأیید", undo: "واگرد", followOn: "اسکرول خودکار روشن است", followOff: "اسکرول خودکار خاموش است",
+    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updManual: "بررسی دستی به‌روزرسانی", updManualHint: "همین حالا از GitHub پرسیده می‌شود نسخهٔ جدیدتری هست یا نه", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه", updNoRelease: "نسخهٔ جدیدی پیدا نشد",
     finalPass: "دقت بالاتر (beam 4)", finalPassHint: "کمی کندتر؛ متن نهایی را با زمینهٔ کامل دوباره رمزگشایی می‌کند.",
     holdKey: "میان‌بر «نگه‌دار برای ضبط»", holdKeyHint: "سراسری، در همهٔ برنامه‌ها؛ رها کردن کلید ضبط را پایان می‌دهد.",
     toggleKey: "میان‌بر «شروع/توقف»", toggleKeyHint: "سراسری؛ هر بار زدن، ضبط را شروع یا متوقف می‌کند.",
@@ -87,7 +88,8 @@ const S = {
     studioTitle: "Voice Studio", studioSub: "Everything runs locally on your device.",
     fileTitle: "Transcribe File", fileSub: "Convert a WAV file from this device into clickable text, 100% offline.",
     langLabel: "Spoken language", langAuto: "Auto-detect (tinylid)", langHint: "One language is recognised per recording.",
-    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version", updNoRelease: "No new version was found",
+    confirmYes: "Confirm", undo: "Undo", followOn: "Auto-scroll is on", followOff: "Auto-scroll is off",
+    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updManual: "Check for updates now", updManualHint: "GitHub is asked right away whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version", updNoRelease: "No new version was found",
     finalPass: "Higher-accuracy (beam 4)", finalPassHint: "Slightly slower; re-decodes the final text with full context.",
     holdKey: "Hold-to-record", holdKeyHint: "Global shortcut in every app; releasing the key ends the recording.",
     toggleKey: "Start/stop toggle", toggleKeyHint: "Global; each press starts or stops a recording.",
@@ -144,7 +146,8 @@ const S = {
     studioTitle: "Голосовая студия", studioSub: "Всё обрабатывается локально на вашем устройстве.",
     fileTitle: "Распознавание файла", fileSub: "Превратите WAV-файл с этого устройства в интерактивный текст — полностью офлайн.",
     langLabel: "Язык речи", langAuto: "Автоопределение (tinylid)", langHint: "На каждую запись распознаётся один язык.",
-    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия", updNoRelease: "Новая версия не найдена",
+    confirmYes: "Подтвердить", undo: "Отменить", followOn: "Автопрокрутка включена", followOff: "Автопрокрутка выключена",
+    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updManual: "Проверить обновления сейчас", updManualHint: "GitHub сразу спрашивается, есть ли более новая версия", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия", updNoRelease: "Новая версия не найдена",
     finalPass: "Выше точность (beam 4)", finalPassHint: "Чуть медленнее; повторно распознаёт итоговый текст с полным контекстом.",
     holdKey: "Удерживать для записи", holdKeyHint: "Глобальная горячая клавиша в любом приложении; отпускание клавиши завершает запись.",
     toggleKey: "Старт/стоп", toggleKeyHint: "Глобальная; каждое нажатие начинает или останавливает запись.",
@@ -186,6 +189,78 @@ const S = {
     words: "{n} слов",
   },
 };
+Object.assign(S.fa, {
+  file: "باز کردن صوت", fileTitle: "باز کردن صوت",
+  voices: "ویس‌ها", voicesTitle: "ویس‌های ضبط‌شده", voicesSub: "ویس‌هایی که از تاکی روی همین دستگاه ذخیره شده‌اند؛ پخش، تبدیل به متن یا حذف آن‌ها.",
+  noVoices: "هنوز ویسی ذخیره نشده است.\nبا «نگه‌داشتن صدای ضبط» در تنظیمات، ضبط‌ها اینجا جمع می‌شوند.", voiceCount: "{n} ویس",
+  selAll: "انتخاب همه", selNone: "حذف انتخاب", delSel: "حذف انتخاب‌شده‌ها", delOne: "حذف", toText: "تبدیل به متن", open: "باز کردن پوشه", change: "تغییر مسیر",
+  confirmDelVoices: "{n} ویس برای همیشه حذف شود؟",
+  dlLang: "دانلود زبان…", langInstalled: "زبان‌های نصب‌شده",
+  wz1Title: "به تاکی خوش آمدی", wz1Sub: "زبان را انتخاب کن؛ همه‌چیز ۱۰۰٪ آفلاین روی همین دستگاه اجرا می‌شود.",
+  wz2Title: "تست سریع میکروفون", wz2Sub: "قبل از شروع، یک‌بار صدایت را امتحان کن.", wzMicHint: "دکمهٔ «تست» را بزن و چند کلمه بگو.",
+  wz3Title: "همه‌چیز آماده است!", wz3Sub: "برای اولین ضبط یک مدل زبان لازم است؛ آن را از بخش «مدل‌ها» دانلود کن.",
+  wzSkip: "رد کردن", wzBack: "بازگشت", wzNext: "ادامه", wzFinish: "ورود به تاکی",
+  runWizard: "اجرای دوبارهٔ راهنمای شروع", runWizardHint: "خوش‌آمدگویی، انتخاب زبان و تست میکروفون", runWizardBtn: "اجرا",
+  grpAppearance: "ظاهر", grpRec: "ضبط", grpVoices: "پوشهٔ ویس‌ها", grpSys: "سیستم و به‌روزرسانی",
+  font: "فونت رابط", fontHint: "فونت متن‌های برنامه", fontVazir: "وزیرمتن (پیش‌فرض)", fontEstedad: "استعداد", fontShabnam: "شبنم", fontSystem: "فونت سیستم",
+  keepOff: "ذخیره نکن", keepLong: "فقط ویس‌های بیشتر از ۱ دقیقه", keepAll: "همهٔ ویس‌ها", keepAudioHint: "ویس‌های ذخیره‌شده در بخش «ویس‌ها» دیده می‌شوند.",
+  sound: "صدای کوتاه هنگام شروع و پایان ضبط", soundHint: "یک بوق کوتاه که می‌فهماند ضبط شروع یا تمام شده.",
+  micTest: "تست میکروفون", micTestStop: "پایان تست", micTesting: "در حال گوش دادن… چند کلمه بگو",
+  recDir: "مسیر پوشهٔ ویس‌ها", recDirHint: "ضبط‌ها در این پوشه ذخیره می‌شوند.",
+  autostart: "اجرای تاکی با استارت‌آپ ویندوز", autostartHint: "وقتی ویندوز بالا می‌آید، تاکی هم باز می‌شود.",
+  autostartHidden: "باز شدن فقط در نوار کنار ساعت", autostartHiddenHint: "در استارت‌آپ فقط آیکون تاکی در نوار سیستم می‌آید؛ پنجره تا وقتی روی آن کلیک نکنی باز نمی‌شود.",
+  updLatest: "به‌روزترین نسخه نصب است", updInstall: "به‌روزرسانی", updInstalling: "نسخهٔ جدید در حال نصب است؛ تاکی چند لحظهٔ دیگر دوباره باز می‌شود…", updDownloadStart: "در حال دانلود به‌روزرسانی…",
+  searchLang: "جستجوی زبان…",
+  railFold: "جمع‌کردن منوی کناری", railUnfold: "بازکردن منوی کناری", updNone: "به‌روزترین نسخه نصب است",
+});
+Object.assign(S.en, {
+  file: "Open audio", fileTitle: "Open audio",
+  voices: "Voices", voicesTitle: "Your recordings", voicesSub: "The recordings Talky kept on this device: play them, turn them into text again, or delete them.",
+  noVoices: "No recording has been kept yet.\nWith \"Keep the recording\" on in Settings, your recordings gather here.", voiceCount: "{n} voices",
+  selAll: "Select all", selNone: "Select none", delSel: "Delete selected", delOne: "Delete", toText: "To text", open: "Open folder", change: "Change folder",
+  confirmDelVoices: "Delete {n} recordings for good?",
+  dlLang: "Download a language…", langInstalled: "Installed languages",
+  wz1Title: "Welcome to Talky", wz1Sub: "Pick your language — everything runs 100% offline on this device.",
+  wz2Title: "Quick microphone test", wz2Sub: "Try your voice once before you start.", wzMicHint: "Press Test and say a few words.",
+  wz3Title: "You’re all set!", wz3Sub: "Your first recording needs a language model; download it from Models.",
+  wzSkip: "Skip", wzBack: "Back", wzNext: "Next", wzFinish: "Open Talky",
+  runWizard: "Run the setup wizard again", runWizardHint: "Welcome, language and a microphone test", runWizardBtn: "Run",
+  grpAppearance: "Appearance", grpRec: "Recording", grpVoices: "Recordings folder", grpSys: "System & updates",
+  font: "Interface font", fontHint: "The font of the app's texts", fontVazir: "Vazirmatn (default)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "System font",
+  keepOff: "Keep nothing", keepLong: "Only recordings longer than 1 minute", keepAll: "Every recording", keepAudioHint: "Kept recordings are listed under Voices.",
+  sound: "A short sound when a recording starts and ends", soundHint: "A small beep that tells you the recording started or finished.",
+  micTest: "Test microphone", micTestStop: "Stop test", micTesting: "Listening… say a few words",
+  recDir: "Recordings folder", recDirHint: "Your recordings are stored in this folder.",
+  autostart: "Start Talky with Windows", autostartHint: "Talky opens when you sign in to Windows.",
+  autostartHidden: "Start in the system tray only", autostartHiddenHint: "At sign-in only Talky's tray icon appears; the window stays closed until you click it.",
+  updLatest: "The latest version is installed", updInstall: "Update", updInstalling: "The new version is being installed; Talky reopens in a moment…", updDownloadStart: "Downloading the update…",
+  searchLang: "Search languages…",
+  railFold: "Fold the sidebar", railUnfold: "Unfold the sidebar", updNone: "The latest version is installed",
+});
+Object.assign(S.ru, {
+  file: "Открыть аудио", fileTitle: "Открыть аудио",
+  voices: "Записи", voicesTitle: "Ваши записи", voicesSub: "Записи, которые Talky сохранил на этом устройстве: слушайте, снова превращайте в текст или удаляйте.",
+  noVoices: "Записей пока нет.\nВключите «Сохранять аудио» в настройках, и записи будут собираться здесь.", voiceCount: "Записей: {n}",
+  selAll: "Выбрать все", selNone: "Снять выбор", delSel: "Удалить выбранные", delOne: "Удалить", toText: "В текст", open: "Открыть папку", change: "Сменить папку",
+  confirmDelVoices: "Удалить {n} записей безвозвратно?",
+  dlLang: "Скачать язык…", langInstalled: "Установленные языки",
+  wz1Title: "Добро пожаловать в Talky", wz1Sub: "Выберите язык — всё работает на 100% офлайн на этом устройстве.",
+  wz2Title: "Проверка микрофона", wz2Sub: "Проверьте голос перед началом работы.", wzMicHint: "Нажмите «Проверить» и скажите несколько слов.",
+  wz3Title: "Всё готово!", wz3Sub: "Для первой записи нужна языковая модель; скачайте её в разделе «Модели».",
+  wzSkip: "Пропустить", wzBack: "Назад", wzNext: "Далее", wzFinish: "Открыть Talky",
+  runWizard: "Запустить мастер настройки снова", runWizardHint: "Приветствие, выбор языка и проверка микрофона", runWizardBtn: "Запустить",
+  grpAppearance: "Оформление", grpRec: "Запись", grpVoices: "Папка записей", grpSys: "Система и обновления",
+  font: "Шрифт интерфейса", fontHint: "Шрифт текстов приложения", fontVazir: "Вазирматн (по умолчанию)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "Системный шрифт",
+  keepOff: "Не сохранять", keepLong: "Только записи длиннее 1 минуты", keepAll: "Все записи", keepAudioHint: "Сохранённые записи показываются в разделе «Записи».",
+  sound: "Короткий звук в начале и в конце записи", soundHint: "Небольшой сигнал о том, что запись началась или закончилась.",
+  micTest: "Проверить микрофон", micTestStop: "Остановить", micTesting: "Слушаю… скажите несколько слов",
+  recDir: "Папка записей", recDirHint: "Записи сохраняются в эту папку.",
+  autostart: "Запускать Talky вместе с Windows", autostartHint: "Talky открывается при входе в Windows.",
+  autostartHidden: "Запускаться только в системном трее", autostartHiddenHint: "При входе в систему появляется только значок Talky в трее; окно закрыто, пока вы его не откроете.",
+  updLatest: "Установлена последняя версия", updInstall: "Обновить", updInstalling: "Устанавливается новая версия; Talky сейчас откроется снова…", updDownloadStart: "Загрузка обновления…",
+  searchLang: "Поиск языка…",
+  railFold: "Свернуть боковую панель", railUnfold: "Развернуть боковую панель", updNone: "Установлена последняя версия",
+});
 let T = S.fa;
 const t = (k, args = {}) => (T[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => args[n] ?? "");
 const fmt = n => getUI() === "fa" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
@@ -225,9 +300,28 @@ const hasText = () => transcript.paras.some(p => p.words.length || p.edited);
 
 window.addEventListener("error", ev => toast(String(ev.message || ev.error || "error"), true));
 window.addEventListener("unhandledrejection", ev => toast(String(ev.reason?.message || ev.reason || "error"), true));
-function toast(msg, err = false) {
-  const el = $("toast"); el.textContent = msg; el.classList.toggle("err", err); el.classList.add("show");
-  clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), err ? 5000 : 2200);
+// a question with two answers, in the app's own look: `await askConfirm(text)` is true on Confirm
+let confirmDone = null;
+function askConfirm(text) {
+  return new Promise(resolve => {
+    const dlg = $("confirmDlg"), yes = $("confirmYes"), no = $("confirmNo");
+    $("confirmText").textContent = text; yes.textContent = T.confirmYes; no.textContent = T.cancel;
+    dlg.classList.add("open"); dlg.setAttribute("aria-hidden", "false");
+    confirmDone = ok => { confirmDone = null; dlg.classList.remove("open"); dlg.setAttribute("aria-hidden", "true"); resolve(ok); };
+    no.focus();
+  });
+}
+$("confirmYes").addEventListener("click", () => confirmDone?.(true));
+$("confirmNo").addEventListener("click", () => confirmDone?.(false));
+$("confirmDlg").addEventListener("click", ev => { if (ev.target === $("confirmDlg")) confirmDone?.(false); });
+
+function toast(msg, err = false, undoFn = null) {
+  const el = $("toast"), ub = $("toastUndo");
+  $("toastText").textContent = msg; el.classList.toggle("err", err);
+  // an Undo button (the cleared text comes back); it stays a little longer than a plain notice
+  ub.hidden = !undoFn; ub.textContent = T.undo; ub.onclick = undoFn ? () => { clearTimeout(toast.h); el.classList.remove("show"); undoFn(); } : null;
+  el.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), undoFn ? 8000 : err ? 5000 : 2200);
 }
 /** the status chip: '' ready (mint) · 'live' recording (peach) · 'busy' working (sky) · 'err' (peach text); `text` may follow the interface language */
 let pill = null;
@@ -238,34 +332,47 @@ function setPill(kind, text) {
 }
 
 // ---- the views: the sidebar's four entries; the wizard is the only dialog ----
-const VIEWS = { studio: ["studioTitle", "studioSub"], file: ["fileTitle", "fileSub"], models: ["modelsTitle", "modelsSub"], settings: ["settingsTitle", "settingsSub"] };
+const VIEWS = { studio: ["studioTitle", "studioSub"], file: ["fileTitle", "fileSub"], voices: ["voicesTitle", "voicesSub"], models: ["modelsTitle", "modelsSub"], settings: ["settingsTitle", "settingsSub"] };
 function showView(name) {
   viewName = VIEWS[name] ? name : "studio";
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
   document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === viewName));
   paintStageTitle();
   if (viewName === "settings") renderSettings();
+  if (viewName === "voices") refreshVoices();
   renderModels();
 }
+// the rail folds down to the icons of its sections; the choice is kept
+function paintRail() {
+  const folded = !!st?.settings.railCollapsed;
+  $("shell").classList.toggle("rail-collapsed", folded);
+  $("railToggle").title = folded ? T.railUnfold : T.railFold; $("railToggle").setAttribute("aria-label", $("railToggle").title);
+}
+$("railToggle").addEventListener("click", () => save({ railCollapsed: !st?.settings.railCollapsed }));
 function paintStageTitle() { $("stageTitle").textContent = T[VIEWS[viewName][0]]; $("stageSub").textContent = T[VIEWS[viewName][1]]; }
 document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
-let lastFocus = null;
-function openModal(id) {
-  const m = $(id);
-  if (!m.classList.contains("open")) lastFocus = document.activeElement;
-  m.classList.add("open"); m.setAttribute("aria-hidden", "false");
-  (m.querySelector("button, select, input, [tabindex='0']"))?.focus();
+// ---- the first-run wizard is the only dialog ----
+let wzOpener = null;
+function wizardOpen() { return $("wizardOverlay").classList.contains("open"); }
+function openWizard() {
+  if (wizardOpen()) return;
+  wzOpener = document.activeElement;
+  wzPage(0);
+  $("wizardOverlay").classList.add("open"); $("wizardOverlay").setAttribute("aria-hidden", "false");
+  requestAnimationFrame(() => { if (wizardOpen()) $("wzCard").focus(); });
 }
-function closeModal(id) {
-  const m = $(id); m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
-  if (lastFocus?.focus) lastFocus.focus();
+function closeWizard() {
+  $("wizardOverlay").classList.remove("open"); $("wizardOverlay").setAttribute("aria-hidden", "true");
+  if (obMicTesting) invoke("mic_test_stop").catch(() => {});
+  if (wzOpener?.focus && wzOpener !== document.body) wzOpener.focus();
+  wzOpener = null;
 }
 // the wizard is modal: Tab stays inside it
 document.addEventListener("keydown", ev => {
-  const m = $("obModal");
+  const m = $("wizardOverlay");
   if (!m.classList.contains("open") || ev.key !== "Tab") return;
-  const items = [...m.querySelectorAll("button, select, input, [tabindex='0']")].filter(el => !el.disabled && el.offsetParent !== null);
+  const items = [...m.querySelectorAll("button, select, input, [tabindex='0']")].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
   if (!items.length) return;
   const first = items[0], last = items[items.length - 1];
   if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
@@ -305,48 +412,42 @@ async function paintMax() {
 function applyTexts() {
   T = S[getUI()] || S.fa;
   document.documentElement.lang = getUI(); document.documentElement.dir = isRTL() ? "rtl" : "ltr";
-  for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
-    ["obStart", "obStart"], ["obBack", "obBack"], ["obInstall", "download"], ["openRecBtn", "folder"], ["themeLightLbl", "light"], ["themeDarkLbl", "dark"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"]]) $(id).textContent = T[k];
+  for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navVoicesLbl", "voices"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
+    ["openRecBtn", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
+    ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+  $("langSearch").placeholder = T.searchLang; $("langSearch").setAttribute("aria-label", T.searchLang);
   const ver = `v${st?.version ?? ""}`;
   $("brandChip").textContent = `${ver} · ${T.studio}`;
   $("winTitle").textContent = `Talky — ${ver}${st?.platform ? ` · ${PLATFORM[st.platform] || st.platform}` : ""}`;
   $("footLocal").textContent = T.footLocal; $("footLocal").title = T.footHint;
   $("openRecBtn").title = T.openRec;
-  $("langSel").title = T.langLabel; $("langSel").setAttribute("aria-label", T.langLabel);
+  $("langBtn").title = T.langLabel; $("langBtn").setAttribute("aria-label", T.langLabel);
+  $("railToggle").title = T.railFold;
   $("winMin").title = T.minimize; $("winClose").title = T.closeWin;
   $("emptyTitle").textContent = T.emptyTitle; $("emptyDesc").textContent = T.emptyDesc;
   $("transcript").dataset.placeholder = T.placeholder;
   $("holdKey").textContent = pretty(st?.settings?.holdKey) || T.off; $("toggleKey").textContent = pretty(st?.settings?.toggleKey) || T.off;
   $("holdBtn").classList.toggle("off", !st?.settings?.holdKey); $("toggleBtn").classList.toggle("off", !st?.settings?.toggleKey);
   $("audioPlay").setAttribute("aria-label", $("player").paused ? T.play : T.pausePlay);
-  paintStageTitle(); paintHero(); paintMeta(); paintThemeSegs(); paintUiSegs(); paintDrop();
+  paintStageTitle(); paintHero(); paintMeta(); paintDrop(); paintRail(); paintVoiceTools(); paintFollow();
   if (pill) setPill(pill.kind, pill.text);
-  // the wizard
-  $("obHelloSub").textContent = T.wzHelloSub; $("obLight").textContent = T.wzLight; $("obDark").textContent = T.wzDark;
-  $("obS2Title").textContent = T.wzS2Title; $("obS2Sub").textContent = T.wzS2Sub; $("obMicTitle").textContent = T.wzMicTitle;
-  const verdict = $("obMicSub").dataset.verdict;  // the microphone test's verdict follows the language too
-  $("obMicSub").textContent = verdict === "ok" ? T.wzMicOk : verdict === "none" ? T.wzMicNone : obMicTesting ? $("obMicSub").textContent : T.wzMicSub;
-  $("obS3Title").textContent = T.wzS3Title; $("obS3Sub").textContent = T.wzS3Sub; $("obTryTitle").textContent = T.wzTryTitle; $("obTrySub").textContent = T.wzTrySub;
-  $("obDoneTitle").textContent = T.wzDoneTitle; $("obDoneSub").textContent = T.wzDoneSub;
-  renderObMic(); renderObTry(); renderObFooter();
+  wzTexts();
   if (viewName === "settings") renderSettings();
   if (viewName === "models") renderModels();
-  renderObStatus(); paintMax();
+  paintMax();
 }
 function applyTheme() {
   const pref = st?.settings.theme || "system";
   const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  paintThemeSegs(); drawWaveOnce();
+  drawWaveOnce();
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
-function paintThemeSegs() {
-  const dark = document.documentElement.dataset.theme === "dark";
-  $("themeLight").classList.toggle("active", !dark); $("themeDark").classList.toggle("active", dark);
+// the interface font (Settings → Appearance): Vazirmatn unless another one was chosen
+function applyFont() {
+  const f = st?.settings.font || "";
+  if (f) document.documentElement.dataset.font = f; else delete document.documentElement.dataset.font;
 }
-function paintUiSegs() { document.querySelectorAll("[data-set-ui]").forEach(b => b.classList.toggle("active", b.dataset.setUi === getUI())); }
-document.querySelectorAll("[data-set-theme]").forEach(b => b.addEventListener("click", () => save({ theme: b.dataset.setTheme })));
-document.querySelectorAll("[data-set-ui]").forEach(b => b.addEventListener("click", () => save({ ui: b.dataset.setUi })));
 
 // ---- the studio: the deck, the orb, the wave, the transcript card ----
 function paintHero() {
@@ -440,22 +541,51 @@ function onPlayState(state, pi, word) {
 $("audioPlay").addEventListener("click", () => { const a = $("player"); if (a.paused) a.play().catch(() => {}); else a.pause(); });
 $("player").addEventListener("play", paintAudioBtn); $("player").addEventListener("pause", paintAudioBtn); $("player").addEventListener("ended", paintAudioBtn);
 
-// ---- the spoken language (the stage header); the selected language's model is offered, never downloaded on its own ----
+// ---- the spoken language (the stage header): the installed languages, then "download a language"; the
+//      selected language's model is offered, never downloaded on its own ----
+const installedLangs = () => st.langs.filter(l => { const p = packOf(l.code); return p && p.stored && p.ok !== false; });
+const langLabel = code => code === "auto" || !code ? T.langAuto : langName(code);
 function renderLangs() {
-  const sel = $("langSel"); sel.innerHTML = "";
-  const auto = document.createElement("option"); auto.value = "auto"; auto.textContent = T.langAuto; sel.append(auto);
-  for (const l of st.langs) { const o = document.createElement("option"); o.value = l.code; o.textContent = l.name; sel.append(o); }
-  sel.value = st.settings.lang;
+  $("langBtn").textContent = langLabel(st.settings.lang);
   const fixed = st.settings.lang !== "auto";
   const pack = fixed ? packOf(st.settings.lang) : null;
   if (pack && !pack.stored) showNotice(t("noticeInstall", { lang: langName(st.settings.lang) }), T.download, () => downloadPack(pack.file), true);
   else if (!st.packs.some(p => p.stored) && !dl.size) showNotice(T.noticeNone, T.models, () => showView("models"), true);
-  else hideNotice();
+  else if (!noticeAction?.isUpdate) hideNotice();
+  if ($("langPop").classList.contains("open")) renderLangList();
 }
-$("langSel").addEventListener("change", async () => {
-  const lang = $("langSel").value;
-  st.settings = await invoke("set_settings", { patch: { lang } });
+function renderLangList() {
+  const q = $("langSearch").value.trim().toLowerCase();
+  const items = [{ code: "auto" }, ...installedLangs()].filter(l => !q || langLabel(l.code).toLowerCase().includes(q));
+  $("langList").innerHTML = items.map(l => `<button class="pop-item${l.code === st.settings.lang ? " sel" : ""}" type="button" role="option" data-lang="${esc(l.code)}" aria-selected="${l.code === st.settings.lang}"><span>${esc(langLabel(l.code))}</span>${l.code !== "auto" ? `<span class="pop-ext" dir="ltr">${esc(packOf(l.code).file)}</span>` : ""}</button>`).join("") +
+    (q ? "" : `<button class="pop-item dl" type="button" role="option" data-lang="__dl"><span>${esc(T.dlLang)}</span></button>`);
+}
+function toggleLangPop(open) {
+  const o = open ?? !$("langPop").classList.contains("open");
+  if (o) closeLists();
+  $("langPop").classList.toggle("open", o); $("langBtn").setAttribute("aria-expanded", String(o));
+  if (o) { $("langSearch").value = ""; renderLangList(); $("langSearch").focus(); }
+}
+$("langBtn").addEventListener("click", ev => { ev.stopPropagation(); toggleLangPop(); });
+$("langSearch").addEventListener("input", renderLangList);
+$("langSearch").addEventListener("keydown", ev => {
+  const items = [...$("langList").querySelectorAll(".pop-item")];
+  const at = items.findIndex(x => x.classList.contains("active"));
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const k = ev.key === "ArrowDown" ? Math.min(items.length - 1, at + 1) : Math.max(0, at - 1); items.forEach(x => x.classList.remove("active")); items[k]?.classList.add("active"); items[k]?.scrollIntoView({ block: "nearest" }); }
+  else if (ev.key === "Enter") { ev.preventDefault(); (items[at >= 0 ? at : 0])?.click(); }
+  else if (ev.key === "Escape") toggleLangPop(false);
+});
+$("langList").addEventListener("click", async ev => {
+  const it = ev.target.closest("[data-lang]"); if (!it) return;
+  toggleLangPop(false);
+  if (it.dataset.lang === "__dl") { showView("models"); return; }
+  st.settings = await invoke("set_settings", { patch: { lang: it.dataset.lang } });
   renderLangs();
+});
+// any click elsewhere closes the open lists
+document.addEventListener("click", ev => {
+  if (!ev.target.closest("#langWrap")) toggleLangPop(false);
+  if (!ev.target.closest(".psel")) closeLists();
 });
 
 // ---- backend messages ----
@@ -478,8 +608,9 @@ async function attachAudio(pi, path, dur) {
 function onMsg(m) {
   switch (m.kind) {
     case "recording-state":
-      recording = !!m.recording; if (!m.recording) { starting = false; if (obTryOn) obTryOn = false; }
-      paintHero(); waveKick(); if (!m.recording) obTryEnded(); break;
+      if (m.recording && !recording) beep(true); else if (!m.recording && recording) beep(false);
+      recording = !!m.recording; if (!m.recording) starting = false;
+      paintHero(); waveKick(); break;
     case "loading": setPill("busy", () => T.loading); break;
     case "recording": if (!recording) { recording = true; starting = false; paintHero(); waveKick(); } setPill("live", () => T.recording); break;
     case "detected": setPill("live", () => t("detected", { lang: langName(m.lang), p: fmt(Math.round(m.p * 100)) })); break;
@@ -491,7 +622,7 @@ function onMsg(m) {
     case "events":
       paraFor(m.id, m.lang);
       transcript.apply(m.events || [], { reset: !!m.reset });
-      view.sync(); updateCount(); updateEmpty();
+      view.sync(); updateCount(); updateEmpty(); followText();
       break;
     case "level": drawLevel(m.level); break;
     case "progress": onProgress(m); break;
@@ -502,6 +633,7 @@ function onMsg(m) {
       const n = transcript.wordCount();
       setPill("", m.text ? () => t("done", { w: wordsLabel(n), t: fmt(m.dur.toFixed(1)) }) : () => T.idle);
       lastMeta = { lang: m.lang || "", dur: m.dur || 0 }; paintMeta();
+      if (m.path) refreshVoices();  // a recording was kept: it joins the Voices view
       break;
     }
     case "file-done": {
@@ -512,7 +644,7 @@ function onMsg(m) {
       attachAudio(transcript.paras.length - 1, m.path, m.dur);
       setPill("", () => t("done", { w: wordsLabel(m.words.length), t: fmt(m.dur.toFixed(1)) }));
       lastMeta = { lang: m.lang || "", dur: m.dur || 0 }; paintMeta();
-      showView("studio");
+      showView("studio"); followText();
       break;
     }
     case "update": onUpdate(m); break;
@@ -544,7 +676,7 @@ function onProgress(m) {
   $("dlbar").classList.add("show");
   $("dlText").textContent = `${m.file !== key ? `${m.file} · ` : ""}${t("progress", { mb: mb(m.bytes), total: mb(m.total) })}`;
   $("dlPct").textContent = pct == null ? "" : `${fmt(pct)}%`; $("dlFill").style.width = `${pct ?? 5}%`;
-  renderModels(); renderObProgress();
+  renderModels();
 }
 function onDownloadState(m) {
   const d = transferFor(m.file);
@@ -552,7 +684,7 @@ function onDownloadState(m) {
   if (m.state === "queued" || m.state === "downloading") { d.samples = []; if (m.state === "downloading") d.current = ""; }
   if (m.state === "done" || m.state === "cancelled") { dl.delete(m.file); $("dlbar").classList.remove("show"); }
   if (m.state === "failed") toast(`${m.file}: ${d.error}`, true);
-  renderModels(); renderObModel(); renderObStatus(); renderLangs(); scheduleRefresh();
+  renderModels(); renderLangs(); scheduleRefresh();
 }
 function speedOf(d) {
   const s = d.samples;
@@ -595,8 +727,8 @@ async function refreshState() {
     const x = transferFor(d.file); Object.assign(x, { state: d.state, current: d.current, error: d.error }); if (d.state !== "downloading") x.bytes = d.bytes, x.total = d.total;
   }
   for (const key of [...dl.keys()]) if (!st.downloads.some(d => d.file === key) && !["done", "cancelled"].includes(dl.get(key).state)) dl.delete(key);
-  applyTexts(); renderLangs(); applyTheme();  // the texts first: the lists are built from them
-  renderObModel(); renderModels();
+  applyTexts(); renderLangs(); applyTheme(); applyFont();  // the texts first: the lists are built from them
+  renderModels();
 }
 async function downloadPack(file) {
   try { await invoke("download_model", { file }); transferFor(file).state = "queued"; if (viewName === "models") renderModels(); }
@@ -616,6 +748,7 @@ function renderModels() {
   $("storagePath").textContent = st.modelsDir; $("storagePath").title = st.modelsDir;
   const badge = (tone, text) => `<span class="m-badge ${tone}">${esc(text)}</span>`;
   const btn = (label, attrs, primary) => `<button class="t-btn${primary ? " mint" : ""}" ${Object.entries(attrs).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}>${esc(label)}</button>`;
+  const bar = d => { const k = d.total ? Math.min(100, 100 * d.bytes / d.total) : 4; return `<div class="m-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(k)}"><div class="m-fill" style="width:${k}%"></div></div>`; };
   const card = (title, sub, inner, problem) => `<div class="m-card${problem ? " problem" : ""}${highlight && inner.data === highlight ? " highlight" : ""}" ${inner.data ? `data-pack="${esc(inner.data)}"` : ""}>
     <div class="m-head"><b title="${esc(title)}">${esc(title)}</b>${inner.badge}</div>
     <small class="m-sub">${esc(sub)}</small>${inner.file ? `<div class="m-file" dir="ltr">${esc(inner.file)}</div>` : ""}
@@ -627,10 +760,10 @@ function renderModels() {
     let badgeEl, body = "";
     if (d && (d.state === "downloading" || d.state === "verifying")) {
       badgeEl = badge("dl", d.state === "verifying" ? T.verifying : `${T.downloading}${pct ? " " + pct : ""}`);
-      body = `<div class="mprog">${esc(progressText(d))}</div>` + (d.state === "downloading" ? btn(T.pause, { pause: p.file }) : "") + btn(T.cancel, { cancel: p.file });
+      body = bar(d) + `<div class="mprog">${esc(progressText(d))}</div>` + (d.state === "downloading" ? btn(T.pause, { pause: p.file }) : "") + btn(T.cancel, { cancel: p.file });
     } else if (d && d.state === "paused") {
       badgeEl = badge("warn", `${T.paused}${pct ? " · " + pct : ""}`);
-      body = `<div class="mprog">${esc(progressText(d))}</div>` + btn(T.resume, { resume: p.file }, true) + btn(T.cancel, { cancel: p.file });
+      body = bar(d) + `<div class="mprog">${esc(progressText(d))}</div>` + btn(T.resume, { resume: p.file }, true) + btn(T.cancel, { cancel: p.file });
     } else if (d && d.state === "failed") {
       badgeEl = badge("failed", T.failed);
       body = `<div class="problem-text" style="flex-basis:100%">${esc(d.error)}</div>` + btn(T.retry, { retry: p.file }, true) + btn(T.cancel, { cancel: p.file });
@@ -661,7 +794,7 @@ function renderModels() {
   }));
   $("modelGrid").querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", async () => {
     const p = st.packs.find(x => x.file === b.dataset.rm);
-    if (p && !confirm(t("confirmRemove", { name: packName(p) }))) return;
+    if (p && !(await askConfirm(t("confirmRemove", { name: packName(p) })))) return;
     await removePack(b.dataset.rm);
   }));
   $("modelGrid").querySelectorAll("[data-pause]").forEach(b => b.addEventListener("click", () => invoke("pause_download", { file: b.dataset.pause })));
@@ -690,133 +823,157 @@ $("dropzone").addEventListener("click", async () => {
 });
 $("dropzone").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("dropzone").click(); } });
 
-// ---- onboarding (first run): the wizard — language and theme, the model and a microphone test, a first
-//      recording with the Flow Bar, done ----
-const OB_PACKS = () => st.packs.slice(0, 40);
-let obStep = 1, obMicTesting = false, obMicPeak = 0, obTryOn = false, obTryStarted = 0, obTryTimer = 0, obParked = false;
-function obPage(n) {
-  obStep = n;
-  for (const i of [1, 2, 3, 4]) $(`obPage${i}`).classList.toggle("active", i === n);
-  document.querySelectorAll("#obDots .dot-pill").forEach((d, i) => d.classList.toggle("active", i < n));
-  $("obBack").style.visibility = n > 1 ? "visible" : "hidden";
-  if (n === 2) fillObModels();
-  renderObStatus();
+// ---- the 3-step wizard (the supplied design): welcome and language, a quick microphone test, ready.
+//      It opens on the first run only; Settings offers to run it again ----
+let wzStep = 0, obMicTesting = false, obMicPeak = 0;
+function replayWzHello() {  // the calligraphy writes again from its first stroke
+  const svg = $("wzHelloSvg"); if (!svg) return;
+  svg.classList.remove("is-playing"); void svg.getBoundingClientRect(); svg.classList.add("is-playing");
 }
-function obModelReady() { return st.packs.find(p => p.stored && p.ok !== false); }
-function renderObFooter() {
-  const next = $("obStart");
-  next.textContent = obStep === 4 ? T.obStart : obStep === 2 && !obModelReady() ? T.wzOpenModels : T.wzNext;
+function wzTexts() {  // the wizard's strings, in the interface language
+  if (!T.wz1Title) return;
+  $("wzSkip").textContent = T.wzSkip; $("wzBack").textContent = T.wzBack;
+  $("wzNext").textContent = wzStep === 2 ? T.wzFinish : T.wzNext;
+  for (const k of [1, 2, 3]) { $(`wz${k}Title`).textContent = T[`wz${k}Title`]; $(`wz${k}Sub`).textContent = T[`wz${k}Sub`]; }
+  $("obMicTest").textContent = obMicTesting ? T.wzMicStop : T.wzMicStart;
+  const sub = $("obMicSub");
+  if (obMicTesting) sub.textContent = T.micTesting;
+  else if (!sub.dataset.verdict) sub.textContent = T.wzMicHint;
+  else sub.textContent = sub.dataset.verdict === "ok" ? T.wzMicOk : T.wzMicNone;
+  document.querySelectorAll("[data-wz-lang]").forEach(x => x.classList.toggle("sel", x.dataset.wzLang === getUI()));
+  if (st) fillWzMic();
 }
-function fillObModels() {
-  const sel = $("obModelSel"); const keep = sel.value; sel.innerHTML = "";
-  for (const p of OB_PACKS()) { const o = document.createElement("option"); o.value = p.file; o.textContent = `${packName(p)} (${p.mb} MB)${p.stored ? ` — ${T.obInstalled}` : ""}`; sel.append(o); }
-  sel.value = keep && st.packs.some(p => p.file === keep) ? keep : (st.packs.find(p => p.stored && p.ok !== false) || st.packs.find(p => [getUI()].some(l => p.langs.includes(l))) || st.packs.find(p => ["fa", "en", "ru"].some(l => p.langs.includes(l))) || st.packs[0]).file;
-  renderObModel();
+function fillWzMic() {
+  const old = $("wzMicPick"), mics = st.mics || [];
+  old.outerHTML = psel("wzMicPick", st.settings.mic, [["", T.micDefault], ...mics.map(m => [m, m])], "wzMicPick");
+  wirePsel($("wzMicPick"), (k, v) => save({ mic: v }));
 }
-function renderObModel() {
-  const p = st.packs.find(x => x.file === $("obModelSel").value); if (!p) return;
-  $("obModelName").textContent = packName(p); $("obModelSize").textContent = `${p.mb} MB · ${p.file}`;
-  const d = dl.get(p.file);
-  const installed = p.stored && p.ok !== false;
-  $("obInstall").disabled = installed || (!!d && d.state !== "paused" && d.state !== "failed");
-  $("obInstall").textContent = installed ? T.obInstalled : d?.state === "paused" ? T.resume : d?.state === "failed" ? T.retry : T.download;
-  renderObProgress();
+function wzPage(k) {
+  wzStep = k;
+  document.querySelectorAll("#wizardOverlay .wz-pane").forEach(p => p.classList.toggle("active", +p.dataset.wz === k));
+  document.querySelectorAll("#wzDots .dot-pill").forEach((d, i) => { d.classList.toggle("active", i === k); d.classList.toggle("done", i < k); });
+  $("wzBack").classList.toggle("hidden", k === 0);
+  $("wzFooter").classList.toggle("solo", k === 0);
+  wzTexts();
+  if (k === 0) replayWzHello();
 }
-function renderObProgress() {
-  const p = st.packs.find(x => x.file === $("obModelSel").value); const d = p && dl.get(p.file);
-  const active = d && ["downloading", "verifying", "paused"].includes(d.state);
-  $("obProgress").classList.toggle("hidden", !active);
-  $("obLoading").classList.toggle("hidden", !active);
-  if (!active) { $("obProgressText").textContent = p && p.stored && p.ok !== false ? T.obInstalled : ""; return; }
-  $("obProgressFill").style.width = `${d.total ? Math.min(100, 100 * d.bytes / d.total) : 5}%`;
-  $("obProgressText").textContent = d.state === "paused" ? T.paused : progressText(d);
+async function wzFinish() {
+  try { st.settings = await invoke("set_settings", { patch: { onboarded: true } }); } catch (e) { toast(String(e), true); return; }
+  closeWizard(); renderLangs();
 }
-function renderObStatus() {
-  if (!st || !$("obStatus")) return;
-  const ready = obModelReady();
-  $("obStatus").className = "ob-status" + (ready ? " ready" : " warn");
-  $("obStatus").textContent = obStep === 2 ? (ready ? t("obReady", { name: packName(ready) }) : T.obNotReady) : "";
-  renderObFooter();
-  // the wizard was set aside to download a model from the Models view: it comes back once a model is ready
-  if (obParked && ready && st && !st.settings.onboarded) { obParked = false; showView("studio"); openModal("obModal"); }
+document.querySelectorAll("[data-wz-lang]").forEach(b => b.addEventListener("click", () => save({ ui: b.dataset.wzLang })));
+$("wzHelloReplay").addEventListener("click", replayWzHello);
+$("wzBack").addEventListener("click", () => wzPage(Math.max(0, wzStep - 1)));
+$("wzSkip").addEventListener("click", wzFinish);
+$("wzNext").addEventListener("click", () => { if (wzStep < 2) wzPage(wzStep + 1); else wzFinish(); });
+document.addEventListener("keydown", ev => { if (ev.key !== "Escape") return; if (confirmDone) { confirmDone(false); return; } if (wizardOpen()) wzFinish(); });
+// ---- the quick microphone test (the backend reports the loudness): the equalizer follows it ----
+const EQ_SHAPE = [0.62, 0.82, 1, 0.9, 1, 0.78, 0.58];
+function eqPaint(el, level) {
+  el.classList.add("live");
+  const bars = el.children;
+  for (let i = 0; i < bars.length; i++) bars[i].style.transform = `scaleY(${Math.max(0.12, Math.min(1, level * EQ_SHAPE[i])).toFixed(3)})`;
 }
-// ---- the quick microphone test: the equalizer follows the loudness the backend reports ----
-function renderObMic() {
-  const b = $("obMicTest"); if (!b || !T) return;
-  b.textContent = obMicTesting ? T.wzMicStop : T.wzMicStart;
-  $("obMicEq").classList.toggle("on", obMicTesting);
+function eqRest(el) { el.classList.remove("live", "active"); for (const b of el.children) b.style.transform = ""; }
+let micMeterOn = false;
+function obMicToggle() {
+  if (obMicTesting) { invoke("mic_test_stop").catch(() => {}); return; }
+  obMicTesting = true; obMicPeak = 0; delete $("obMicSub").dataset.verdict;
+  $("obMicEq").classList.add("active"); micMeterOn = true;
+  wzTexts();
+  invoke("mic_test_start").catch(e => { obMicTesting = false; eqRest($("obMicEq")); $("obMicSub").textContent = String(e); $("obMicSub").dataset.verdict = "none"; wzTexts(); });
 }
-async function obMicToggle() {
-  if (obMicTesting) { await invoke("mic_test_stop"); return; }
-  obMicTesting = true; obMicPeak = 0; delete $("obMicSub").dataset.verdict; $("obMicSub").textContent = T.wzMicSub; $("obMicSub").className = "box-sub";
-  renderObMic();
-  try { await invoke("mic_test_start"); } catch (e) { obMicTesting = false; $("obMicSub").textContent = `${e}`; renderObMic(); }
-}
+$("obMicTest").addEventListener("click", obMicToggle);
 function obMicLevel(level) {
+  const meter = $("micLevel");
   if (level < 0) {  // the test ended: say whether a voice was heard
-    obMicTesting = false; renderObMic();
+    obMicTesting = false; micMeterOn = false; eqRest($("obMicEq"));
     const heard = obMicPeak > 0.04;
-    $("obMicSub").textContent = heard ? T.wzMicOk : T.wzMicNone;
-    $("obMicSub").className = `box-sub ${heard ? "ok" : "warn"}`;
     $("obMicSub").dataset.verdict = heard ? "ok" : "none";
+    $("obMicSub").className = `wz-mic-verdict${heard ? " ok" : " warn"}`;
+    wzTexts();
+    if (meter) meter.className = `mic-level ${heard ? "good" : "bad"}`;
     return;
   }
   obMicPeak = Math.max(obMicPeak, level);
-  document.querySelectorAll("#obMicEq span").forEach((bar, i) => {
-    const v = Math.max(0.08, Math.min(1, level * (0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 130 + i * 0.9)))));
-    bar.style.transform = `scaleY(${v})`;
-  });
+  if (wizardOpen()) eqPaint($("obMicEq"), level);
+  if (meter) {
+    meter.className = `mic-level on${obMicPeak > 0.04 ? " good" : ""}`;
+    for (const b of meter.children) b.style.transform = `scaleY(${Math.max(0.15, Math.min(1, level * 1.6)).toFixed(3)})`;
+  }
 }
-// ---- the first recording: the real Flow Bar, the real transcript; the window comes back on the done page ----
-function renderObTry() {
-  const b = $("obTry"); if (!b || !T) return;
-  b.textContent = obTryOn ? T.wzTryStop : T.wzTry;
-  $("obFlowDemo").classList.toggle("hidden", !obTryOn);
-  $("obHoldKey").textContent = pretty(st?.settings?.holdKey || ""); $("obToggleKey").textContent = pretty(st?.settings?.toggleKey || "");
-  $("obFlowTxt").textContent = T.wzTryListening;
+// ---- the Voices view: the recordings kept on this device ----
+let voices = [], voiceSel = new Set(), voiceNow = null, voiceUrl = null;
+const voiceAudio = () => $("voiceAudio");
+async function refreshVoices() {
+  try { voices = await invoke("list_recordings"); } catch { voices = []; }
+  voiceSel = new Set([...voiceSel].filter(p => voices.some(v => v.path === p)));
+  if (voiceNow && !voices.some(v => v.path === voiceNow)) stopVoice();
+  paintVoices();
 }
-async function obTryToggle() {
-  if (obTryOn) { await invoke("stop_recording"); return; }
-  obTryOn = true; obTryStarted = performance.now(); renderObTry();
-  closeModal("obModal");  // so the bar and the window are visible
-  try { await invoke("start_recording", { lang: null }); } catch (e) { toast(`${T.errStart}: ${e}`, true); obTryOn = false; openModal("obModal"); renderObTry(); return; }
-  obTryTimer = setInterval(() => {
-    if (!obTryOn) return;
-    const s = Math.floor((performance.now() - obTryStarted) / 1000);
-    $("obFlowTime").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    if (s >= 6) { obTryOn = false; invoke("stop_recording"); }
-  }, 250);
+const voiceDate = ms => { try { return new Date(ms).toLocaleString(getUI() === "fa" ? "fa-IR" : getUI() === "ru" ? "ru-RU" : "en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+function paintVoices() {
+  if (!T.voices) return;
+  $("voiceCount").textContent = fmt(voices.length); $("voiceCount").classList.toggle("hidden", !voices.length);
+  $("voicesPath").textContent = st?.recordingsDir || ""; $("voicesPath").title = st?.recordingsDir || "";
+  paintVoiceTools();
+  const list = $("voiceList");
+  if (!voices.length) { list.innerHTML = `<div class="voice-empty">${esc(T.noVoices).replace(/\n/g, "<br>")}</div>`; return; }
+  list.innerHTML = voices.map(v => `<div class="voice-item${voiceSel.has(v.path) ? " sel" : ""}${voiceNow === v.path ? " playing" : ""}" data-p="${esc(v.path)}">
+      <input type="checkbox" data-sel="${esc(v.path)}" ${voiceSel.has(v.path) ? "checked" : ""} aria-label="${esc(v.name)}">
+      <button class="voice-play" type="button" data-play="${esc(v.path)}" aria-label="${esc(voiceNow === v.path && !voiceAudio().paused ? T.pausePlay : T.play)}">${voiceNow === v.path && !voiceAudio().paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>'}</button>
+      <span class="voice-name">${esc(v.name)}</span>
+      <span class="voice-meta"><bdi dir="ltr">${fmtTime(v.secs)}</bdi> · <bdi dir="ltr">${mb(v.bytes)} MB</bdi> · <bdi>${esc(voiceDate(v.modified))}</bdi></span>
+      <button class="t-btn mint" type="button" data-txt="${esc(v.path)}">${esc(T.toText)}</button>
+    </div>`).join("");
 }
-function obTryEnded() {  // the recording stopped: back to the wizard, on the done page
-  if (!obTryOn && obStep !== 3) return;
-  obTryOn = false; clearInterval(obTryTimer); renderObTry();
-  if (!st.settings.onboarded && !$("obModal").classList.contains("open")) { openModal("obModal"); obPage(4); }
+function paintVoiceTools() {
+  const all = voices.length && voiceSel.size === voices.length;
+  $("voiceAllBtn").textContent = all ? T.selNone : T.selAll;
+  $("voiceDelBtn").disabled = !voiceSel.size;
+  $("voiceDelBtn").textContent = voiceSel.size ? `${T.delSel} (${fmt(voiceSel.size)})` : T.delSel;
 }
-document.querySelectorAll("[data-ob-ui]").forEach(b => b.addEventListener("click", async () => {
-  document.querySelectorAll("[data-ob-ui]").forEach(x => x.classList.toggle("selected", x === b));
-  setUI(b.dataset.obUi); applyTexts();
-  st.settings = await invoke("set_settings", { patch: { ui: b.dataset.obUi } });
-  applyTexts(); renderLangs(); obPage(2);
-}));
-document.querySelectorAll("[data-ob-theme]").forEach(b => b.addEventListener("click", async () => {
-  document.querySelectorAll("[data-ob-theme]").forEach(x => x.classList.toggle("selected", x === b));
-  st.settings = await invoke("set_settings", { patch: { theme: b.dataset.obTheme } });
-  $("obModal").querySelector(".ob-panel").dataset.theme = b.dataset.obTheme;
-  applyTheme();
-}));
-$("obModelSel").addEventListener("change", renderObModel);
-$("obInstall").addEventListener("click", () => downloadPack($("obModelSel").value));
-$("obMicTest").addEventListener("click", obMicToggle);
-$("obTry").addEventListener("click", obTryToggle);
-$("obBack").addEventListener("click", () => obPage(Math.max(1, obStep - 1)));
-$("obStart").addEventListener("click", async () => {
-  if (obStep === 1) { obPage(2); return; }
-  if (obStep === 2 && !obModelReady()) { highlight = null; obParked = true; closeModal("obModal"); showView("models"); return; }  // the Models view downloads it; the wizard returns when one is ready
-  if (obStep === 2) { obPage(3); return; }
-  if (obStep === 3) { obPage(4); return; }
-  st.settings = await invoke("set_settings", { patch: { onboarded: true } });
-  obParked = false; closeModal("obModal"); renderLangs();
+function stopVoice() { voiceAudio().pause(); if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = null; voiceNow = null; $("voicePlayer").classList.remove("show"); paintVoices(); }
+async function playVoice(path) {
+  if (voiceNow === path) { if (voiceAudio().paused) voiceAudio().play().catch(() => {}); else voiceAudio().pause(); paintVoices(); return; }
+  try {
+    const bytes = await invoke("read_wav", { path });
+    if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+    voiceUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "audio/wav" }));
+    voiceNow = path; voiceAudio().src = voiceUrl; voiceAudio().play().catch(() => {});
+    $("voicePlayer").classList.add("show"); $("voiceNow").textContent = path.replace(/\\/g, "/").split("/").pop(); $("voiceTxtBtn").disabled = false;
+    paintVoices();
+  } catch (e) { toast(String(e), true); }
+}
+voiceAudio().addEventListener("timeupdate", () => { const a = voiceAudio(); $("voiceFill").style.width = `${a.duration ? 100 * a.currentTime / a.duration : 0}%`; $("voiceTime").textContent = fmtTime(a.currentTime) + (a.duration ? " / " + fmtTime(a.duration) : ""); });
+voiceAudio().addEventListener("ended", () => { if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = null; voiceNow = null; paintVoices(); });
+voiceAudio().addEventListener("play", () => paintVoices()); voiceAudio().addEventListener("pause", () => paintVoices());
+$("voiceList").addEventListener("click", async ev => {
+  const sel = ev.target.closest("[data-sel]"); if (sel) { sel.checked ? voiceSel.add(sel.dataset.sel) : voiceSel.delete(sel.dataset.sel); paintVoices(); return; }
+  const play = ev.target.closest("[data-play]"); if (play) { playVoice(play.dataset.play); return; }
+  const txt = ev.target.closest("[data-txt]"); if (txt) { await transcribeFile(txt.dataset.txt); if (viewName === "voices") showView("studio"); }
 });
+$("voiceAllBtn").addEventListener("click", () => { voiceSel = voiceSel.size === voices.length ? new Set() : new Set(voices.map(v => v.path)); paintVoices(); });
+$("voiceDelBtn").addEventListener("click", async () => {
+  if (!voiceSel.size || !(await askConfirm(t("confirmDelVoices", { n: fmt(voiceSel.size) })))) return;
+  try { await invoke("delete_recordings", { paths: [...voiceSel] }); voiceSel = new Set(); await refreshVoices(); } catch (e) { toast(String(e), true); }
+});
+$("voiceOpenBtn").addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
+$("voicePlayBtn").addEventListener("click", () => { if (voiceNow) playVoice(voiceNow); });
+$("voiceTxtBtn").addEventListener("click", async () => { if (voiceNow) { const p = voiceNow; await transcribeFile(p); showView("studio"); } });
+// a short sound (Web Audio, nothing is loaded) when a recording starts and ends
+let beepCtx = null;
+function beep(up) {
+  if (!st?.settings.sound) return;
+  try {
+    beepCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.connect(g); g.connect(beepCtx.destination);
+    const t0 = beepCtx.currentTime;
+    o.type = "sine"; o.frequency.setValueAtTime(up ? 640 : 900, t0); o.frequency.exponentialRampToValueAtTime(up ? 960 : 560, t0 + 0.13);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.17);
+    o.start(t0); o.stop(t0 + 0.19);
+  } catch {}
+}
 
 // ---- settings: bento cards; every row is a real setting of the backend ----
 const ICONS = {
@@ -831,46 +988,95 @@ const ICONS = {
   moon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
   cpu: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>',
   refresh: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>',
+  font: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M6 16l6-12 6 12M8.5 12h7"/></svg>',
+  folder: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  wave: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 5v14"/></svg>',
+  power: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',
+  bell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+  wand: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19L19 5M14 5h5v5M4 9l1 1M9 4l1 1M4 15l1 1"/></svg>',
+  cloud: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.6A4.5 4.5 0 0 0 17.5 8h-1.3A7 7 0 1 0 4 15.3"/><path d="M12 12v7M9 16.5l3 3 3-3"/></svg>',
 };
 const sRow = (icon, tone, label, hint, control, wide = false) => `<div class="s-row${wide ? " s-wide" : ""}"><div class="s-row-left"><div class="s-icon ${tone}">${ICONS[icon]}</div><div class="s-text"><span>${esc(label)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</div></div><div class="s-ctl">${control}</div></div>`;
 const sCard = (title, rows) => `<div class="bento-card"><h3>${esc(title)}</h3>${rows}</div>`;
+// a list in the app's own look, in place of a native select
+const psel = (key, val, opts, id = "") => {
+  val = val ?? "";
+  // a saved value that is not among the options now (a microphone that is unplugged) is still shown by name
+  if (!opts.some(o => o[0] === val)) opts = [[val, val], ...opts];
+  return `<div class="psel"${id ? ` id="${id}"` : ""} data-psel="${esc(key)}"><button type="button" aria-haspopup="listbox" aria-expanded="false">${esc(opts.find(o => o[0] === val)[1])}</button><div class="popover" role="listbox">${opts.map(([v, l]) => `<button class="pop-item${v === val ? " sel" : ""}" type="button" role="option" data-v="${esc(v)}" aria-selected="${v === val}"><span>${esc(l)}</span></button>`).join("")}</div></div>`;
+};
+// opens the list under its button; a chosen item is handed to onPick(key, value)
+function wirePsel(p, onPick) {
+  const btn = p.querySelector(":scope > button"), pop = p.querySelector(".popover");
+  btn.addEventListener("click", ev => { ev.stopPropagation(); const o = !pop.classList.contains("open"); closeLists(); pop.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); });
+  pop.querySelectorAll("[data-v]").forEach(it => it.addEventListener("click", ev => { ev.stopPropagation(); closeLists(); onPick(p.dataset.psel, it.dataset.v); }));
+}
+function closeLists() {
+  document.querySelectorAll(".psel .popover.open, .lang-pop.open").forEach(x => x.classList.remove("open"));
+  document.querySelectorAll(".psel > button[aria-expanded], #langBtn[aria-expanded]").forEach(b => b.setAttribute("aria-expanded", "false"));
+}
+const seg3 = (key, val, opts) => `<div class="seg-3" role="group" aria-label="${esc(key)}">${opts.map(([v, l]) => `<button type="button" class="${v === val ? "active" : ""}" data-seg="${esc(key)}" data-v="${esc(v)}" aria-pressed="${v === val}">${esc(l)}</button>`).join("")}</div>`;
 function renderSettings() {
-  if (!st) return;
+  if (!st || !T.grpAppearance) return;
   const s = st.settings, body = $("settingsBody");
   // a pastel iOS-style switch: the checkbox keeps the keyboard and screen-reader access of a plain one
-  const chk = (key, on, tone = "") => `<input type="checkbox" class="ios-switch ${tone}" data-k="${key}" ${on ? "checked" : ""} aria-label="${esc(labelOf(key))}">`;
-  const sel = (key, val, opts) => `<select class="pill-select" data-k="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const chk = (key, on, tone = "", hint = "") => `<input type="checkbox" class="ios-switch ${tone}" data-k="${key}" ${on ? "checked" : ""} aria-label="${esc(hint)}">`;
   const key = (k, v) => `<button class="kbd-btn" type="button" data-cap="${k}" title="${esc(T.disable)}"><kbd>${esc(pretty(v) || T.off)}</kbd></button>`;
-  const labelOf = k => ({ updatesAuto: T.updAuto, finalPass: T.finalPass, autoInsert: T.autoInsert, flowBar: T.flowBar, keepAudio: T.keepAudio, closeToTray: T.closeToTray })[k] || k;
+  const keepMode = !s.keepAudio ? "off" : s.keepAudioMinSec ? "long" : "all";
+  const keepPatch = v => (v === "off" ? { keepAudio: false, keepAudioMinSec: 0 } : v === "long" ? { keepAudio: true, keepAudioMinSec: 60 } : { keepAudio: true, keepAudioMinSec: 0 });
+  const windows = st.platform === "windows";
   body.innerHTML =
+    sCard(T.grpAppearance,
+      sRow("moon", "lav", T.theme, "", seg3("theme", s.theme, [["system", T.system], ["light", T.light], ["dark", T.dark]])) +
+      sRow("globe", "sky", T.uiLang, "", psel("ui", s.ui, [["fa", "فارسی"], ["en", "English"], ["ru", "Русский"]])) +
+      sRow("font", "mint", T.font, T.fontHint, psel("font", s.font || "", [["", T.fontVazir], ["estedad", T.fontEstedad], ["shabnam", T.fontShabnam], ["system", T.fontSystem]]))) +
     sCard(T.grpLang,
-      sRow("globe", "lav", T.uiLang, "", sel("ui", s.ui, [["fa", "فارسی"], ["en", "English"], ["ru", "Русский"]])) +
-      sRow("mic", "sky", T.langLabel, T.langHint, sel("lang", s.lang, [["auto", T.langAuto], ...st.langs.map(l => [l.code, l.name])])) +
-      sRow("headset", "lav", T.mic, T.micHint, micPick(s.mic), true) +
-      sRow("spark", "lav", T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint"))) +
+      sRow("mic", "sky", T.langLabel, T.langHint, psel("lang", s.lang, [["auto", T.langAuto], ...installedLangs().map(l => [l.code, l.name])])) +
+      sRow("spark", "lav", T.finalPass, T.finalPassHint, chk("finalPass", s.finalPass, "mint", T.finalPass)) +
+      sRow("headset", "lav", T.mic, T.micHint, `<div class="mic-test-box">${psel("micPick", s.mic, [["", T.micDefault], ...(st.mics || []).map(m => [m, m])])}<button class="refresh-btn" id="micRefresh" type="button" title="${esc(T.micRefresh)}">↻</button><button class="t-btn mint" id="micTestBtn" type="button">${esc(T.micTest)}</button><div class="mic-level" id="micLevel" aria-hidden="true">${'<span></span>'.repeat(7)}</div></div>${st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : ""}`, true)) +
+    sCard(T.grpRec,
+      sRow("wave", "peach", T.keepAudio, T.keepAudioHint, psel("keep", keepMode, [["off", T.keepOff], ["long", T.keepLong], ["all", T.keepAll]]), true) +
+      sRow("bell", "mint", T.sound, T.soundHint, chk("sound", s.sound, "mint", T.sound)) +
+      sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar)) +
+      sRow("clipboard", "peach", T.autoInsert, "", chk("autoInsert", s.autoInsert, "peach", T.autoInsert))) +
     sCard(T.grpKeys,
       sRow("keyboard", "peach", T.holdKey, T.holdKeyHint, key("holdKey", s.holdKey)) +
       sRow("bolt", "sky", T.toggleKey, T.toggleKeyHint, key("toggleKey", s.toggleKey)) +
-      sRow("clipboard", "peach", T.insertMode, T.insertModeHint, sel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type]])) +
-      sRow("clipboard", "sky", T.autoInsert, "", chk("autoInsert", s.autoInsert, "peach"))) +
-    sCard(T.grpBehav,
-      sRow("bar", "mint", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "mint")) +
-      sRow("headset", "sky", T.keepAudio, "", chk("keepAudio", s.keepAudio, "sky")) +
-      sRow("moon", "lav", T.closeToTray, T.closeToTrayHint, chk("closeToTray", s.closeToTray)) +
-      sRow("moon", "lav", T.theme, "", sel("theme", s.theme, [["system", T.system], ["light", T.light], ["dark", T.dark]]))) +
+      sRow("clipboard", "sky", T.insertMode, T.insertModeHint, psel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type]]))) +
+    sCard(T.grpVoices,
+      sRow("folder", "lav", T.recDir, T.recDirHint, `<div class="upd-box"><button class="t-btn" id="recChangeBtn" type="button">${esc(T.change)}</button><button class="t-btn" id="recOpenBtn" type="button">${esc(T.open)}</button><small class="s-path" title="${esc(st.recordingsDir || "")}">${esc(st.recordingsDir || "")}</small></div>`, true) +
+      sRow("wand", "sky", T.runWizard, T.runWizardHint, `<button class="t-btn mint" id="openWizardBtn" type="button">${esc(T.runWizardBtn)}</button>`)) +
     sCard(T.grpSys,
-      sRow("cpu", "mint", T.threads, "", sel("threads", String(s.threads), [["0", T.auto], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]])) +
-      sRow("refresh", "sky", T.updAuto, T.updAutoHint, `<div class="upd-box">${chk("updatesAuto", s.updatesAuto, "sky")}<button class="t-btn" id="updNow" type="button">${esc(T.updNow)}</button><small id="updStatus" role="status" aria-live="polite"></small></div>`, true) +
+      (windows ? sRow("power", "mint", T.autostart, T.autostartHint, chk("autostart", s.autostart, "mint", T.autostart)) +
+        sRow("moon", "lav", T.autostartHidden, T.autostartHiddenHint, chk("autostartHidden", s.autostartHidden, "lav", T.autostartHidden)) : "") +
+      sRow("moon", "lav", T.closeToTray, T.closeToTrayHint, chk("closeToTray", s.closeToTray, "", T.closeToTray)) +
+      sRow("cpu", "mint", T.threads, "", psel("threads", String(s.threads), [["0", T.auto], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]])) +
+      sRow("refresh", "sky", T.updAuto, T.updAutoHint, chk("updatesAuto", s.updatesAuto, "sky", T.updAuto)) +
+      sRow("cloud", "mint", T.updManual, T.updManualHint, `<div class="upd-box"><button class="t-btn mint" id="updNow" type="button">${esc(T.updNow)}</button><small id="updStatus" role="status" aria-live="polite"></small></div>`, true) +
       `<div class="ver-line">${esc(t("verLine", { v: st.version ?? "", platform: PLATFORM[st.platform] || st.platform || "", e: st.engineVersion ?? "" }))}</div>`);
   body.querySelectorAll("input[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.checked })));
-  body.querySelectorAll("select[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.dataset.k === "threads" ? +el.value : el.value })));
+  body.querySelectorAll("button[data-seg]").forEach(b => b.addEventListener("click", () => save({ [b.dataset.seg]: b.dataset.v })));
+  body.querySelectorAll(".psel").forEach(p => wirePsel(p, (k, v) => {
+    if (k === "keep") save(keepPatch(v)); else if (k === "micPick") save({ mic: v }); else if (k === "threads") save({ threads: +v }); else save({ [k]: v });
+  }));
   body.querySelectorAll("button[data-cap]").forEach(b => b.addEventListener("click", () => capture(b.dataset.cap, b)));
   const refresh = body.querySelector("#micRefresh");
   if (refresh) refresh.addEventListener("click", refreshMics);
+  const test = body.querySelector("#micTestBtn");
+  if (test) { test.textContent = obMicTesting ? T.micTestStop : T.micTest; test.addEventListener("click", obMicToggle); }
   const now = body.querySelector("#updNow");
   if (now) now.addEventListener("click", updCheckNow);
+  body.querySelector("#openWizardBtn")?.addEventListener("click", openWizard);
+  body.querySelector("#recOpenBtn")?.addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
+  body.querySelector("#recChangeBtn")?.addEventListener("click", async () => {
+    try {
+      const dir = await dialog.open({ directory: true, multiple: false, defaultPath: st.recordingsDir || undefined });
+      if (dir) await save({ recordingsDir: dir });
+    } catch (e) { toast(String(e), true); }
+  });
   paintUpdStatus();
 }
+
 // ---- updates: a check by hand and its result (the automatic check shows the same notice bar) ----
 let updStatus = { state: "", text: "" };
 async function updCheckNow() {
@@ -880,31 +1086,39 @@ async function updCheckNow() {
 }
 function paintUpdStatus() {
   const el = $("updStatus"); if (!el) return;
-  const t = (k, v) => T[k].replace("{v}", v || "");
-  el.className = updStatus.state === "error" ? "err" : updStatus.state === "ready" || updStatus.state === "found" ? "ok" : "";
-  el.textContent = updStatus.state === "checking" ? T.updChecking : updStatus.state === "none" ? T.updNone : updStatus.state === "downloading" ? `${T.updDownloading} ${updStatus.total ? Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`
-    : updStatus.state === "found" ? t("updFound", updStatus.text) : updStatus.state === "ready" ? t("updReady", updStatus.text) : updStatus.state === "error" ? (/valid release JSON|404|not found|release/i.test(updStatus.text) ? T.updNoRelease : T.updErr) : "";
+  const tt = (k, v) => T[k].replace("{v}", v || "");
+  el.className = updStatus.state === "error" ? "err" : updStatus.state === "ready" || updStatus.state === "found" || updStatus.state === "none" ? "ok" : "";
+  el.textContent = updStatus.state === "checking" ? T.updChecking : updStatus.state === "none" ? T.updLatest : updStatus.state === "downloading" ? `${T.updDownloading} ${updStatus.total ? Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`
+    : updStatus.state === "found" ? tt("updFound", updStatus.text) : updStatus.state === "ready" ? tt("updReady", updStatus.text) : updStatus.state === "error" ? (/valid release JSON|404|not found|release/i.test(updStatus.text) ? T.updNoRelease : T.updErr) : "";
 }
 function onUpdate(m) {
   updStatus = { state: m.state || "", text: m.text || "", bytes: m.bytes || 0, total: m.total || 0 };
   paintUpdStatus();
-  const t = (k, v) => T[k].replace("{v}", v || "");
+  const tt = (k, v) => T[k].replace("{v}", v || "");
   const act = fn => { const a = () => fn().catch(e => toast(`${e}`, true)); a.isUpdate = true; return a; };
-  if (m.state === "ready") showNotice(t("updReady", m.text), T.updInstall, act(() => invoke("update_install")));
-  else if (m.state === "found" && st?.platform !== "windows") showNotice(t("updFound", m.text), T.updGet, act(() => invoke("update_open")));
-  else if (m.state === "none") { if (noticeAction?.isUpdate) hideNotice(); toast(T.updNone); }
+  if (m.state === "found") {
+    // Windows: the Update button downloads the installer (shown like a model download) and installs it silently
+    if (st?.platform === "windows") showNotice(tt("updFound", m.text), T.updInstall, act(async () => { hideNotice(); showNotice(T.updDownloadStart, "", null); await invoke("update_download"); }));
+    else showNotice(tt("updFound", m.text), T.updGet, act(() => invoke("update_open")));
+  } else if (m.state === "downloading") {
+    const p = m.total ? Math.min(100, 100 * m.bytes / m.total) : 5;
+    $("dlbar").classList.add("show"); $("dlText").textContent = tt("updFound", m.text); $("dlPct").textContent = `${fmt(Math.round(p))}%`; $("dlFill").style.width = `${p}%`;
+  } else if (m.state === "ready") {
+    $("dlbar").classList.remove("show");
+    if (st?.platform === "windows") { toast(T.updInstalling); act(() => invoke("update_install"))(); }
+    else showNotice(tt("updReady", m.text), T.updGet, act(() => invoke("update_open")));
+  } else if (m.state === "none") {
+    $("dlbar").classList.remove("show");
+    if (noticeAction?.isUpdate) hideNotice();
+    toast(T.updLatest);
+  }
   // a missing manifest (no published update yet) or a failed request: said in the user's words, the detail stays in the log
-  else if (m.state === "error") toast(/valid release JSON|404|not found|release/i.test(m.text || "") ? T.updNoRelease : `${T.updErr}: ${m.text}`, true);
+  else if (m.state === "error") { $("dlbar").classList.remove("show"); toast(/valid release JSON|404|not found|release/i.test(m.text || "") ? T.updNoRelease : `${T.updErr}: ${m.text}`, true); }
 }
 // Settings → Microphone: the input devices of the system (or a note that there is none) and a refresh button
-function micPick(current) {
-  const options = (st.mics || []).map(name => `<option value="${esc(name)}" ${name === current ? "selected" : ""}>${esc(name)}</option>`).join("");
-  return `<select class="pill-select" data-k="mic" ${st.mics && !st.mics.length ? "disabled" : ""} title="${esc(T.micDefault)}"><option value="">${esc(T.micDefault)}</option>${options}</select>` +
-    (st.mics && !st.mics.length ? `<small class="s-note">${esc(T.noMic)}</small>` : "") + `<button class="refresh-btn" id="micRefresh" type="button" title="${esc(T.micRefresh)}">↻</button>`;
-}
 async function refreshMics() {
   st.mics = await invoke("mic_devices");
-  if ($("settingsBody").querySelector("select[data-k='mic']")) renderSettings();
+  if ($("settingsBody").querySelector(".psel[data-psel='micPick']")) renderSettings();
 }
 function capture(key, btn) {
   btn.classList.add("capturing"); btn.querySelector("kbd").textContent = T.pressKeys;
@@ -926,10 +1140,23 @@ async function save(patch) {
   try {
     st.settings = await invoke("set_settings", { patch });
     if (patch.ui) setUI(patch.ui);
-    applyTexts(); renderLangs(); applyTheme();
+    if (patch.recordingsDir !== undefined) refreshVoices();
+    applyTexts(); renderLangs(); applyTheme(); applyFont();
   } catch (e) { toast(String(e), true); }
   if (viewName === "settings") renderSettings();
 }
+
+// ---- the transcript follows its newest line: off with the switch, or paused while the user has scrolled up ----
+let followOn = (localStorage.getItem("talky.follow") ?? "1") === "1";
+let followPaused = false;
+function tBody() { return document.querySelector("#transcriptCard .t-body"); }
+function followText() {
+  const b = tBody();
+  if (b && followOn && !followPaused) b.scrollTop = b.scrollHeight;
+}
+function paintFollow() { $("followBtn").setAttribute("aria-pressed", String(followOn)); $("followBtn").title = followOn ? T.followOn : T.followOff; }
+$("followBtn").addEventListener("click", () => { followOn = !followOn; localStorage.setItem("talky.follow", followOn ? "1" : "0"); followPaused = false; paintFollow(); followText(); });
+tBody().addEventListener("scroll", () => { const b = tBody(); followPaused = b.scrollHeight - b.scrollTop - b.clientHeight > 40; }, { passive: true });
 
 // ---- the transcript card's actions ----
 $("copyBtn").addEventListener("click", async () => { const text = transcript.text(); if (!text) return; try { await navigator.clipboard.writeText(text); toast(T.copied); } catch { toast("clipboard", true); } });
@@ -947,11 +1174,16 @@ $("saveBtn").addEventListener("click", async () => {
 $("editBtn").addEventListener("click", () => { editing = !editing; view.setEditing(editing); $("editBtn").textContent = editing ? T.doneEdit : T.edit; updateCount(); updateEmpty(); });
 $("clearBtn").addEventListener("click", () => {
   if (editing) { view.setEditing(false); editing = false; $("editBtn").textContent = T.edit; }
+  const prevParas = transcript.paras, prevRecId = recId, prevMeta = lastMeta;
   transcript.clear(); view.rebuild(); recId = 0; player.stop(); lastMeta = { lang: "", dur: 0 };
-  setPill("", T.idle); updateCount(); updateEmpty(); toast(T.cleared);
+  setPill("", T.idle); updateCount(); updateEmpty();
+  toast(T.cleared, false, () => {  // Undo: the cleared text (with its recordings' audio) comes back
+    transcript.paras = prevParas; recId = prevRecId; lastMeta = prevMeta;
+    view.rebuild(); updateCount(); updateEmpty(); paintMeta(); followText();
+  });
 });
-$("openRecBtn").addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
-$("purgeBtn").addEventListener("click", async () => { if (!confirm(T.confirmPurge)) return; try { await invoke("delete_all_models"); await refreshState(); } catch (e) { toast(String(e), true); } });
+$("openRecBtn").addEventListener("click", () => { showView("voices"); });
+$("purgeBtn").addEventListener("click", async () => { if (!(await askConfirm(T.confirmPurge))) return; try { await invoke("delete_all_models"); await refreshState(); } catch (e) { toast(String(e), true); } });
 
 // ---- boot ----
 (async () => {
@@ -968,7 +1200,8 @@ $("purgeBtn").addEventListener("click", async () => { if (!confirm(T.confirmPurg
     await refreshState();
     // the interface language saved in the settings wins over the window-side copy
     if (st.settings.ui && st.settings.ui !== getUI()) { setUI(st.settings.ui); await refreshState(); }
-    if (st.settings.onboarded) closeModal("obModal"); else { obPage(1); openModal("obModal"); }
+    paintRail(); refreshVoices().catch(() => {});
+    if (!st.settings.onboarded) openWizard();
     setPill("", () => T.idle);
     updateCount(); updateEmpty(); paintAudioBtn(); drawWaveOnce();
   } catch (e) {

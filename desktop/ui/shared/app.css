@@ -558,6 +558,7 @@ html[dir="rtl"] .switch input:active:checked + .track .thumb { transform: transl
 .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .toast.err { background: var(--err); color: #fff; }
 .toast-action { border: 0; background: transparent; color: inherit; font-weight: 800; text-decoration: underline; }
+.follow-btn[aria-pressed="false"] { opacity: .42; }
 
 /* ---- pieces the script builds: the language list, the archive items, the model cards' buttons ---- */
 .combo-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; color: var(--text); font-size: 12.5px; }

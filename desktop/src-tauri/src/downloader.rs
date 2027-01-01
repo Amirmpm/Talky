@@ -128,15 +128,23 @@ pub fn start(app: &AppHandle, file: &str) -> Result<(), String> {
 
 fn work(app: &AppHandle) {
     loop {
-        let state = app.state::<AppState>();
-    let queue = state.downloads.lock().unwrap_or_else(|e| e.into_inner());
-        let next = queue.queue.lock().unwrap_or_else(|e| e.into_inner()).pop();
-        let transfer = next.as_ref().and_then(|f| queue.transfers.lock().unwrap_or_else(|e| e.into_inner()).get(f).cloned());
-        if transfer.is_none() {
-            *queue.worker.lock().unwrap_or_else(|e| e.into_inner()) = None; // idle: the next start() spawns a new thread
-            return;
-        }
-        let (file, transfer) = (next.unwrap(), transfer.unwrap());
+        // The queue's lock is held only while the next download is taken, never while one runs. Held through
+        // `run`, it froze the window for a whole download (every state query waits for that lock) and, once
+        // the download finished, `run`'s own access to the queue deadlocked with it for good.
+        let next = {
+            let state = app.state::<AppState>();
+            let queue = state.downloads.lock().unwrap_or_else(|e| e.into_inner());
+            let next = queue.queue.lock().unwrap_or_else(|e| e.into_inner()).pop();
+            let transfer = next.as_ref().and_then(|f| queue.transfers.lock().unwrap_or_else(|e| e.into_inner()).get(f).cloned());
+            match (next, transfer) {
+                (Some(file), Some(transfer)) => Some((file, transfer)),
+                _ => {
+                    *queue.worker.lock().unwrap_or_else(|e| e.into_inner()) = None; // idle: the next start() spawns a new thread
+                    None
+                }
+            }
+        };
+        let Some((file, transfer)) = next else { return };
         run(app, &file, &transfer);
     }
 }

@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::SystemTime;
 
@@ -148,23 +148,34 @@ pub fn stored(name: &str) -> Result<Option<String>, String> {
 /// The remembered verification result of a file, or `None` when the file has not been checked yet (or
 /// changed since); in that case the check runs on a background thread and `done` receives its result, so
 /// state queries never hash large files.
+/// The checks running in the background; `done` is called once, when the last one has finished (the
+/// counter counts only the checks that were really started, so a state query that finds every result
+/// already known never leaves a check behind that would keep the notice from ever coming).
+static CHECKS_RUNNING: AtomicU64 = AtomicU64::new(0);
+
 pub fn verify_cached(path: &Path, name: &str, done: impl FnOnce(Result<String, String>) + Send + 'static) -> Option<Result<String, String>> {
     let Ok(meta) = fs::metadata(path) else { return None };
     let key = stamp(&meta);
-    let memo = memo().lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((stamp, result)) = memo.get(path) {
-        if *stamp == key {
-            return Some(result.clone());
+    {
+        let memo = memo().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((stamp, result)) = memo.get(path) {
+            if *stamp == key {
+                return Some(result.clone());
+            }
         }
     }
     let path = path.to_path_buf();
     let name = name.to_string();
-    drop(memo);
     let label = name.clone();
+    CHECKS_RUNNING.fetch_add(1, Ordering::SeqCst);
     if let Err(e) = std::thread::Builder::new().name("talky-verify".into()).spawn(move || {
-        done(verify(&path, &name));
+        let result = verify(&path, &name);
+        if CHECKS_RUNNING.fetch_sub(1, Ordering::SeqCst) == 1 {
+            done(result);
+        }
     }) {
         eprintln!("talky: cannot check {label} in the background: {e}");
+        CHECKS_RUNNING.fetch_sub(1, Ordering::SeqCst);
     }
     None
 }
@@ -306,6 +317,25 @@ pub fn remove_all() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_background_check_reports_once_and_is_remembered() {
+        // a file that has not been checked yet starts one check, whose result is reported once and then
+        // answered from memory: a state query that finds every result known never leaves a check behind
+        let dir = std::env::temp_dir().join(format!("talky-verify-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("x.bin");
+        std::fs::write(&path, b"TLIDabc").unwrap(); // too small: the check ends with an error, which is remembered all the same
+        let (tx, rx) = std::sync::mpsc::channel();
+        assert!(verify_cached(&path, "x.bin", move |r| { let _ = tx.send(r.is_err()); }).is_none());
+        assert!(rx.recv_timeout(std::time::Duration::from_secs(30)).unwrap(), "the check's result is reported");
+        assert_eq!(CHECKS_RUNNING.load(Ordering::SeqCst), 0);
+        let (tx2, rx2) = std::sync::mpsc::channel();
+        assert!(verify_cached(&path, "x.bin", move |_| { let _ = tx2.send(()); }).unwrap().is_err());
+        assert!(rx2.try_recv().is_err(), "a known result starts no second check");
+        assert_eq!(CHECKS_RUNNING.load(Ordering::SeqCst), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn the_magic_check_rejects_pages_and_truncated_files() {

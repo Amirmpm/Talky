@@ -2,11 +2,13 @@
 //! same pipeline as the web app): system tray, global hold-to-record and toggle shortcuts, live transcript,
 //! word-level playback, verified model downloads and text insertion into other apps. Everything runs on the
 //! device; the only network requests are model downloads from the official TinyASR sources.
+mod autostart;
 mod bar;
 mod downloader;
 mod manifest;
 mod models;
 mod recorder;
+mod recordings;
 mod settings;
 
 use settings::Settings;
@@ -57,7 +59,6 @@ struct DownloadInfo {
 }
 
 /// Background checks still running; the window is told once the last one has finished.
-static CHECKS_RUNNING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,6 +98,8 @@ struct StateInfo {
     data_dir: String,
     models_dir: String,
     recordings_dir: String,
+    /// Windows (the system) starts Talky at sign-in
+    autostart_on: bool,
     model_src: Vec<String>,
     /// every language tinylid can detect and a pack recognises
     langs: Vec<LangInfo>,
@@ -117,11 +120,9 @@ fn file_info(app: &AppHandle, name: &str) -> FileInfo {
         (Some(false), None, None)
     } else {
         let handle = app.clone();
-        CHECKS_RUNNING.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        // a file not checked yet is checked in the background; the state is asked again once that is done
         match models::verify_cached(&path, name, move |_result| {
-            if CHECKS_RUNNING.fetch_sub(1, std::sync::atomic::Ordering::SeqCst) == 1 {
-                let _ = handle.emit("talky", Msg::models_changed());
-            }
+            let _ = handle.emit("talky", Msg::models_changed());
         }) {
             Some(Ok(sha)) => (Some(true), Some(sha), None),
             Some(Err(e)) => (Some(false), None, Some(e)),
@@ -159,7 +160,8 @@ fn state_info(app: &AppHandle) -> StateInfo {
         engine_version: talky_core::engine_version(),
         data_dir: state::data_dir().display().to_string(),
         models_dir: models::dir().display().to_string(),
-        recordings_dir: state::recordings_dir().display().to_string(),
+        recordings_dir: state::recordings_dir_of(&s).display().to_string(),
+        autostart_on: autostart::is_enabled().unwrap_or(false),
         model_src: vec![m.src.hf.clone(), m.src.gh.clone()],
         langs: {
             let mut v: Vec<LangInfo> = m.model_of.keys().map(|c| LangInfo { code: c.clone(), name: m.lang_name(c) }).collect();
@@ -420,6 +422,20 @@ fn set_settings(app: AppHandle, patch: serde_json::Value) -> Result<Settings, St
             return Err(e);
         }
     }
+    if before.autostart != next.autostart {
+        // the system's start entry follows the switch; a system that refuses leaves the switch off
+        match autostart::set(next.autostart) {
+            Ok(on) if on == next.autostart => {}
+            Ok(_) => {
+                let _ = state.settings.update(serde_json::json!({ "autostart": !next.autostart }));
+                return Err(if next.autostart { "Windows did not accept the start entry (it may be switched off for Talky in Task Manager's startup apps)".to_string() } else { "the start entry could not be removed".to_string() });
+            }
+            Err(e) => {
+                let _ = state.settings.update(serde_json::json!({ "autostart": before.autostart }));
+                return Err(e);
+            }
+        }
+    }
     Ok(next)
 }
 
@@ -430,14 +446,38 @@ fn get_state(app: AppHandle) -> StateInfo {
 
 #[tauri::command]
 fn read_wav(app: AppHandle, path: String) -> Result<Vec<u8>, String> {
-    let state = app.state::<AppState>();
-    let _ = state;
-    let dir = state::recordings_dir();
-    let p = std::path::Path::new(&path);
-    if !p.starts_with(&dir) {
-        return Err("only Talky's own recordings can be read".into());
-    }
+    let dir = state::recordings_dir_of(&app.state::<AppState>().settings.get());
+    let p = recordings::inside(&dir, &path).ok_or("only Talky's own recordings can be read".to_string())?;
     std::fs::read(p).map_err(|e| e.to_string())
+}
+
+/// The WAV files in the recordings folder, newest first (the Voices view).
+#[tauri::command]
+fn list_recordings(app: AppHandle) -> Vec<recordings::RecordingInfo> {
+    let dir = state::recordings_dir_of(&app.state::<AppState>().settings.get());
+    recordings::list(&dir)
+}
+
+/// Deletes recordings inside the recordings folder (and nothing else).
+#[tauri::command]
+fn delete_recordings(app: AppHandle, paths: Vec<String>) -> Result<(), String> {
+    let dir = state::recordings_dir_of(&app.state::<AppState>().settings.get());
+    let mut failed = Vec::new();
+    for path in paths {
+        match recordings::inside(&dir, &path).filter(|p| p.is_file()) {
+            Some(p) => {
+                if let Err(e) = std::fs::remove_file(&p) {
+                    failed.push(format!("{}: {e}", p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
+                }
+            }
+            None => failed.push(format!("{path}: not a recording of Talky")),
+        }
+    }
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(failed.join("; "))
+    }
 }
 
 /// Writes a transcript to a path the user chose in a save dialog.
@@ -472,8 +512,8 @@ fn open_recordings_cmd(app: &AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn open_recordings(_app: AppHandle) -> Result<(), String> {
-    let dir = state::recordings_dir();
+fn open_recordings(app: AppHandle) -> Result<(), String> {
+    let dir = state::recordings_dir_of(&app.state::<AppState>().settings.get());
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     #[cfg(target_os = "linux")]
     let cmd = ("xdg-open", dir.display().to_string());
@@ -585,6 +625,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
             pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, mic_test_start, mic_test_stop, tray_menu::tray_action,
+            list_recordings, delete_recordings,
             show_window, quit, open_recordings, update::update_check, update::update_download, update::update_install, update::update_open
         ])
         .setup(move |app| {
@@ -594,6 +635,24 @@ pub fn run() {
                 eprintln!("talky: tray unavailable: {e}");
             }
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
+            // The window is created hidden: it is shown once everything is ready, unless Windows started
+            // Talky at sign-in and the user asked for the tray only (the start entry passes `--autostart`).
+            let started_by_system = std::env::args().any(|a| a == "--autostart");
+            let settings = handle.state::<AppState>().settings.get();
+            if !(started_by_system && settings.autostart_hidden) {
+                if let Some(w) = handle.get_webview_window("main") {
+                    let _ = w.show();
+                }
+            }
+            // the start entry follows the saved switch (a moved or reinstalled program re-registers it)
+            if settings.autostart {
+                let h = handle.clone();
+                let _ = std::thread::Builder::new().name("talky-autostart".into()).spawn(move || {
+                    if !autostart::is_enabled().unwrap_or(false) && autostart::set(true) == Ok(true) {
+                        let _ = h.emit("talky", Msg::models_changed());
+                    }
+                });
+            }
             bar::start(&handle);
             update::start(&handle);  // the automatic update check, once a day
             eprintln!("talky: ready");

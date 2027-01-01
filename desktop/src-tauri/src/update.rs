@@ -61,7 +61,7 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-/// Looks for a newer release. With `automatic`, a found release is downloaded at once (Windows).
+/// Looks for a newer release. With `automatic` (the daily check after the start) an error stays quiet.
 /// The result reaches the window as `update` messages (state: checking | none | found | downloading |
 /// ready | error) and as the command's return value.
 pub async fn check(app: &AppHandle, automatic: bool) -> Result<Value, String> {
@@ -85,11 +85,8 @@ async fn check_inner(app: &AppHandle, automatic: bool) -> Result<Value, String> 
             let url = found.url.clone();
             *st.update.found.lock().unwrap_or_else(|e| e.into_inner()) = Some(found);
             eprintln!("talky: update found: {version}");
+            // the window shows the notice; the download starts when the user presses Update
             let _ = app.emit("talky", Msg::update("found", &version, None, None));
-            #[cfg(windows)]
-            if automatic {
-                download(app).await?;
-            }
             Ok(json!({ "found": true, "version": version, "url": url }))
         }
         Ok(None) => {

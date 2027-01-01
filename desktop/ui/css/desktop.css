@@ -1,12 +1,17 @@
 /* Talky desktop — the final studio design (Talky-desktop-ui-final): a Windows 11 style shell with its own
-   title bar, a glass sidebar rail, a stage with four views, pastel switches and word chips.
-   Layered on top of shared/app.css (whose variables are mapped to this palette below); the first-run
-   wizard keeps its own stylesheet (css/wizard.css). 100% CSP-safe, local-only, RTL/LTR (fa / en / ru). */
+   title bar, a glass sidebar rail that folds down to its icons, a stage with five views, pastel switches
+   and word chips. Layered on top of shared/app.css (whose variables are mapped to this palette below);
+   the 3-step wizard and the mascot come from that shared stylesheet. 100% CSP-safe, local-only,
+   RTL/LTR (fa / en / ru). */
 
 @font-face { font-family: "Vazirmatn"; src: url("../fonts/Vazirmatn-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Estedad"; src: url("../fonts/Estedad-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Shabnam"; src: url("../fonts/Shabnam-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shabnam"; src: url("../fonts/Shabnam-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
 
 :root,
 html[data-theme="light"] {
+  --font-ui-stack: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Vazirmatn", system-ui, sans-serif;
   --bg-outer: #e7eaf5;
   --bg-app: #f4f5fb;
   --sidebar-bg: rgba(255, 255, 255, 0.78);
@@ -111,43 +116,40 @@ html, body { height: 100%; overflow: hidden; }
 *::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); }
 
+/* the interface font (Settings): Vazirmatn by default */
+html[data-font="estedad"] { --font-ui-stack: "Estedad", "Vazirmatn", system-ui, sans-serif; }
+html[data-font="shabnam"] { --font-ui-stack: "Shabnam", "Vazirmatn", system-ui, sans-serif; }
+html[data-font="system"] { --font-ui-stack: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+
 body {
   margin: 0;
   min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px;
-  background:
-    radial-gradient(ellipse 65% 55% at 10% 10%, var(--lavender-soft), transparent 60%),
-    radial-gradient(ellipse 55% 50% at 92% 15%, var(--sky-soft), transparent 58%),
-    radial-gradient(ellipse 60% 55% at 80% 92%, var(--mint-soft), transparent 60%),
-    radial-gradient(ellipse 45% 40% at 18% 88%, var(--peach-soft), transparent 60%),
-    var(--bg-outer);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Vazirmatn", "Inter", system-ui, sans-serif;
+  background: var(--bg-app);
+  font-family: var(--font-ui-stack);
   color: var(--text);
   transition: background-color 260ms ease, color 260ms ease;
   -webkit-user-select: none;
   user-select: none;
 }
-/* the app's shell fills the window; the window has no frame of its own */
+/* native lists (the few popups the system draws) follow the theme */
+html[data-theme="dark"] { color-scheme: dark; }
+/* the app's shell is the window: no frame, no margin, no corner of its own */
 .shell {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: 100vh;
   min-height: 0;
-  border-radius: 20px;
   background: var(--bg-app);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--win-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: background-color 260ms ease, border-color 260ms ease;
+  transition: background-color 260ms ease;
 }
 
 /* ---- Windows 11 title bar: dragging on the bar, the caption buttons on the right in every direction ---- */
 .win-titlebar {
+  position: relative;
+  z-index: 110;  /* above the first-run wizard: the window stays movable while the wizard is open */
   height: 36px;
   flex-shrink: 0;
   display: flex;
@@ -200,7 +202,10 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: 232px 1fr;
+  transition: grid-template-columns 180ms ease;
 }
+/* the rail folded down to the icons of its sections */
+.shell.rail-collapsed .workspace { grid-template-columns: 62px 1fr; }
 
 /* ---- left sidebar rail ---- */
 .sidebar {
@@ -221,7 +226,31 @@ body {
   align-items: center;
   gap: 11px;
   padding: 2px 6px;
+  min-height: 42px;
 }
+.rail-toggle {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.rail-toggle:hover { background: var(--surface-soft); color: var(--text); }
+.shell.rail-collapsed .sidebar { padding-inline: 8px; align-items: center; }
+.shell.rail-collapsed .brand { justify-content: center; padding: 0; }
+.shell.rail-collapsed .brand-squircle, .shell.rail-collapsed .brand-meta { display: none; }
+.shell.rail-collapsed .nav-item { justify-content: center; padding: 10px 0; }
+.shell.rail-collapsed .nav-item > span:not(.nav-badge) { display: none; }
+.shell.rail-collapsed .nav-badge { position: absolute; inset-inline-end: 2px; inset-inline-start: auto; top: 2px; margin: 0; min-width: 15px; height: 15px; padding: 0 4px; font-size: 9px; display: grid; place-items: center; background: var(--lavender); color: #fff; }
+.shell.rail-collapsed .nav-item { position: relative; }
+.shell.rail-collapsed .privacy-left { display: none; }
+.shell.rail-collapsed .sidebar-foot { align-items: center; }
 .brand-squircle {
   width: 38px;
   height: 38px;
@@ -250,6 +279,7 @@ body {
 }
 
 .nav-stack { display: flex; flex-direction: column; gap: 3px; }
+.nav-stack .nav-item svg { width: 17px; height: 17px; }
 .nav-item {
   width: 100%;
   display: flex;
@@ -284,10 +314,14 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
+.nav-badge.hidden { display: none; }
+/* the shared sheet's .nav-badge is the phone tab bar's corner dot (absolute): here it is a counter at the row's end */
 .nav-badge {
+  position: static; inset: auto; min-width: 0; height: auto; display: inline-block; place-items: unset;
   margin-inline-start: auto;
   font-size: 10.5px;
   font-weight: 700;
+  line-height: 1.35;
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--lavender-soft);
@@ -909,26 +943,76 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
   text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast .toast-action { margin-inline-start: 10px; color: var(--lavender-deep); }
+#confirmDlg { z-index: 118; }
+.dlg-card { background: var(--surface-solid); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-lg); padding: 20px 22px; max-width: 380px; width: 100%; direction: inherit; }
+.dlg-card p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.8; color: var(--text); }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.toast.err .toast-action { color: #fff; }
+.follow-btn[aria-pressed="false"] { opacity: .42; }
 .toast.err { background: var(--peach-deep); color: #fff; }
 
-/* ---- the first-run wizard's dialog (its own look is css/wizard.css) ---- */
-.modal-backdrop {
-  position: fixed;
-  z-index: 100;
-  background: var(--backdrop);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-.modal-panel {
-  border-radius: 26px;
-  border: 1px solid var(--border);
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-  animation: modal-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes modal-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-#obModal .modal-panel { width: min(560px, 100%); }
+/* ---- the first-run wizard (shared/app.css): the same card as the website, on the window's own colours ---- */
+.wizard-overlay { z-index: 100; }
+.wz-card { background: var(--surface-solid); }
+.wz-card:focus { outline: none; }
+.wz-brand { font-size: 14.5px; }
+.wz-mic-row .psel { flex: 1; min-width: 0; }
+.wz-mic-row .psel > button { flex: 1; height: 36px; max-width: none; border-radius: 10px; border-color: var(--border); font-size: 13px; justify-content: space-between; }
+.wz-mic-row .psel .popover { width: 100%; }
+.status-chip.busy .dot { animation: chipSpin 900ms linear infinite; }
+.audio-strip:not(.show) { display: none; }  /* the shared stylesheet shows a strip without .hidden; here it is shown by .show */
+@keyframes chipSpin { to { transform: rotate(360deg); } }
+
+/* ---- the spoken language: a list in the app's own look (the installed languages, then "download") ---- */
+.lang-btn { max-width: 240px; background-image: none; padding-inline: 13px 11px; display: inline-flex; align-items: center; gap: 7px; }
+.lang-btn::after { content: ""; width: 7px; height: 7px; border-inline-end: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .7; margin-inline-start: 2px; }
+.popover, .psel .popover { background: var(--surface-solid); }
+.lang-pop { width: 300px; }
+.lang-pop .pop-item.dl { color: var(--lavender-deep); font-weight: 700; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; margin-top: 4px; }
+.lang-pop .pop-item.dim { color: var(--text-muted); }
+
+/* ---- a themed list in place of a native select (Settings) ---- */
+.psel { position: relative; display: inline-flex; }
+.psel > button { height: 34px; max-width: 220px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.psel > button::after { content: ""; width: 7px; height: 7px; border-inline-end: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .7; }
+.psel .popover { width: max-content; min-width: 100%; max-width: 280px; }
+.psel .popover .pop-item { white-space: normal; }
+.psel .pop-item.sel { background: var(--lavender-soft); color: var(--lavender-deep); }
+.seg-3 { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg-3 button { border: none; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.seg-3 button.active { background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 6px rgba(34, 40, 72, 0.08); }
+.s-path { flex-basis: 100%; font-size: 11px; color: var(--text-muted); direction: ltr; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mic-test-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mic-test-box .s-note { flex-basis: 100%; margin-top: 0; }
+.mic-level { width: 90px; height: 22px; display: inline-flex; align-items: center; gap: 3px; }
+.mic-level span { flex: 1; height: 100%; border-radius: 3px; background: var(--surface-hover); transform: scaleY(0.2); transform-origin: center; transition: transform 80ms linear, background-color 120ms; }
+.mic-level.on span { background: var(--lavender); }
+.mic-level.good span { background: var(--mint); }
+.mic-level.bad span { background: var(--peach); }
+
+/* ---- the Voices view: the recordings kept on this device ---- */
+.voices-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.voices-path { font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; min-width: 0; flex: 1; }
+.voices-tools { display: inline-flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.voice-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-inline-end: 2px; }
+.voice-item { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); transition: background-color 140ms ease, border-color 140ms ease; }
+.voice-item:hover { background: var(--surface-soft); }
+.voice-item.sel { border-color: var(--lavender); background: var(--lavender-soft); }
+.voice-item.playing { border-color: var(--mint); }
+.voice-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--lavender-deep); }
+.voice-play { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--lavender-soft); color: var(--lavender-deep); display: grid; place-items: center; cursor: pointer; }
+.voice-play:hover { background: var(--lavender); color: #fff; }
+.voice-item.playing .voice-play { background: var(--lavender); color: #fff; }
+.voice-name { font-size: 12.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; }
+.voice-meta { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.voice-empty { padding: 30px 10px; text-align: center; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+.voice-player { display: none; align-items: center; gap: 9px; flex-shrink: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.voice-player.show { display: flex; }
+#voiceNow { font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+#voiceTxtBtn { margin-inline-start: auto; }
+
+/* ---- a model's download inside its own card ---- */
+.m-track { flex-basis: 100%; height: 7px; border-radius: 999px; background: var(--surface-hover); overflow: hidden; }
+.m-fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--lavender), var(--sky)); transition: width 200ms linear; }
+.m-card.problem .m-fill { background: var(--peach); }

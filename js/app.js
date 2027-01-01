@@ -42,6 +42,17 @@ const $set = (k, d) => Settings.get(k, d);
 
 // ---------------------------------------------------------------- helpers
 // kind: "" | "err"; undoFn: shown as an Undo button; onExpire: called when the message goes away without undo
+// ---- the transcript follows its newest line: off with the switch, or paused while the user has scrolled up ----
+let followOn = (localStorage.getItem("talky.follow") ?? "1") === "1";
+let followPaused = false;
+function followText() {
+  const el = $("transcript");
+  if (el && followOn && !followPaused) el.scrollTop = el.scrollHeight;
+}
+function paintFollow() { $("followBtn").setAttribute("aria-pressed", String(followOn)); $("followBtn").title = t(followOn ? "followOn" : "followOff"); }
+$("followBtn").addEventListener("click", () => { followOn = !followOn; localStorage.setItem("talky.follow", followOn ? "1" : "0"); followPaused = false; paintFollow(); followText(); });
+$("transcript").addEventListener("scroll", () => { const el = $("transcript"); followPaused = el.scrollHeight - el.scrollTop - el.clientHeight > 40; }, { passive: true });
+
 function toast(msg, kind = "", undoFn = null, onExpire = null) {
   $("toastText").textContent = msg;
   $("toast").className = "toast show " + kind;
@@ -99,11 +110,11 @@ function onEvents(ev, { reset } = {}) {
     if (pendingFile.final) { dirty = true; return; }
     // a dropped file streams its commits into the live paragraph as they are decoded
     transcript.apply(ev.filter(e => e.type === "commit"));
-    view.sync(); updateStats(); scheduleSave();
+    view.sync(); updateStats(); followText(); scheduleSave();
     return;
   }
   transcript.apply(ev, { reset });
-  view.sync(); updateStats(); scheduleSave();
+  view.sync(); updateStats(); followText(); scheduleSave();
 }
 function onFileDone({ rtf, lang }) {
   const pf = pendingFile; pendingFile = null;
@@ -424,7 +435,7 @@ $("clearBtn").addEventListener("click", () => {
   if (recording) { recording.cleared = true; }
   transcript.paras = recording ? [recording.para] : [];
   if (recording) { recording.para.words.length = 0; recording.para.rev++; }
-  view.sync(); updateStats(); scheduleSave();
+  view.sync(); updateStats(); followText(); scheduleSave();
   toast(t("cleared"), "", () => { transcript.paras = prevParas; view.rebuild(); updateStats(); scheduleSave(); });
 });
 $("editBtn").addEventListener("click", () => {
@@ -915,6 +926,7 @@ function applyI18n() {
   document.documentElement.dir = isRTL() ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
+  paintFollow();
   $("langBtn").textContent = shortName(nextUI());
   wzTexts();
   $("langSearch").placeholder = t("searchLang"); $("langSearch").setAttribute("aria-label", t("searchLang"));

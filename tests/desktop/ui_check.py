@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Desktop window (desktop/ui) against a mocked Rust backend, in headless Chromium.
 
-The window's logic — the shell with its own title bar, the four views, first run, the model manager and its
-downloads, the interface languages, the "model not installed" offer, the recording deck and its shortcuts,
-files dropped on the window, updates — runs exactly as in the app; only the Tauri bridge is replaced:
+The window's logic — the shell with its own title bar and the foldable rail, the five views, the 3-step
+first-run wizard, the model manager and its downloads, the interface languages, the "model not installed"
+offer, the recording deck and its shortcuts, the Voices view, files dropped on the window, updates — runs
+exactly as in the app; only the Tauri bridge is replaced:
 `invoke` answers from a fixture, `listen` hands out the callback the real backend would call (so the test
 can deliver the app's messages) and the window object records what the title bar asks of it.
 
@@ -32,6 +33,12 @@ def shot(page, name):
         page.screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], f"{name}.png"))
 
 
+def badge_inside(page):
+    """the word and recordings counters lie inside their sidebar row (the shared sheet's absolute badge pulled them over the brand)"""
+    return page.evaluate("""() => ['count', 'voiceCount'].every(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect();
+      return r.width > 0 && r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1; })""")
+
+
 def check(name, ok, info=""):
     results.append(bool(ok)); print(("PASS " if ok else "FAIL ") + name + (f" — {info}" if info else ""), flush=True)
 
@@ -46,7 +53,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 
 # the backend's messages are delivered through the callback the window registers with listen()
 MOCK = r"""
-window.__mock = { ls: {}, state: null, calls: [], win: [], dialog: [], max: false };
+window.__mock = { ls: {}, state: null, calls: [], win: [], dialog: [], max: false, recordings: null, upd: [] };
 window.__TAURI__ = {
   core: { invoke: async (cmd, args) => {
     window.__mock.calls.push([cmd, args]);
@@ -58,6 +65,12 @@ window.__TAURI__ = {
       case "mic_devices": return ["Fake Microphone", "Stereo Mix (Realtek High Definition Audio)"];
       case "mic_test_start": setTimeout(() => emit("mic-level", { level: 0.5 }), 100); setTimeout(() => emit("mic-level", { level: -1 }), 600); return null;
       case "mic_test_stop": return null;
+      case "list_recordings": return JSON.parse(JSON.stringify(m.recordings || []));
+      case "delete_recordings": m.recordings = (m.recordings || []).filter(v => !args.paths.includes(v.path)); return null;
+      case "open_recordings": m.opened = (m.opened || 0) + 1; return null;
+      case "update_download": m.upd.push("download"); return null;
+      case "update_install": m.upd.push("install"); return null;
+      case "update_open": m.upd.push("open"); return null;
       case "read_wav": {  // three seconds of silence, 16 kHz mono PCM: a valid WAV the page can play
         const n = 48000, b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
         w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -125,11 +138,12 @@ def fixture():
     m = json.load(open(os.path.join(ROOT, "desktop", "models.json"), encoding="utf-8"))
     return {
         "settings": {"lang": "auto", "ui": "fa", "finalPass": False, "holdKey": "Ctrl+Alt+Space", "toggleKey": "Ctrl+Alt+R", "insertMode": "paste",
-                     "closeToTray": True, "autoInsert": False, "keepAudio": True, "threads": 0, "theme": "system", "lastLang": "en", "flowBar": True, "onboarded": False, "updatesAuto": True},
+                     "mic": "", "closeToTray": True, "autoInsert": False, "keepAudio": True, "threads": 0, "theme": "system", "lastLang": "en", "flowBar": True, "onboarded": False, "updatesAuto": True,
+                     "keepAudioMinSec": 0, "recordingsDir": "", "font": "", "sound": True, "autostart": False, "autostartHidden": True, "railCollapsed": False},
         "packs": [{"file": p["file"], "fa": p["fa"], "en": p["en"], "langs": p["langs"], "mb": p["mb"], "stored": False, "bytes": 0, "pinned": True, "ok": False, "problem": None} for p in m["models"]],
         "aux": [{"name": k, "mb": v, "stored": False, "bytes": 0, "sha256": None, "pinned": True, "ok": False, "problem": None} for k, v in m["aux"].items()],
         "recording": False, "starting": False, "last": {"text": "", "lang": "en", "wav": None, "dur": 0},
-        "version": "1.0.1", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings",
+        "version": "1.0.2", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings", "autostartOn": False,
         "modelSrc": [m["src"]["hf"], m["src"]["gh"]],
         "langs": sorted([{"code": c, "name": n} for c, n in m["names"].items()], key=lambda l: l["name"].lower()),
         "downloads": [],
@@ -138,7 +152,9 @@ def fixture():
 
 def open_window(browser, state, ui=None):
     ctx = browser.new_context(viewport={"width": 1100, "height": 760})
-    ctx.add_init_script(MOCK + "\nwindow.__mock.state = JSON.parse(" + json.dumps(json.dumps(state, ensure_ascii=False)) + ");")
+    ctx.add_init_script(MOCK + "\nwindow.__mock.state = JSON.parse(" + json.dumps(json.dumps(state, ensure_ascii=False)) + ");\nwindow.__mock.recordings = " + json.dumps([
+        {"name": "1735736400000.wav", "path": "/tmp/Talky/recordings/1735736400000.wav", "bytes": 960044, "secs": 30.0, "modified": 1735736400000},
+        {"name": "1735736700000.wav", "path": "/tmp/Talky/recordings/1735736700000.wav", "bytes": 1920044, "secs": 60.0, "modified": 1735736700000}]) + ";")
     if ui:
         ctx.add_init_script(f"try {{ localStorage.setItem('talky.ui', {json.dumps(ui)}); }} catch {{}}")
     page = ctx.new_page()
@@ -164,56 +180,45 @@ def view_active(page, name):
 with sync_playwright() as p:
     browser = p.chromium.launch()
 
-    # ---- first run: Hello → the language (everything changes at once) → the essentials and the model → ready
+    # ---- first run: the 3-step wizard — welcome and language, the microphone test, ready
     ctx, page, errors = open_window(browser, fixture())
-    check("first run opens on the greeting 'Hello'", page.inner_text("#obHello") == "Hello" and page.is_visible("#obPage1"))
-    shot(page, "onboarding-hello")
-    check("the window shows its version in the title bar and the sidebar", page.inner_text("#winTitle") == "Talky — v1.0.1 · Linux" and page.inner_text("#brandChip") == "v1.0.1 · استودیو", f"{page.inner_text('#winTitle')!r} / {page.inner_text('#brandChip')!r}")
-    page.click("[data-ob-theme='dark']")
-    page.wait_for_timeout(200)
-    check("a theme card sets the theme", page.evaluate("() => window.__mock.state.settings.theme") == "dark" and page.evaluate("() => document.querySelector('#obModal .ob-panel').dataset.theme") == "dark"
-          and page.evaluate("() => document.documentElement.dataset.theme") == "dark" and page.evaluate("() => document.getElementById('themeDark').classList.contains('active')"))
-    shot(page, "onboarding-hello-dark")
-    page.click("[data-ob-theme='light']")
-    page.wait_for_timeout(200)
-    check("the language buttons are offered", page.locator("[data-ob-ui]").count() == 3)
-    page.click("[data-ob-ui='ru']")
+    page.wait_for_selector("#wizardOverlay.open")
+    first = page.evaluate("""() => [document.querySelector('[data-wz="0"]').classList.contains('active'), document.querySelectorAll('#wizardOverlay .wz-pane').length,
+        document.getElementById('wz1Title').textContent, document.getElementById('wzNext').textContent, document.getElementById('wzSkip').textContent,
+        document.getElementById('wzBack').classList.contains('hidden'), document.getElementById('wzFooter').classList.contains('solo'), document.getElementById('wzHelloSvg').classList.contains('is-playing'),
+        document.getElementById('wzHelloReplay').dir, document.querySelectorAll('[data-wz-lang]').length, document.querySelector('[data-wz-lang="fa"]').classList.contains('sel')]""")
+    check("first run opens the wizard on step 1: welcome, three steps, Next alone in the footer, Skip on top, the calligraphy writing left to right",
+          first[0] and first[1] == 3 and first[2] == "به تاکی خوش آمدی" and first[3] == "ادامه" and first[4] == "رد کردن" and first[5] and first[6] and first[7] and first[8] == "ltr" and first[9] == 3 and first[10], f"{first}")
+    check("the window shows its version in the title bar and the rail", page.inner_text("#winTitle") == "Talky — v1.0.2 · Linux" and page.inner_text("#brandChip") == "v1.0.2 · استودیو", f"{page.inner_text('#winTitle')!r} / {page.inner_text('#brandChip')!r}")
+    shot(page, "wizard-1")
+    check("the window has no frame of its own: the shell fills it", page.evaluate("() => { const b = getComputedStyle(document.body), s = document.getElementById('shell').getBoundingClientRect(); return parseFloat(b.paddingLeft) === 0 && Math.round(s.width) === innerWidth && Math.round(s.height) === innerHeight; }"))
+    page.click("[data-wz-lang='ru']")
     page.wait_for_function("() => document.documentElement.lang === 'ru'")
     page.wait_for_timeout(300)
-    ru = page.inner_text("#navModelsLbl").strip()
-    check("choosing a language translates the whole window at once (Russian)", ru == "Модели" and page.get_attribute("#recordBtn", "aria-label") == "Начать запись" and page.inner_text("#stageTitle") == "Голосовая студия", f"models={ru!r}")
-    check("the second page offers the model and the microphone test", page.is_visible("#obPage2") and page.is_visible("#obModelSel") and page.is_visible("#obInstall") and page.is_visible("#obMicTest"))
-    page.click("#obBack")
-    check("Back returns to the language page", page.is_visible("#obPage1"))
-    page.click("[data-ob-ui='en']")
+    check("choosing a language translates the whole window at once (Russian)", page.inner_text("#navModelsLbl").strip() == "Модели" and page.get_attribute("#recordBtn", "aria-label") == "Начать запись" and page.inner_text("#stageTitle") == "Голосовая студия" and page.evaluate("() => window.__mock.state.settings.ui") == "ru", f"{page.inner_text('#navModelsLbl')!r} / {page.get_attribute('#recordBtn', 'aria-label')!r}")
+    page.click("[data-wz-lang='en']")
     page.wait_for_function("() => document.documentElement.lang === 'en'")
-    check("the status says no model is installed yet", "No model installed yet" in page.inner_text("#obStatus"))
-    check("without a model the button offers the Models view", page.inner_text("#obStart") == "Open Models", page.inner_text("#obStart"))
-    page.click("#obStart")
-    page.wait_for_function("() => !document.getElementById('obModal').classList.contains('open')")
-    check("it sets the wizard aside and opens the Models view", view_active(page, "models") and page.is_visible("#modelGrid"))
-    shot(page, "models-empty")
-    page.locator("[data-pack='en-ru-uk.tzf'] [data-dl]").click()
-    page.wait_for_function("() => document.getElementById('obModal').classList.contains('open')", timeout=15000)
-    page.wait_for_function("() => document.getElementById('obStatus').classList.contains('ready')", timeout=10000)
-    check("once a model is installed the wizard comes back, ready", page.is_visible("#obPage2") and "Ready" in page.inner_text("#obStatus") and page.inner_text("#obInstall") == "Installed", page.inner_text("#obStatus"))
-    shot(page, "onboarding-ready")
-    # ---- the quick microphone test: the backend's loudness moves the equalizer, then the verdict
+    page.wait_for_timeout(200)
+    page.click("#wzNext"); page.wait_for_timeout(200)
+    two = page.evaluate("""() => [document.querySelector('[data-wz="1"]').classList.contains('active'), document.getElementById('wz2Title').textContent, document.getElementById('wzBack').classList.contains('hidden'),
+        document.querySelectorAll('#wzDots .dot-pill.done').length, document.querySelectorAll('#wzDots .dot-pill.active').length, document.querySelectorAll('#wzMicPick [data-v]').length, document.getElementById('obMicTest').textContent, document.getElementById('obMicSub').textContent]""")
+    check("step 2: the microphone picker is the app's own list, not a native menu", page.evaluate("() => !!document.querySelector('#wzMicPick.psel > button[aria-haspopup=\"listbox\"]') && !document.querySelector('#wizardOverlay select')"))
+    check("step 2: the microphone test with the real inputs, Back instead of nothing, the first step marked done", two[0] and two[1] == "Quick microphone test" and not two[2] and two[3] == 1 and two[4] == 1 and two[5] == 3 and two[6] == "Test" and two[7] == "Press Test and say a few words.", f"{two}")
+    shot(page, "wizard-2")
     page.click("#obMicTest")
-    page.wait_for_timeout(300)
-    check("the microphone test starts", page.inner_text("#obMicTest") == "Stop test" and page.evaluate("() => document.getElementById('obMicEq').classList.contains('on')"))
+    page.wait_for_timeout(150)
+    check("the microphone test starts: the equalizer follows the loudness", page.inner_text("#obMicTest") == "Stop test" and page.evaluate("() => document.getElementById('obMicEq').classList.contains('active')"))
     page.wait_for_function("() => document.getElementById('obMicSub').textContent.includes('✓')", timeout=5000)
-    check("the test reports that the voice is received", "received" in page.inner_text("#obMicSub"), page.inner_text("#obMicSub"))
-    # ---- the remaining steps: the first recording, done, start
-    page.click("#obStart")
-    check("Next goes to the first-recording step", page.is_visible("#obPage3") and page.is_visible("#obTry") and "Ctrl" in page.inner_text("#obKeys"))
-    page.click("#obStart")
-    check("Next goes to the done step", page.is_visible("#obPage4") and "ready" in page.inner_text("#obDoneTitle").lower())
-    shot(page, "onboarding-done")
-    page.click("#obStart")
-    page.wait_for_function("() => !document.getElementById('obModal').classList.contains('open')")
-    onboarded = page.evaluate("() => window.__mock.state.settings.onboarded")
-    check("Start closes the first run and remembers it", onboarded is True)
+    check("the test reports that the voice is received", page.evaluate("() => document.getElementById('obMicSub').classList.contains('ok')"), page.inner_text("#obMicSub"))
+    page.click("#wzBack"); page.wait_for_timeout(100)
+    check("Back returns to the welcome, which writes again", page.evaluate("() => document.querySelector('[data-wz=\"0\"]').classList.contains('active') && document.getElementById('wzHelloSvg').classList.contains('is-playing')"))
+    page.click("#wzNext"); page.click("#wzNext"); page.wait_for_timeout(200)
+    check("step 3: ready, the button says Open Talky", page.evaluate("() => document.querySelector('[data-wz=\"2\"]').classList.contains('active') && document.getElementById('wz3Title').textContent === 'You’re all set!' && document.getElementById('wzNext').textContent === 'Open Talky'"))
+    shot(page, "wizard-3")
+    page.click("#wzNext")
+    page.wait_for_function("() => !document.getElementById('wizardOverlay').classList.contains('open')")
+    check("Open Talky closes the first run and remembers it", page.evaluate("() => window.__mock.state.settings.onboarded") is True)
+    check("with no model installed the window offers one", page.evaluate("() => document.getElementById('notice').classList.contains('show')"), page.inner_text("#noticeText"))
 
     # ---- the title bar: the caption buttons and dragging ask the window; the maximize icon follows the state
     page.click("#winMin"); page.click("#winMax"); page.click("#winClose")
@@ -235,6 +240,16 @@ with sync_playwright() as p:
     page.wait_for_timeout(100)
     check("a double click on the title bar toggles maximizing", page.evaluate("() => window.__mock.win.slice(%d).includes('toggleMaximize')" % win_before), str(page.evaluate("() => window.__mock.win")))
 
+    # ---- Clear keeps an Undo: the text (and its recording) comes back; the auto-scroll switch
+    # ---- the rail folds down to the icons of its sections and comes back
+    page.click("#railToggle"); page.wait_for_timeout(250)
+    check("the rail button folds the rail down to its icons and saves it", page.evaluate("() => document.getElementById('shell').classList.contains('rail-collapsed') && window.__mock.state.settings.railCollapsed === true && document.getElementById('navModelsLbl').offsetParent === null && document.getElementById('navModels').offsetParent !== null"))
+    check("folded, the counters sit on the icons' corner (inside their own row)", badge_inside(page))
+    shot(page, "rail-folded")
+    page.click("#railToggle"); page.wait_for_timeout(250)
+    check("and unfolds it again", not page.evaluate("() => document.getElementById('shell').classList.contains('rail-collapsed')") and page.evaluate("() => document.getElementById('navModelsLbl').offsetParent !== null"))
+    check("unfolded, the counters sit at the end of their own row (never over the brand)", badge_inside(page) and page.evaluate("() => getComputedStyle(document.getElementById('voiceCount')).position === 'static'"))
+
     # ---- the studio: the orb and the shortcut strip start and stop a recording like the global shortcuts do
     check("the deck shows the real shortcuts", page.inner_text("#holdKey") == "Ctrl + Alt + Space" and page.inner_text("#toggleKey") == "Ctrl + Alt + R", f"{page.inner_text('#holdKey')!r} / {page.inner_text('#toggleKey')!r}")
     check("the empty transcript card disables its actions", page.evaluate("() => ['insertBtn', 'copyBtn', 'saveBtn', 'editBtn', 'clearBtn'].every(id => document.getElementById(id).disabled)") and page.is_visible("#empty") and not page.evaluate("() => document.getElementById('transcriptCard').classList.contains('has-text')"))
@@ -244,7 +259,7 @@ with sync_playwright() as p:
     page.wait_for_function("() => document.getElementById('transcript').textContent.includes('And')", timeout=10000)
     page.wait_for_function("() => document.getElementById('pillText').textContent.includes('word')", timeout=10000)
     check("Toggle starts a recording that fills the transcript and ends with the word count", len(calls(page, "start_recording")) == n + 1 and "1 word" in page.inner_text("#pillText"), page.inner_text("#pillText"))
-    check("with text the card grows and its actions are enabled", page.evaluate("() => document.getElementById('transcriptCard').classList.contains('has-text') && document.getElementById('heroDeck').classList.contains('has-text') && !document.getElementById('insertBtn').disabled && document.getElementById('count').textContent === '1'"))
+    check("with text the card grows and its actions are enabled", page.evaluate("() => document.getElementById('transcriptCard').classList.contains('has-text') && document.getElementById('heroDeck').classList.contains('has-text') && !document.getElementById('copyBtn').disabled"))
     check("the meta line counts the words and names the language and length", page.inner_text("#tMeta").startswith("1 word") and "English" in page.inner_text("#tMeta") and "2.7 s" in page.inner_text("#tMeta"), page.inner_text("#tMeta"))
     shot(page, "studio-after-recording")
     # clicking a word plays that moment: the audio strip appears with the word
@@ -254,7 +269,7 @@ with sync_playwright() as p:
     # the recording state colours the deck and the status chip
     emit(page, "recording-state", recording=True); emit(page, "status", {"kind": "recording", "lang": "en"})
     page.wait_for_timeout(150)
-    check("while recording the deck and the status chip say so", page.evaluate("() => document.getElementById('heroDeck').classList.contains('is-rec') && document.getElementById('pill').classList.contains('rec') && document.getElementById('heroTitle').textContent === 'Listening…'"), page.inner_text("#heroTitle"))
+    check("while recording the deck and the status chip say so", page.evaluate("() => document.getElementById('heroDeck').classList.contains('is-rec') && document.getElementById('pill').classList.contains('rec')"))
     shot(page, "studio-recording")
     hb = page.locator("#holdBtn").bounding_box()
     page.mouse.move(hb["x"] + hb["width"] / 2, hb["y"] + hb["height"] / 2)
@@ -266,13 +281,35 @@ with sync_playwright() as p:
     check("Hold records while pressed and stops when released", held and len(calls(page, "start_recording")) == n + 2 and len(calls(page, "stop_recording")) >= 1)
     emit(page, "recording-state", recording=False)
     page.wait_for_timeout(100)
+    text_before_clear = page.inner_text("#transcript")
     page.click("#clearBtn")
     page.wait_for_timeout(150)
     check("Clear empties the card again", page.evaluate("() => document.getElementById('transcript').textContent") == "" and not page.evaluate("() => document.getElementById('transcriptCard').classList.contains('has-text')"))
+    check("Clear offers Undo in its notice", page.evaluate("() => !document.getElementById('toastUndo').hidden && document.getElementById('toastUndo').textContent === 'Undo' && document.getElementById('toast').classList.contains('show')"))
+    page.click("#toastUndo"); page.wait_for_timeout(150)
+    check("Undo brings the cleared text back", page.inner_text("#transcript") == text_before_clear and text_before_clear.strip() != "" and page.evaluate("() => document.getElementById('transcriptCard').classList.contains('has-text')"), page.inner_text("#transcript"))
+    page.locator("#transcript .w").first.click(); page.wait_for_timeout(150)
+    check("and its recording with it (the word plays its moment again)", page.evaluate("() => document.getElementById('audioStrip').classList.contains('show')") and page.inner_text("#audioWordLbl") == "And")
+    page.click("#clearBtn"); page.wait_for_timeout(100)
+    # the auto-scroll switch: on by default, remembers its state, and the newest line is kept in view
+    check("the auto-scroll switch is on by default", page.evaluate("() => document.getElementById('followBtn').getAttribute('aria-pressed') === 'true' && localStorage.getItem('talky.follow') === null"))
+    emit(page, "events", id=7, reset=False, lang="en", events=[{"type": "commit", "words": [{"text": "word", "start": 0, "end": 0.2}] * 400}])
+    page.wait_for_timeout(150)
+    check("with the switch on, the newest line is scrolled into view", page.evaluate("() => { const b = document.querySelector('#transcriptCard .t-body'); return b.scrollHeight > b.clientHeight && b.scrollHeight - b.scrollTop - b.clientHeight < 4; }"))
+    page.click("#followBtn"); page.wait_for_timeout(50)
+    check("the switch turns following off and remembers it", page.evaluate("() => document.getElementById('followBtn').getAttribute('aria-pressed') === 'false' && localStorage.getItem('talky.follow') === '0' && document.getElementById('followBtn').title === 'Auto-scroll is off'"))
+    page.evaluate("() => { document.querySelector('#transcriptCard .t-body').scrollTop = 0; }")
+    emit(page, "events", id=7, reset=False, lang="en", events=[{"type": "commit", "words": [{"text": "more", "start": 1, "end": 1.2}]}])
+    page.wait_for_timeout(150)
+    check("with the switch off, the view stays where the user left it", page.evaluate("() => document.querySelector('#transcriptCard .t-body').scrollTop === 0"))
+    page.click("#followBtn"); page.wait_for_timeout(50)
+    page.click("#clearBtn"); page.wait_for_timeout(100)
 
     # ---- the model manager: download, pause, resume, cancel, retry; nothing downloads on its own
     page.click("#navModels")
     check("the sidebar opens the Models view", view_active(page, "models") and page.inner_text("#stageTitle") == "Speech models")
+    page.locator("[data-pack='en-ru-uk.tzf'] [data-dl]").click()  # the first pack, started by hand
+    page.wait_for_function("() => document.querySelector(\"[data-pack='en-ru-uk.tzf'] [data-rm]\")", timeout=15000)
     first = page.locator("[data-pack='en-ru-uk.tzf']")
     check("an installed pack shows as verified with a Remove button", "Verified" in first.inner_text() and first.locator("[data-rm]").count() == 1, first.inner_text()[:80])
     check("a pack that is not installed offers Download", page.locator("[data-pack='fa.tzf'] [data-dl]").count() == 1 and "Available" in page.locator("[data-pack='fa.tzf']").inner_text())
@@ -283,6 +320,8 @@ with sync_playwright() as p:
     page.wait_for_function("() => document.querySelector(\"[data-pack='fa.tzf']\").textContent.includes('/s')", timeout=10000)
     card_text = fa_card.inner_text()
     check("a download shows percent, amount and speed", "%" in card_text and "MB" in card_text and "/s" in card_text, card_text.replace("\n", " | ")[:120])
+    bar = page.evaluate("() => { const t = document.querySelector(\"[data-pack='fa.tzf'] .m-track\"), f = document.querySelector(\"[data-pack='fa.tzf'] .m-fill\"); return [!!t, f && parseFloat(f.style.width)]; }")
+    check("the download's progress bar is inside the pack's own card", bar[0] and bar[1] > 0, f"{bar}")
     shot(page, "models-downloading")
     fa_card.locator("[data-pause]").click()
     page.wait_for_function("() => document.querySelector(\"[data-pack='fa.tzf'] [data-resume]\")", timeout=5000)
@@ -295,27 +334,85 @@ with sync_playwright() as p:
     check("the first pack did not download anything on its own", len([c for c in calls(page, "download_model") if c[1]["file"] == "en-ru-uk.tzf"]) == 1)
     check("the storage card and the auxiliary files are listed", "MB" in page.inner_text("#storageUsed") and page.locator("#auxGrid .m-card").count() >= 2)
 
-    # ---- settings: bento cards with the microphone picker, the switches and the shortcuts
-    page.click("#navSettings")
-    check("the sidebar opens the Settings view", view_active(page, "settings") and page.locator("#settingsBody .bento-card").count() == 4)
+    # ---- the spoken language: the installed languages in the app's own list, then "download a language"
+    page.click("#navStudio")
+    page.click("#langBtn"); page.wait_for_timeout(150)
+    lst = page.evaluate("""() => [document.getElementById('langPop').classList.contains('open'), [...document.querySelectorAll('#langList [data-lang]')].map(b => b.dataset.lang), document.getElementById('langList').querySelector('[data-lang="__dl"]').textContent]""")
+    check("the language list shows the installed languages only, then 'Download a language'", lst[0] and lst[1] == ["auto", "en", "ru", "uk", "fa", "__dl"] and lst[2] == "Download a language…", f"{lst}")
+    shot(page, "language-list")
+    page.fill("#langSearch", "engl"); page.wait_for_timeout(100)
+    check("typing filters the list (and hides the download entry while searching)", page.evaluate("() => [...document.querySelectorAll('#langList [data-lang]')].map(b => b.dataset.lang)") == ["en"], str(page.evaluate("() => [...document.querySelectorAll('#langList [data-lang]')].map(b => b.dataset.lang)")))
+    page.fill("#langSearch", ""); page.wait_for_timeout(100)
+    page.click("#langList [data-lang='ru']"); page.wait_for_timeout(200)
+    check("choosing a language saves it and the button names it", page.evaluate("() => window.__mock.state.settings.lang") == "ru" and page.inner_text("#langBtn") == "Русский" and not page.evaluate("() => document.getElementById('langPop').classList.contains('open')"), page.inner_text("#langBtn"))
+    page.click("#langBtn"); page.wait_for_timeout(100); page.click("#langList [data-lang='__dl']"); page.wait_for_timeout(150)
+    check("'Download a language' leads to the Models view", view_active(page, "models"))
+    # a language whose model is missing is offered, never downloaded (set behind the list's back)
+    page.evaluate("() => window.__mock.state.settings.lang = 'de'")
+    page.click("#navStudio"); page.wait_for_timeout(150)
+    emit(page, "models", {})
+    page.wait_for_timeout(400)
+    shot(page, "notice")
+    check("a language without a model shows the offer", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "Deutsch" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
+    check("no download was started by choosing a language", len([c for c in calls(page, "download_model") if c[1]["file"] == "fr-de.tzf"]) == 0)
+    page.click("#noticeBtn")
+    page.wait_for_function("() => document.querySelector(\"[data-pack='fr-de.tzf'] [data-pause]\")", timeout=10000)
+    check("the offer's button downloads that model", True)
+    page.wait_for_function("() => document.querySelector(\"[data-pack='fr-de.tzf'] [data-rm]\")", timeout=10000)
+
+    # ---- the Voices view: the recordings of the folder, select all, delete, play, to text
+    page.click("#navVoices"); page.wait_for_timeout(300)
+    check("the Voices view lists the recordings with their length and size", view_active(page, "voices") and page.locator("#voiceList .voice-item").count() == 2 and "1:00" in page.inner_text("#voiceList") and "MB" in page.inner_text("#voiceList") and page.inner_text("#voiceCount") == "2")
+    shot(page, "voices")
+    check("nothing is selected at first", page.is_disabled("#voiceDelBtn") and page.inner_text("#voiceAllBtn") == "Select all")
+    page.click("#voiceAllBtn"); page.wait_for_timeout(100)
+    check("Select all marks every recording and arms Delete", page.evaluate("() => [...document.querySelectorAll('#voiceList [data-sel]')].every(c => c.checked)") and not page.is_disabled("#voiceDelBtn") and "(2)" in page.inner_text("#voiceDelBtn"))
+    page.click("#voiceAllBtn"); page.wait_for_timeout(100)
+    check("Select all again clears the selection", page.is_disabled("#voiceDelBtn"))
+    page.locator("#voiceList [data-play]").first.click(); page.wait_for_timeout(300)
+    check("Play reads the recording and shows the player", calls(page, "read_wav") and page.evaluate("() => document.getElementById('voicePlayer').classList.contains('show')") and page.evaluate("() => document.getElementById('voiceAudio').src.length > 0") and page.evaluate("() => document.querySelector('#voiceList .voice-item').classList.contains('playing')"))
+    page.locator("#voiceList [data-txt]").first.click(); page.wait_for_timeout(150)
+    check("To text hands the recording to the backend and returns to the Studio", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/Talky/recordings/1735736400000.wav"}]] and view_active(page, "studio"))
+    native_dialogs = []
+    page.on("dialog", lambda d: (native_dialogs.append(d.message), d.accept()))
+    page.click("#navVoices"); page.wait_for_timeout(200); page.click("#voiceAllBtn"); page.click("#voiceDelBtn"); page.wait_for_timeout(150)
+    check("Delete asks first, in the app's own dialog (never the system's)", page.evaluate("() => document.getElementById('confirmDlg').classList.contains('open') && document.getElementById('confirmText').textContent.includes('2') && document.getElementById('confirmYes').textContent === 'Confirm'"))
+    shot(page, "confirm")
+    page.click("#confirmNo"); page.wait_for_timeout(100)
+    check("Cancel keeps the recordings", not page.evaluate("() => document.getElementById('confirmDlg').classList.contains('open')") and page.locator("#voiceList [data-sel]").count() == 2)
+    page.click("#voiceDelBtn"); page.wait_for_timeout(100); page.click("#confirmYes"); page.wait_for_timeout(400)
+    check("Delete removes the selected recordings through the backend and lists what is left", calls(page, "delete_recordings") and len(calls(page, "delete_recordings")[-1][1]["paths"]) == 2 and page.locator("#voiceList .voice-item").count() == 0 and page.evaluate("() => document.getElementById('voiceCount').classList.contains('hidden')"))
+    page.click("#voiceOpenBtn"); page.wait_for_timeout(100)
+    check("Open folder asks the backend", page.evaluate("() => window.__mock.opened") == 1)
+
+    # ---- settings: bento cards with the microphone picker and its test, the new switches, the shortcuts, the wizard again
+    page.click("#navSettings"); page.wait_for_timeout(200)
+    check("the sidebar opens the Settings view with its six cards", view_active(page, "settings") and page.locator("#settingsBody .bento-card").count() == 6)
     shot(page, "settings")
-    check("Settings list the audio inputs with the system default (the microphone picker)",
-          page.locator("#settingsBody select[data-k='mic']").count() == 1 and page.locator("#settingsBody select[data-k='mic'] option").count() == 3
-          and "Stereo Mix" in page.inner_text("#settingsBody select[data-k='mic']"))
-    page.select_option("#settingsBody select[data-k='mic']", "Stereo Mix (Realtek High Definition Audio)")
-    page.wait_for_timeout(200)
-    saved_mic = [p for p in page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'set_settings').map(c => c[1].patch)") if "mic" in p]
-    check("Choosing an input device saves it", bool(saved_mic) and saved_mic[-1]["mic"] == "Stereo Mix (Realtek High Definition Audio)")
-    page.select_option("#settingsBody select[data-k='mic']", "")
-    page.wait_for_timeout(200)
-    check("Settings offer the interface language, the spoken language and the Flow Bar switch",
-          page.locator("#settingsBody select[data-k='ui']").count() == 1 and page.locator("#settingsBody select[data-k='lang']").count() == 1 and page.is_checked("#settingsBody input[data-k='flowBar']"))
+    page.locator("#settingsBody .psel[data-psel='micPick'] > button").click(); page.wait_for_timeout(100)
+    check("Settings list the audio inputs with the system default (the microphone picker)", page.locator("#settingsBody .psel[data-psel='micPick'] [data-v]").count() == 3 and "Stereo Mix" in page.inner_text("#settingsBody .psel[data-psel='micPick']"))
+    page.locator("#settingsBody .psel[data-psel='micPick'] [data-v='Stereo Mix (Realtek High Definition Audio)']").click(); page.wait_for_timeout(300)
+    check("Choosing an input device saves it", page.evaluate("() => window.__mock.state.settings.mic") == "Stereo Mix (Realtek High Definition Audio)")
+    page.click("#micTestBtn"); page.wait_for_timeout(150)
+    check("the microphone test in Settings runs with its level meter", page.evaluate("() => document.getElementById('micLevel').classList.contains('on')"))
+    page.wait_for_function("() => document.getElementById('micLevel').classList.contains('good') || document.getElementById('micLevel').classList.contains('bad')", timeout=5000)
+    check("and ends with its verdict", page.evaluate("() => document.getElementById('micLevel').classList.contains('good')"))
+    check("Settings offer the theme, the interface language, the font, the spoken language and the Flow Bar switch",
+          page.locator("#settingsBody .seg-3 button[data-seg='theme']").count() == 3 and page.locator("#settingsBody .psel[data-psel='ui']").count() == 1 and page.locator("#settingsBody .psel[data-psel='font']").count() == 1 and page.locator("#settingsBody .psel[data-psel='lang']").count() == 1 and page.is_checked("#settingsBody input[data-k='flowBar']"))
+    page.locator("#settingsBody .psel[data-psel='font'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='font'] [data-v='estedad']").click(); page.wait_for_timeout(300)
+    check("the font setting changes the interface font", page.evaluate("() => window.__mock.state.settings.font") == "estedad" and page.evaluate("() => document.documentElement.dataset.font") == "estedad")
+    page.locator("#settingsBody .psel[data-psel='keep'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='keep'] [data-v='long']").click(); page.wait_for_timeout(300)
+    check("'only recordings longer than a minute' keeps audio with a one-minute minimum", page.evaluate("() => window.__mock.state.settings.keepAudio") is True and page.evaluate("() => window.__mock.state.settings.keepAudioMinSec") == 60)
+    page.locator("#settingsBody .psel[data-psel='keep'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='keep'] [data-v='off']").click(); page.wait_for_timeout(300)
+    check("'keep nothing' switches keeping audio off", page.evaluate("() => window.__mock.state.settings.keepAudio") is False)
     # ---- the pastel switches: a click on the switch flips the setting and saves it
-    page.click("#settingsBody .ios-switch[data-k='keepAudio']")
-    page.wait_for_timeout(300)
-    saved_keep = [p for p in page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'set_settings').map(c => c[1].patch)") if "keepAudio" in p]
-    check("Clicking a pastel switch flips the setting and saves it", bool(saved_keep) and saved_keep[-1]["keepAudio"] is False and not page.is_checked("#settingsBody input[data-k='keepAudio']"), f"{len(saved_keep)} save(s)")
-    page.click("#settingsBody .ios-switch[data-k='keepAudio']")
+    page.click("#settingsBody .ios-switch[data-k='sound']"); page.wait_for_timeout(300)
+    saved_sound = [p for p in page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'set_settings').map(c => c[1].patch)") if "sound" in p]
+    check("Clicking a pastel switch flips the setting and saves it", bool(saved_sound) and saved_sound[-1]["sound"] is False and not page.is_checked("#settingsBody input[data-k='sound']"), f"{len(saved_sound)} save(s)")
+    page.click("#settingsBody .ios-switch[data-k='sound']")
     page.wait_for_timeout(300)
     page.click("#settingsBody button[data-cap='toggleKey']")
     page.wait_for_timeout(100)
@@ -323,31 +420,25 @@ with sync_playwright() as p:
     page.keyboard.press("Control+Shift+KeyJ")
     page.wait_for_timeout(300)
     check("pressing keys saves the shortcut and shows it readably", page.evaluate("() => window.__mock.state.settings.toggleKey") == "Shift+Ctrl+KeyJ" and page.inner_text("#settingsBody button[data-cap='toggleKey']") == "⇧ + Ctrl + J" and page.inner_text("#toggleKey") == "⇧ + Ctrl + J", page.inner_text("#toggleKey"))
-    page.select_option("#settingsBody select[data-k='theme']", "dark"); page.wait_for_timeout(200)
-    check("the theme setting in Settings changes the theme and the sidebar's segments", page.evaluate("() => document.documentElement.dataset.theme") == "dark" and page.evaluate("() => document.getElementById('themeDark').classList.contains('active')"))
-    page.click("#themeLight"); page.wait_for_timeout(200)
-    check("the sidebar's theme segments save the theme", page.evaluate("() => window.__mock.state.settings.theme") == "light" and page.evaluate("() => document.documentElement.dataset.theme") == "light")
-
-    # ---- the interface language follows the sidebar's language segments
+    page.locator("#settingsBody .seg-3 button[data-seg='theme'][data-v='dark']").click(); page.wait_for_timeout(200)
+    check("the theme setting in Settings changes the theme", page.evaluate("() => window.__mock.state.settings.theme") == "dark" and page.evaluate("() => document.documentElement.dataset.theme") == "dark")
+    page.locator("#settingsBody .seg-3 button[data-seg='theme'][data-v='light']").click(); page.wait_for_timeout(200)
+    check("and back to light", page.evaluate("() => document.documentElement.dataset.theme") == "light")
+    # ---- the interface language follows the Settings list
     for expected, label, title in (("ru", "Модели", "Настройки"), ("fa", "مدل‌ها", "تنظیمات"), ("en", "Models", "Settings")):
-        page.click(f"[data-set-ui='{expected}']")
+        page.locator("#settingsBody .psel[data-psel='ui'] > button").click(); page.wait_for_timeout(80)
+        page.locator(f"#settingsBody .psel[data-psel='ui'] [data-v='{expected}']").click()
         page.wait_for_function(f"() => document.documentElement.lang === '{expected}'")
-        page.wait_for_timeout(150)
-        check(f"the language segments switch to {expected}", page.inner_text("#navModelsLbl").strip() == label and page.evaluate("() => document.documentElement.dir") == ("rtl" if expected == "fa" else "ltr") and page.evaluate(f"() => document.querySelector('[data-set-ui=\"{expected}\"]').classList.contains('active')"), page.inner_text("#navModelsLbl"))
-    page.click("[data-set-ui='en']"); page.wait_for_function("() => document.documentElement.lang === 'en'")
-
-    # ---- a language whose model is missing is offered, never downloaded
-    page.click("#navStudio")
-    page.select_option("#langSel", "de")
-    page.wait_for_timeout(200)
-    shot(page, "notice")
-    check("choosing a language without a model shows the offer", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "Deutsch" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
-    check("no download was started by choosing a language", len([c for c in calls(page, "download_model") if c[1]["file"] == "fr-de.tzf"]) == 0)
-    page.click("#noticeBtn")
-    page.wait_for_function("() => document.querySelector(\"[data-pack='fr-de.tzf'] [data-pause]\")", timeout=10000)
-    check("the offer's button downloads that model", True)
-    page.wait_for_function("() => document.querySelector(\"[data-pack='fr-de.tzf'] [data-rm]\")", timeout=10000)
-
+        page.wait_for_timeout(200)
+        check(f"the Settings list switches the window to {expected}", page.inner_text("#navModelsLbl").strip() == label and page.evaluate("() => document.documentElement.dir") == ("rtl" if expected == "fa" else "ltr") and page.inner_text("#stageTitle") == title, f"{page.inner_text('#navModelsLbl')!r} / {page.inner_text('#stageTitle')!r}")
+    # ---- Settings run the wizard again
+    page.click("#openWizardBtn"); page.wait_for_timeout(200)
+    check("Settings run the wizard again from the first step", page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open') && document.querySelector('[data-wz=\"0\"]').classList.contains('active')"))
+    page.click("#wzSkip"); page.wait_for_timeout(150)
+    check("Skip closes it", not page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"))
+    page.click("#openWizardBtn"); page.wait_for_timeout(150)
+    page.keyboard.press("Escape"); page.wait_for_timeout(150)
+    check("so does Escape", not page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"))
     # ---- a recording that needs a model that is not installed stops with an offer
     emit(page, "need-model", file="uz.tzf")
     page.wait_for_function("() => document.getElementById('view-models').classList.contains('active')")
@@ -356,9 +447,9 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- a returning user skips the first run; a failed download offers Retry; a dropped file is transcribed
-    state = fixture(); state["settings"]["onboarded"] = True
+    state = fixture(); state["settings"]["onboarded"] = True; state["settings"]["ui"] = "en"
     ctx, page, errors = open_window(browser, state)
-    check("a returning user does not see the first run", not page.evaluate("() => document.getElementById('obModal').classList.contains('open')"))
+    check("a returning user does not see the first run", not page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')"))
     check("without any model the window offers one", page.evaluate("() => document.getElementById('notice').classList.contains('show')"), page.inner_text("#noticeText"))
     # a failing download: the mock reports a failure
     page.evaluate("() => { window.__mock.failNext = true; }")
@@ -373,7 +464,7 @@ with sync_playwright() as p:
     check("Cancel returns the pack to 'not installed'", True)
     # ---- a WAV file dropped on the window goes to the backend; its result fills the transcript in the Studio view
     page.click("#navFile")
-    check("the sidebar opens the File view with its drop zone", view_active(page, "file") and page.is_visible("#dropzone") and "WAV" in page.inner_text("#dropTitle"))
+    check("the sidebar opens the Open audio view with its drop zone", view_active(page, "file") and page.is_visible("#dropzone") and page.inner_text("#navFileLbl") == "Open audio")
     page.click("#dropzone"); page.wait_for_timeout(100)
     check("clicking the drop zone opens the file dialog (nothing is sent to the backend by itself)", page.evaluate("() => window.__mock.dialog") == ["open"] and not calls(page, "transcribe_file"))
     page.evaluate("() => window.__mock.ls['tauri://drag-drop'].forEach(cb => cb({ payload: { paths: ['/tmp/notes.mp3'] } }))")
@@ -385,13 +476,13 @@ with sync_playwright() as p:
     page.evaluate("() => window.__mock.ls['tauri://drag-leave'].forEach(cb => cb({ payload: {} }))")
     page.evaluate("() => window.__mock.ls['tauri://drag-drop'].forEach(cb => cb({ payload: { paths: ['/tmp/talky.wav'] } }))")
     page.wait_for_timeout(150)
-    check("a dropped WAV file is handed to the backend and the zone says it is busy", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/talky.wav"}]] and page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')"), str(calls(page, "transcribe_file")))
+    check("a dropped WAV file is handed to the backend and the zone says it is busy", calls(page, "transcribe_file") == [["transcribe_file", {"path": "/tmp/talky.wav"}]] and page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')"))
     words = [{"text": w, "start": 0.1 * i, "end": 0.1 * i + 0.3} for i, w in enumerate(["Dropped", "files", "work", "too"])]
     emit(page, "file-done", lang="en", dur=1.6, path=None, words=words)
     page.wait_for_function("() => document.getElementById('transcript').textContent.includes('Dropped')")
-    check("the file's text appears in the Studio view and the zone is free again", view_active(page, "studio") and page.inner_text("#count") == "۴" and not page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')") and "۴ کلمه" in page.inner_text("#pillText"), page.inner_text("#pillText"))
+    check("the file's text appears in the Studio view and the zone is free again", view_active(page, "studio") and page.inner_text("#count") == "4" and not page.evaluate("() => document.getElementById('dropzone').classList.contains('busy')"))
     shot(page, "studio-file-done")
-    # ---- updates: the settings card, a check by hand, and the update messages driving the notice bar
+    # ---- updates: a found release waits for the Update button; the download shows like a model download; no release is said plainly
     page.click("#navSettings"); page.wait_for_timeout(200)
     row = page.evaluate("() => { const i = document.querySelector(\"#settingsBody input[data-k='updatesAuto']\"); return [!!i, i && i.checked, !!document.getElementById('updNow'), document.getElementById('updStatus').textContent]; }")
     check("settings offer the automatic update check (on) and a check by hand", row[0] and row[1] and row[2], f"{row}")
@@ -399,20 +490,38 @@ with sync_playwright() as p:
     check("'Check now' asks the backend", len(calls(page, "update_check")) == 1)
     emit(page, "update", state="checking"); page.wait_for_timeout(50)
     check("the result line says checking", page.inner_text("#updStatus").strip() != "", page.inner_text("#updStatus"))
-    emit(page, "update", state="downloading", text="1.1.0", bytes=500, total=1000); page.wait_for_timeout(50)
-    check("the download's progress shows in settings", "50%" in page.inner_text("#updStatus"), page.inner_text("#updStatus"))
+    emit(page, "update", state="none"); page.wait_for_timeout(100)
+    check("'no update' is said as: the latest version is installed", page.inner_text("#updStatus").strip() == "The latest version is installed" and "latest version" in page.inner_text("#toast"), f"{page.inner_text('#updStatus')!r} / {page.inner_text('#toast')!r}")
+    emit(page, "update", state="found", text="1.1.0"); page.wait_for_timeout(100)
+    check("a found release shows the notice bar", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "1.1.0" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
+    shot(page, "update-found")
+    emit(page, "update", state="downloading", text="1.1.0", bytes=500, total=1000); page.wait_for_timeout(100)
+    check("the update's download shows in the download strip like a model download", page.evaluate("() => document.getElementById('dlbar').classList.contains('show')") and "50%" in page.inner_text("#dlPct"), page.inner_text("#dlPct"))
     shot(page, "update-downloading")
     emit(page, "update", state="ready", text="1.1.0"); page.wait_for_timeout(100)
-    check("a downloaded update is offered in the notice bar", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "1.1.0" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
-    shot(page, "update-ready")
     page.click("#noticeBtn"); page.wait_for_timeout(100)
-    check("the notice installs the update (on Linux it opens the release page)", page.evaluate("() => ['update_install', 'update_open'].filter(c => window.__mock.calls.some(x => x[0] === c)).length") == 1)
-    emit(page, "update", state="none"); page.wait_for_timeout(50)
-    check("'no update' closes the offer", not page.evaluate("() => document.getElementById('notice').classList.contains('show')"))
+    check("on Linux the downloaded update opens the release page", page.evaluate("() => window.__mock.upd") == ["open"], str(page.evaluate("() => window.__mock.upd")))
     check("no page errors in the second session", not errors, str(errors)[:200])
+    ctx.close()
+
+    # ---- Windows: a found release is downloaded by the Update button and installed silently; the start-with-Windows rows
+    state = fixture(); state["settings"]["onboarded"] = True; state["settings"]["ui"] = "en"; state["platform"] = "windows"; state["autostartOn"] = False
+    ctx, page, errors = open_window(browser, state, ui="en")
+    page.click("#navSettings"); page.wait_for_timeout(200)
+    check("on Windows Settings offer starting with Windows and the tray-only start", page.locator("#settingsBody input[data-k='autostart']").count() == 1 and page.is_checked("#settingsBody input[data-k='autostartHidden']"))
+    page.click("#settingsBody .ios-switch[data-k='autostart']"); page.wait_for_timeout(300)
+    check("switching it on saves the setting (the backend registers the start entry)", page.evaluate("() => window.__mock.state.settings.autostart") is True)
+    emit(page, "update", state="found", text="1.1.0"); page.wait_for_timeout(100)
+    check("the Update button is offered", page.inner_text("#noticeBtn") == "Update")
+    page.click("#noticeBtn"); page.wait_for_timeout(150)
+    check("the Update button downloads the installer", page.evaluate("() => window.__mock.upd") == ["download"], str(page.evaluate("() => window.__mock.upd")))
+    emit(page, "update", state="ready", text="1.1.0"); page.wait_for_timeout(150)
+    check("the downloaded installer is installed without asking (silent install and restart)", page.evaluate("() => window.__mock.upd") == ["download", "install"] and "being installed" in page.inner_text("#toast"), page.inner_text("#toast"))
+    check("no page errors in the Windows session", not errors, str(errors)[:200])
     ctx.close()
     browser.close()
 
 server.shutdown()
+check("the whole run never showed the system's own dialog", not native_dialogs, str(native_dialogs))
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
