@@ -1,9 +1,9 @@
 # model files are downloaded at runtime, never committed
-models/*.gz
-models/*.tzf
-models/*.bin
-models/*.onnx
-models/*.tpar
+app/models/*.gz
+app/models/*.tzf
+app/models/*.bin
+app/models/*.onnx
+app/models/*.tpar
 # test results are generated at run time; only the model-parity report and the
 # benchmark sample set (metadata/README, see test-results/samples/) are committed
 test-results/*

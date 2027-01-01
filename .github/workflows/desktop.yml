@@ -6,9 +6,9 @@ name: desktop
 on:
   push:
     branches: [main]
-    paths: ["desktop/**", "core/**", "js/transcript.js", "js/i18n.js", "css/app.css", "tests/desktop/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "core/**", "app/js/transcript.js", "app/js/i18n.js", "app/css/app.css", "tests/desktop/**", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["desktop/**", "core/**", "js/transcript.js", "js/i18n.js", "css/app.css", "tests/desktop/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "core/**", "app/js/transcript.js", "app/js/i18n.js", "app/css/app.css", "tests/desktop/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 concurrency:

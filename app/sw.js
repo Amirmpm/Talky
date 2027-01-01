@@ -1,13 +1,14 @@
-// Talky v3 service worker (Performance-optimized).
+// Talky v3 service worker (Performance-optimized) — of the browser app under /app/ only (its scope is /app/).
+// The root /sw.js is a one-time cleanup of the worker that used to live there.
 // 1) COOP/COEP/CORP fallback for hosts that cannot send those headers.
 // 2) Instant load caching:
 //    - Navigation (HTML): network-first (picks up deploys immediately, offline fallback).
 //    - Immutable fonts/wasm: cache-first (0ms load).
 //    - JS/CSS/images: stale-while-revalidate (instant 0ms paint + quiet background refresh).
-const VER = "talky-v8";
+const VER = "talky-v9";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./css/shell.css", "./assets/ghost_main.webp", "./assets/ghost_mini.webp", "./assets/loading.webp",
   "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js", "./js/shell-i18n.js",
-  "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
+  "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "../assets/logo.png", "../assets/icon-192.png"];
 
 // every file of the shell fetched afresh (past the browser's HTTP cache) into the shell's cache; a file
 // that cannot be fetched keeps its cached copy. The models' cache (talky-models-v3) is never touched here.
