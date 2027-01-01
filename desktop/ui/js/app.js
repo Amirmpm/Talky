@@ -208,6 +208,10 @@ Object.assign(S.fa, {
   subs: "زیرنویس", subsTitle: "زیرنویس ویدیو", subsSub: "صدای ویدیو آفلاین به زیرنویس تبدیل می‌شود؛ هم‌زمان روی ویدیو دیده می‌شود و به‌صورت SRT ذخیره می‌شود.",
   subDropTitle: "یک ویدیو انتخاب کنید یا آن را اینجا بیندازید", subDropSub: "MP4، MOV، MKV و WebM؛ صدای آن روی همین دستگاه به متن تبدیل می‌شود.", subMake: "ساخت زیرنویس", subAnother: "ویدیوی دیگر",
   subSaveSrt: "ذخیرهٔ SRT", subCues: "{n} زیرنویس", subDecoding: "در حال خواندن ویدیو…", subNoVideo: "ابتدا یک ویدیو انتخاب کنید",
+  subSeek: "جابه‌جایی در ویدیو", subVolume: "بلندی صدا", subMute: "بی‌صدا", subUnmute: "با صدا", subSpeed: "سرعت پخش", subFullscreen: "تمام‌صفحه", subExitFull: "خروج از تمام‌صفحه",
+  subMini: "پخش‌کنندهٔ کوچک", subMiniBack: "بازگشت به زیرنویس", subMiniClose: "بستن پخش‌کنندهٔ کوچک",
+  subMore: "کارهای بیشتر", subCuePlay: "پخش از {t}", subMergeNext: "ادغام با زیرنویس بعدی", subMergePrev: "ادغام با زیرنویس قبلی", subPlayHere: "پخش از اینجا",
+  subCueStart: "شروع", subCueEnd: "پایان", subBadTime: "زمان‌ها را به شکل 00:00:05,000 یا 0:05 بنویسید و پایان را بعد از شروع بگذارید", subNoText: "متن زیرنویس را بنویسید", subDeleted: "زیرنویس حذف شد",
   dropQTitle: "با این فایل‌ها چه کار شود؟", dropQSub: "می‌توانید چند مورد را انتخاب کنید؛ همهٔ کارها روی همین دستگاه انجام می‌شوند.", actText: "تبدیل به متن", actVoices: "افزودن به ویس‌ها", actSubs: "ساخت زیرنویس (ویدیو)",
   dropDo: "انجام بده", dropNone: "حداقل یک مورد را انتخاب کنید", fileAllExt: "فایل صوتی یا ویدیویی", notMedia: "فقط فایل صوتی یا ویدیویی پذیرفته می‌شود", importing: "در حال افزودن به ویس‌ها…", imported: "به ویس‌ها افزوده شد",
   grpMic: "میکروفون و ضبط", grpInsert: "درج متن", grpCmds: "دستورهای صوتی", grpTexts: "پوشهٔ متن‌ها", grpHelp: "راهنما",
@@ -262,6 +266,10 @@ Object.assign(S.en, {
   subs: "Subtitles", subsTitle: "Video subtitles", subsSub: "The video's speech becomes subtitles offline: they show on the video as it plays and save as an SRT file.",
   subDropTitle: "Choose a video or drop it here", subDropSub: "MP4, MOV, MKV and WebM; its speech is transcribed on this device.", subMake: "Make subtitles", subAnother: "Another video",
   subSaveSrt: "Save SRT", subCues: "{n} cues", subDecoding: "Reading the video…", subNoVideo: "Choose a video first",
+  subSeek: "Seek", subVolume: "Volume", subMute: "Mute", subUnmute: "Unmute", subSpeed: "Playback speed", subFullscreen: "Fullscreen", subExitFull: "Exit fullscreen",
+  subMini: "Mini player", subMiniBack: "Back to subtitles", subMiniClose: "Close the mini player",
+  subMore: "More actions", subCuePlay: "Play from {t}", subMergeNext: "Merge with next", subMergePrev: "Merge with previous", subPlayHere: "Play from here",
+  subCueStart: "Start", subCueEnd: "End", subBadTime: "Write the times as 00:00:05,000 or 0:05, with the end after the start", subNoText: "Give the cue some text", subDeleted: "Cue deleted",
   dropQTitle: "What should happen to these files?", dropQSub: "You can choose more than one; everything runs on this device.", actText: "Transcribe to text", actVoices: "Add to Voices", actSubs: "Make subtitles (video)",
   dropDo: "Do it", dropNone: "Choose at least one", fileAllExt: "Audio or video file", notMedia: "Only audio and video files are accepted", importing: "Adding to Voices…", imported: "Added to Voices",
   grpMic: "Microphone & recording", grpInsert: "Text insertion", grpCmds: "Voice commands", grpTexts: "Texts folder", grpHelp: "Help",
@@ -316,6 +324,10 @@ Object.assign(S.ru, {
   subs: "Субтитры", subsTitle: "Субтитры к видео", subsSub: "Речь видео превращается в субтитры офлайн: они показываются на видео при воспроизведении и сохраняются в SRT.",
   subDropTitle: "Выберите видео или перетащите его сюда", subDropSub: "MP4, MOV, MKV и WebM; речь расшифровывается на этом устройстве.", subMake: "Создать субтитры", subAnother: "Другое видео",
   subSaveSrt: "Сохранить SRT", subCues: "Субтитров: {n}", subDecoding: "Чтение видео…", subNoVideo: "Сначала выберите видео",
+  subSeek: "Перемотка", subVolume: "Громкость", subMute: "Без звука", subUnmute: "Включить звук", subSpeed: "Скорость воспроизведения", subFullscreen: "Во весь экран", subExitFull: "Выйти из полноэкранного режима",
+  subMini: "Мини-плеер", subMiniBack: "Вернуться к субтитрам", subMiniClose: "Закрыть мини-плеер",
+  subMore: "Ещё действия", subCuePlay: "Воспроизвести с {t}", subMergeNext: "Объединить со следующей", subMergePrev: "Объединить с предыдущей", subPlayHere: "Воспроизвести отсюда",
+  subCueStart: "Начало", subCueEnd: "Конец", subBadTime: "Введите время в виде 00:00:05,000 или 0:05; конец — позже начала", subNoText: "Введите текст субтитра", subDeleted: "Субтитра удалён",
   dropQTitle: "Что сделать с этими файлами?", dropQSub: "Можно выбрать несколько действий; всё выполняется на этом устройстве.", actText: "Расшифровать в текст", actVoices: "Добавить в записи", actSubs: "Создать субтитры (видео)",
   dropDo: "Выполнить", dropNone: "Выберите хотя бы одно действие", fileAllExt: "Аудио- или видеофайл", notMedia: "Принимаются только аудио- и видеофайлы", importing: "Добавление в записи…", imported: "Добавлено в записи",
   grpMic: "Микрофон и запись", grpInsert: "Вставка текста", grpCmds: "Голосовые команды", grpTexts: "Папка текстов", grpHelp: "Справка",
@@ -448,6 +460,7 @@ function showView(name) {
   if (viewName === "texts") refreshTexts();
   if (viewName === "settings") paintUsage();
   renderModels();
+  syncMiniPlayer();  // the Subtitles view's video follows the user to the other views in the mini player
 }
 // the rail folds down to the icons of its sections; the choice is kept
 function paintRail() {
@@ -541,6 +554,7 @@ function applyTexts() {
   $("holdBtn").classList.toggle("off", !st?.settings?.holdKey); $("toggleBtn").classList.toggle("off", !st?.settings?.toggleKey);
   $("audioPlay").setAttribute("aria-label", $("player").paused ? T.play : T.pausePlay);
   paintStageTitle(); paintHero(); paintMeta(); paintDrop(); paintRail(); paintVoiceTools(); paintFollow();
+  paintPlayerTexts();
   if (pill) setPill(pill.kind, pill.text);
   wzTexts();
   if (viewName === "settings") renderSettings();
@@ -1043,12 +1057,30 @@ async function onDropped(paths) {
 window.talkyDrop = onDropped;  // the same road for the tests
 $("dropzone").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("dropzone").click(); } });
 
-// ---- the Subtitles view: a video's speech becomes cues (shown on the video as it plays) and an SRT file ----
+// ---- the Subtitles view: a video's speech becomes cues (shown on the video as it plays) and an SRT file.
+//      The player is the app's own: controls over the video (play, seek with the buffered part, time, volume,
+//      speed, mini player, fullscreen asked on the wrapper so the subtitles come along), the same video in a
+//      mini player on the other views, and a menu on every cue (edit, delete, merge, play from here) ----
 let subCues = [], subRequest = null, subBusy = false, subPath = "", subStem = "";
+let subRate = 1, subPrevView = "studio", subMiniOff = false;  // the mini player follows the video to the other views until it is closed
+let subEdit = -1;   // the cue being edited inline (-1: none)
+let subMenu = -1;   // the cue the menu is open on (-1: closed); the focus goes back to where it was when it closes
+let subMenuBack = null;
+let subCtlTimer = 0, subCtlHover = false;   // the controls hide after a pause of the pointer while the video plays
+const SUB_CTL_HIDE_MS = 2500, SUB_SEEK_STEP = 5, SUB_VOLUME_STEP = 0.05;
 const fileSrc = p => window.__TAURI__.core.convertFileSrc?.(p) || p;
 function srtTime(sec) {
   const ms = Math.max(0, Math.round(sec * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, r = ms % 1000, p = (n, w = 2) => String(n).padStart(w, "0");
   return `${p(h)}:${p(m)}:${p(s)},${p(r, 3)}`;
+}
+/** "00:01:05,500", "1:05.5", "65" or "۰:۰۵" → seconds; NaN when it is not a time */
+function parseCueTime(s) {
+  s = String(s ?? "").trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[،٫]/g, ",");
+  let m = /^(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2}(?:[.,]\d{1,3})?)$/.exec(s), sec;
+  if (m) sec = (+m[1] || 0) * 3600 + +m[2] * 60 + parseFloat(m[3].replace(",", "."));
+  else if ((m = /^(\d{1,4})(?:[.,](\d{1,3}))?$/.exec(s))) sec = +m[1] + (m[2] ? +m[2] / 10 ** m[2].length : 0);
+  else return NaN;
+  return Math.round(sec * 1000) / 1000;
 }
 /** Groups timed words into cues of at most `maxChars` characters and `maxSecs` seconds (a pause starts a new cue). */
 function buildCues(words, maxChars = 42, maxSecs = 6) {
@@ -1071,19 +1103,199 @@ function buildCues(words, maxChars = 42, maxSecs = 6) {
 const srtOf = cues => cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join("\n");
 window.talkySubs = { buildCues, srtOf, cues: () => subCues };  // the tests read the cues and the SRT
 function paintSubStatus() { $("subStatus").textContent = subBusy ? T.subDecoding : ""; $("subDropzone").classList.toggle("busy", subBusy); }
+
+// ---- the player ----
+const subVideoEl = () => $("subVideo"), subWrapEl = () => $("subVideoWrap");
+/** the player's clock: m:ss, or h:mm:ss from an hour on (plain digits, like the cue times and the SRT) */
+function subClock(sec) {
+  if (!(sec >= 0) || !isFinite(sec)) sec = 0;
+  sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60, p = n => String(n).padStart(2, "0");
+  return h ? `${h}:${p(m)}:${p(s)}` : `${Math.floor(sec / 60)}:${p(s)}`;
+}
+const fsElement = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
+function paintPlayerTexts() {
+  for (const [id, k] of [["subSeek", "subSeek"], ["subVolRange", "subVolume"], ["subSpeedBtn", "subSpeed"], ["subSpeedPop", "subSpeed"], ["subMiniBtn", "subMini"], ["subMini", "subMini"], ["subMiniCloseBtn", "subMiniClose"]]) { const el = $(id); if (el) { el.setAttribute("aria-label", T[k]); el.title = T[k]; } }
+  $("subMiniBackBtn").textContent = T.subMiniBack;
+  for (const [act, k] of [["edit", "edit"], ["delete", "delOne"], ["merge-next", "subMergeNext"], ["merge-prev", "subMergePrev"], ["play", "subPlayHere"]]) { const b = $("subCueMenu").querySelector(`[data-act="${act}"] span`); if (b) b.textContent = T[k]; }
+  paintPlayState(); paintMuteState(); paintRateState(); paintFsState(); paintSubs();
+}
+/** play / pause: the two buttons (the player's and the mini player's) say the same */
+function paintPlayState() {
+  const on = !subVideoEl().paused && !subVideoEl().ended, k = on ? "pause" : "play";
+  subWrapEl().classList.toggle("playing", on); $("subMini").classList.toggle("playing", on);
+  for (const id of ["subPlayBtn", "subMiniPlayBtn"]) { $(id).setAttribute("aria-label", T[k]); $(id).title = T[k]; }
+  ctlWake();
+}
+function paintMuteState() {
+  const v = subVideoEl(), muted = v.muted || v.volume === 0, k = muted ? "subUnmute" : "subMute";
+  $("subMuteBtn").classList.toggle("muted", muted); $("subMuteBtn").setAttribute("aria-label", T[k]); $("subMuteBtn").title = T[k];
+  if (+$("subVolRange").value !== v.volume) $("subVolRange").value = String(v.volume);
+  $("subVolRange").style.setProperty("--vol", `${Math.round(v.volume * 100)}%`);   // the filled part of the volume bar
+}
+function paintRateState() {
+  const r = subVideoEl().playbackRate || 1;
+  $("subSpeedBtn").textContent = `${r}×`;
+  $("subSpeedPop").querySelectorAll("[data-speed]").forEach(b => { const on = +b.dataset.speed === r; b.classList.toggle("sel", on); b.setAttribute("aria-selected", String(on)); });
+}
+function paintFsState() {
+  const on = fsElement() === subWrapEl(), k = on ? "subExitFull" : "subFullscreen";
+  subWrapEl().classList.toggle("is-fs", on); $("subFullBtn").classList.toggle("on", on);
+  $("subFullBtn").setAttribute("aria-pressed", String(on)); $("subFullBtn").setAttribute("aria-label", T[k]); $("subFullBtn").title = T[k];
+}
+/** the seek bar (played and buffered parts), its handle and the time */
+function paintSubProgress() {
+  const v = subVideoEl(), d = v.duration, t = v.currentTime || 0, ok = isFinite(d) && d > 0;
+  const pct = ok ? Math.min(100, Math.max(0, t / d * 100)) : 0;
+  let buf = 0; try { if (ok && v.buffered?.length) buf = Math.min(100, v.buffered.end(v.buffered.length - 1) / d * 100); } catch {}
+  $("subSeekFill").style.width = pct + "%"; $("subSeekThumb").style.left = pct + "%"; $("subSeekBuffer").style.width = buf + "%";
+  $("subTime").textContent = `${subClock(t)} / ${subClock(ok ? d : 0)}`;
+  const s = $("subSeek"); s.setAttribute("aria-valuemax", String(Math.round(ok ? d : 0))); s.setAttribute("aria-valuenow", String(Math.round(t))); s.setAttribute("aria-valuetext", $("subTime").textContent);
+}
+function paintOverlay(force = false) {
+  const t0 = subVideoEl().currentTime || 0, cur = subCues.find(c => t0 >= c.start && t0 < c.end), txt = cur ? cur.text : "";
+  if (!force && $("subOverlay").textContent === txt) return;
+  $("subOverlay").textContent = txt;
+  let now = -1; $("subCues").querySelectorAll(".sub-cue").forEach(el => { const on = +el.dataset.i === subCues.indexOf(cur); el.classList.toggle("now", on); if (on) now = +el.dataset.i; });
+  if (now >= 0 && subEdit < 0) $("subCues").children[now]?.scrollIntoView({ block: "nearest" });  // not while an editor is open in the list
+}
+function subTogglePlay() { const v = subVideoEl(); if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); }
+function playCue(i) {
+  const c = subCues[i]; if (!c) return;
+  subVideoEl().currentTime = c.start; subVideoEl().play().catch(() => {});
+  paintSubProgress(); paintOverlay(true);
+}
+function seekBy(sec) { const v = subVideoEl(), d = isFinite(v.duration) ? v.duration : 0; v.currentTime = Math.max(0, Math.min(d || Infinity, (v.currentTime || 0) + sec)); paintSubProgress(); paintOverlay(true); }
+function seekRatio(r) { const v = subVideoEl(), d = v.duration; if (!(isFinite(d) && d > 0)) return; v.currentTime = Math.max(0, Math.min(d, r * d)); paintSubProgress(); paintOverlay(true); }
+function toggleMute() { subVideoEl().muted = !subVideoEl().muted; paintMuteState(); }
+function subToggleFullscreen() {
+  if (fsElement()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch {} return; }
+  const target = subVideoEl().parentElement === subWrapEl() ? subWrapEl() : $("subMini");   // the picture's own box: the player's, or the mini player's
+  try { (target.requestFullscreen || target.webkitRequestFullscreen).call(target)?.catch?.(() => {}); } catch {}
+}
+/** the controls come back and their hide timer starts again; they hide only while the video plays, the pointer is not over them, no control is focused from the keyboard and the speed list is closed */
+function ctlWake() {
+  clearTimeout(subCtlTimer); subWrapEl().classList.remove("ctl-hidden");
+  subCtlTimer = setTimeout(() => {
+    const v = subVideoEl();
+    if (v.paused || v.ended || subCtlHover || $("subSpeedPop").classList.contains("open")) return;
+    if ([...subWrapEl().querySelectorAll("button, input, [role='slider']")].some(el => el.matches(":focus-visible"))) return;
+    subWrapEl().classList.add("ctl-hidden");
+  }, SUB_CTL_HIDE_MS);
+}
+const subWrap = subWrapEl(), subVideo = subVideoEl();
+subWrap.addEventListener("pointermove", ctlWake);
+subWrap.addEventListener("pointerdown", ctlWake);
+$("subControls").addEventListener("pointerenter", () => { subCtlHover = true; });
+$("subControls").addEventListener("pointerleave", () => { subCtlHover = false; ctlWake(); });
+// the keys of the player while it (or one of its controls) has the focus: Space, the arrows, M and F; a focused button or the volume slider keep their own keys
+subWrap.addEventListener("keydown", ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const k = ev.key, onButton = !!ev.target.closest?.("button"), onInput = ev.target.tagName === "INPUT";
+  if (onButton && (k === " " || k === "Enter")) return;
+  if (onInput && k !== " ") return;
+  if (k === " ") { ev.preventDefault(); subTogglePlay(); }
+  else if (k === "ArrowLeft") { ev.preventDefault(); seekBy(-SUB_SEEK_STEP); }
+  else if (k === "ArrowRight") { ev.preventDefault(); seekBy(SUB_SEEK_STEP); }
+  else if (k === "ArrowUp") { ev.preventDefault(); subVideo.volume = Math.min(1, subVideo.volume + SUB_VOLUME_STEP); subVideo.muted = false; paintMuteState(); }
+  else if (k === "ArrowDown") { ev.preventDefault(); subVideo.volume = Math.max(0, subVideo.volume - SUB_VOLUME_STEP); paintMuteState(); }
+  else if (k === "m" || k === "M") toggleMute();
+  else if (k === "f" || k === "F") subToggleFullscreen();
+  else if (k === "Escape") { if ($("subSpeedPop").classList.contains("open")) toggleSpeedPop(false); else if (fsElement()) subToggleFullscreen(); }
+  else return;
+  ctlWake();
+});
+for (const ev of ["play", "playing", "pause", "ended"]) subVideo.addEventListener(ev, paintPlayState);
+for (const ev of ["timeupdate", "durationchange", "loadedmetadata", "progress", "seeked", "seeking"]) subVideo.addEventListener(ev, () => { paintSubProgress(); paintOverlay(); });
+subVideo.addEventListener("volumechange", paintMuteState);
+subVideo.addEventListener("ratechange", paintRateState);
+// a click on the picture plays or pauses (a double click goes fullscreen, so the single click waits a moment)
+let subClickTimer = 0;
+subVideo.addEventListener("click", () => { clearTimeout(subClickTimer); subClickTimer = setTimeout(() => { if (subVideo.parentElement === subWrap) subWrap.focus({ preventScroll: true }); subTogglePlay(); }, 220); });
+subVideo.addEventListener("dblclick", () => { clearTimeout(subClickTimer); subToggleFullscreen(); });
+subWrap.addEventListener("contextmenu", ev => ev.preventDefault());  // the app's controls, never the WebView's menu
+$("subPlayBtn").addEventListener("click", subTogglePlay);
+$("subMiniPlayBtn").addEventListener("click", subTogglePlay);
+$("subMuteBtn").addEventListener("click", toggleMute);
+$("subVolRange").addEventListener("input", () => { subVideo.volume = +$("subVolRange").value; subVideo.muted = subVideo.volume === 0; paintMuteState(); });
+$("subFullBtn").addEventListener("click", subToggleFullscreen);
+document.addEventListener("fullscreenchange", () => { paintFsState(); ctlWake(); });
+document.addEventListener("webkitfullscreenchange", () => { paintFsState(); ctlWake(); });
+// the seek bar: a press or a drag moves the time (the bar runs left to right in every language, like the arrow keys)
+const seekAt = ev => { const r = $("subSeek").getBoundingClientRect(); return r.width > 0 ? Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) : 0; };
+$("subSeek").addEventListener("pointerdown", ev => {
+  if (ev.button !== 0) return;
+  ev.preventDefault(); $("subSeek").focus({ preventScroll: true }); $("subSeek").classList.add("dragging");
+  try { $("subSeek").setPointerCapture(ev.pointerId); } catch {}
+  seekRatio(seekAt(ev));
+});
+$("subSeek").addEventListener("pointermove", ev => { if ($("subSeek").classList.contains("dragging")) seekRatio(seekAt(ev)); });
+const seekEnd = () => $("subSeek").classList.remove("dragging");
+$("subSeek").addEventListener("pointerup", seekEnd); $("subSeek").addEventListener("pointercancel", seekEnd);
+// the speed: the app's own list above the button; a click anywhere else, or Escape, closes it
+function toggleSpeedPop(open) {
+  const o = open ?? !$("subSpeedPop").classList.contains("open");
+  $("subSpeedPop").classList.toggle("open", o); $("subSpeedBtn").setAttribute("aria-expanded", String(o));
+  ctlWake();
+}
+$("subSpeedBtn").addEventListener("click", ev => { ev.stopPropagation(); toggleSpeedPop(); });
+$("subSpeedPop").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-speed]"); if (!b) return;
+  subRate = +b.dataset.speed; subVideo.playbackRate = subRate; paintRateState(); toggleSpeedPop(false);
+});
+document.addEventListener("click", ev => { if (!ev.target.closest?.(".sub-speed")) toggleSpeedPop(false); });
+
+// ---- the mini player: on the other views the same <video> (and the subtitles over it) sits in a small box ----
+function syncMiniPlayer() {
+  if (viewName === "subs") subMiniOff = false;   // back with the subtitles, the video follows again
+  const on = !!subPath && viewName !== "subs" && !subMiniOff, mini = $("subMini"), ovl = $("subOverlay");
+  if (on && fsElement() && fsElement() !== $("subMini")) subToggleFullscreen();
+  if (on) { if (subVideo.parentElement !== $("subMiniVideo")) $("subMiniVideo").append(subVideo, ovl); $("subMiniTitle").textContent = subStem; }
+  else if (subVideo.parentElement !== subWrap) { subWrap.insertBefore(subVideo, subWrap.firstChild); subWrap.insertBefore(ovl, $("subControls")); }
+  mini.classList.toggle("hidden", !on);
+}
+$("subMiniBtn").addEventListener("click", () => showView(subPrevView === "subs" ? "studio" : subPrevView));
+$("subMiniBackBtn").addEventListener("click", () => showView("subs"));
+$("subMiniCloseBtn").addEventListener("click", () => { subVideo.pause(); subMiniOff = true; syncMiniPlayer(); });
+
+// ---- the cue list: one click plays from the cue; a right click, the "…" button or F2 opens what can be done to it ----
+function cueRowHtml(c, i) {
+  return `<div class="sub-cue" data-i="${i}"><button class="sub-cue-main" type="button" aria-label="${esc(t("subCuePlay", { t: subClock(c.start) }))}"><time>${srtTime(c.start).slice(0, 8)}</time><span>${esc(c.text)}</span></button>` +
+    `<button class="sub-cue-more" type="button" data-more="${i}" aria-label="${esc(T.subMore)}" title="${esc(T.subMore)}" aria-haspopup="menu"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>`;
+}
+function editRowHtml(d) {
+  return `<div class="sub-cue editing" data-i="${subEdit}"><div class="sub-edit-times"><label><span>${esc(T.subCueStart)}</span><input class="sub-time-in" data-f="start" dir="ltr" spellcheck="false" value="${esc(d.start)}"></label><label><span>${esc(T.subCueEnd)}</span><input class="sub-time-in" data-f="end" dir="ltr" spellcheck="false" value="${esc(d.end)}"></label></div>` +
+    `<textarea class="sub-edit-text" dir="auto" rows="2" spellcheck="false" aria-label="${esc(T.edit)}">${esc(d.text)}</textarea>` +
+    `<div class="sub-edit-actions"><button class="t-btn mint" type="button" data-edit="save">${esc(T.save)}</button><button class="t-btn" type="button" data-edit="cancel">${esc(T.cancel)}</button></div></div>`;
+}
+/** what the open editor shows (kept when the list is drawn again, e.g. after the interface language changes) */
+function readEditDraft() {
+  const row = $("subCues").querySelector(".sub-cue.editing"); if (!row) return null;
+  return { start: row.querySelector("[data-f=start]").value, end: row.querySelector("[data-f=end]").value, text: row.querySelector("textarea").value };
+}
 function paintSubs() {
+  const draft = subEdit >= 0 ? readEditDraft() : null;
+  if (subEdit >= subCues.length) subEdit = -1;
   $("subCueCount").textContent = t("subCues", { n: fmt(subCues.length) });
   $("subSaveBtn").disabled = !subCues.length;
-  $("subCues").innerHTML = subCues.map((c, i) => `<div class="sub-cue" data-i="${i}" role="button" tabindex="0"><time>${srtTime(c.start).slice(0, 8)}</time><span>${esc(c.text)}</span></div>`).join("");
+  $("subCues").innerHTML = subCues.map((c, i) => i === subEdit ? editRowHtml(draft || { start: srtTime(c.start), end: srtTime(c.end), text: c.text }) : cueRowHtml(c, i)).join("");
+  markMenuTarget();
+}
+function markMenuTarget() {
+  $("subCues").querySelectorAll(".sub-cue.menu-target").forEach(el => el.classList.remove("menu-target"));
+  if (subMenu >= 0) $("subCues").querySelector(`.sub-cue[data-i="${subMenu}"]`)?.classList.add("menu-target");
 }
 function showSubStage(on) { $("subStage").classList.toggle("hidden", !on); $("subDropzone").classList.toggle("hidden", on); }
 async function openSubsVideo(path) {
+  if (viewName !== "subs") subPrevView = viewName;   // where the mini player's button goes back to
+  subMiniOff = false; closeCueMenu(false); subEdit = -1;
   subPath = path; subStem = baseName(path).replace(/\.[^.]+$/, "") || "subtitles";
-  const v = $("subVideo"); v.src = fileSrc(path); subCues = []; paintSubs(); $("subOverlay").textContent = "";
+  const v = subVideoEl(); v.src = fileSrc(path); v.playbackRate = subRate; subCues = []; paintSubs(); $("subOverlay").textContent = "";
+  paintSubProgress(); paintRateState();
   showSubStage(true); showView("subs");
 }
 function makeSubs(m) {
-  subCues = buildCues(m.words); paintSubs();
+  closeCueMenu(false); subEdit = -1;
+  subCues = buildCues(m.words); paintSubs(); paintOverlay(true);
   setPill("", () => t("done", { w: wordsLabel(m.words.length), t: fmt(m.dur.toFixed(1)) }));
   showView("subs");
 }
@@ -1098,21 +1310,130 @@ $("subDropzone").addEventListener("click", async () => {
   } catch (e) { toast(String(e), true); }
 });
 $("subDropzone").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("subDropzone").click(); } });
-$("subVideo").addEventListener("timeupdate", () => {
-  const t0 = $("subVideo").currentTime, cur = subCues.find(c => t0 >= c.start && t0 < c.end);
-  const txt = cur ? cur.text : "";
-  if ($("subOverlay").textContent !== txt) {
-    $("subOverlay").textContent = txt;
-    let now = -1; $("subCues").querySelectorAll(".sub-cue").forEach(el => { const on = +el.dataset.i === subCues.indexOf(cur); el.classList.toggle("now", on); if (on) now = +el.dataset.i; });
-    if (now >= 0) $("subCues").children[now]?.scrollIntoView({ block: "nearest" });
+
+// the menu of a cue
+function openCueMenu(i, at) {  // `at`: the pointer's place, or the element to open it under
+  const m = $("subCueMenu"); if (!subCues[i]) return;
+  subMenuBack = m.contains(document.activeElement) ? null : document.activeElement;
+  subMenu = i; toggleSpeedPop(false);
+  m.querySelector("[data-act=merge-next]").disabled = i >= subCues.length - 1;
+  m.querySelector("[data-act=merge-prev]").disabled = i <= 0;
+  m.classList.remove("hidden");
+  const w = m.offsetWidth, h = m.offsetHeight, vw = innerWidth, vh = innerHeight;
+  let left, top;
+  if (at instanceof Element) { const r = at.getBoundingClientRect(); left = isRTL() ? r.right - w : r.left; top = r.bottom + 6; if (top + h > vh - 8) top = r.top - h - 6; }
+  else { left = at.x; top = at.y; }
+  m.style.left = `${Math.max(8, Math.min(left, vw - w - 8))}px`; m.style.top = `${Math.max(8, Math.min(top, vh - h - 8))}px`;
+  markMenuTarget();
+  m.querySelector("[data-act]:not(:disabled)")?.focus({ preventScroll: true });
+}
+function closeCueMenu(refocus = true) {
+  if (subMenu < 0) return;
+  const m = $("subCueMenu"), back = subMenuBack, hadFocus = m.contains(document.activeElement);
+  subMenu = -1; subMenuBack = null; m.classList.add("hidden");
+  $("subCues").querySelectorAll(".sub-cue.menu-target").forEach(el => el.classList.remove("menu-target"));
+  if (refocus && hadFocus) { if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true }); else $("subCues").querySelector(".sub-cue .sub-cue-main")?.focus({ preventScroll: true }); }
+}
+$("subCueMenu").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b || b.disabled) return;
+  const i = subMenu;
+  switch (b.dataset.act) {
+    case "edit": closeCueMenu(false); startCueEdit(i); break;
+    case "delete": deleteCue(i); break;
+    case "merge-next": mergeCue(i, 1); break;
+    case "merge-prev": mergeCue(i, -1); break;
+    case "play": closeCueMenu(); playCue(i); break;
   }
 });
-$("subCues").addEventListener("click", ev => { const c = ev.target.closest("[data-i]"); if (c) { $("subVideo").currentTime = subCues[+c.dataset.i].start; $("subVideo").play().catch(() => {}); } });
+$("subCueMenu").addEventListener("keydown", ev => {   // the arrow keys walk the menu
+  const items = [...$("subCueMenu").querySelectorAll("[data-act]:not(:disabled)")], i = items.indexOf(document.activeElement);
+  if (ev.key === "ArrowDown") { ev.preventDefault(); (items[i + 1] || items[0]).focus(); }
+  else if (ev.key === "ArrowUp") { ev.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); }
+});
+// the menu closes on a press anywhere else, on Escape, and when anything scrolls
+document.addEventListener("pointerdown", ev => { if (subMenu >= 0 && !ev.target.closest?.("#subCueMenu, [data-more]")) closeCueMenu(); }, true);  // not a press on the "…" button: it toggles
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && subMenu >= 0) closeCueMenu(); });
+document.addEventListener("scroll", () => closeCueMenu(), true);
+
+// the list itself
+$("subCues").addEventListener("contextmenu", ev => {
+  if (ev.target.closest("input, textarea")) return;   // the editor keeps the system's Paste
+  ev.preventDefault();   // never the WebView's own menu
+  const c = ev.target.closest(".sub-cue"); if (!c || c.classList.contains("editing")) return;
+  openCueMenu(+c.dataset.i, { x: ev.clientX, y: ev.clientY });
+});
+$("subCues").addEventListener("click", ev => {
+  const more = ev.target.closest("[data-more]");
+  if (more) { const i = +more.dataset.more; if (subMenu === i) closeCueMenu(); else openCueMenu(i, more); return; }
+  const edit = ev.target.closest("[data-edit]");
+  if (edit) { if (edit.dataset.edit === "save") saveCueEdit(); else cancelCueEdit(); return; }
+  const main = ev.target.closest(".sub-cue-main"); if (main) playCue(+main.closest(".sub-cue").dataset.i);
+});
+$("subCues").addEventListener("dblclick", ev => { const main = ev.target.closest(".sub-cue-main"); if (main) startCueEdit(+main.closest(".sub-cue").dataset.i); });
+$("subCues").addEventListener("input", ev => ev.target.classList.remove("bad"));   // a corrected time loses its mark
+$("subCues").addEventListener("keydown", ev => {
+  const row = ev.target.closest(".sub-cue"); if (!row) return;
+  if (row.classList.contains("editing")) {
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); saveCueEdit(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cancelCueEdit(); }
+    return;
+  }
+  if (ev.key === "F2" || ev.key === "ContextMenu") { ev.preventDefault(); const i = +row.dataset.i; if (ev.key === "F2") startCueEdit(i); else openCueMenu(i, row.querySelector(".sub-cue-main")); }
+});
+// the editor: the text and the two times of the cue
+function startCueEdit(i) {
+  const c = subCues[i]; if (!c) return;
+  closeCueMenu(false); subEdit = i; paintSubs();
+  const row = $("subCues").querySelector(".sub-cue.editing");
+  row?.scrollIntoView({ block: "nearest" });
+  const ta = row?.querySelector("textarea"); ta?.focus(); if (ta) ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function endCueEdit(focusIndex) {
+  subEdit = -1; paintSubs(); paintOverlay(true);
+  $("subCues").querySelector(`.sub-cue[data-i="${focusIndex}"] .sub-cue-main`)?.focus({ preventScroll: true });
+}
+function cancelCueEdit() { const i = subEdit; if (i < 0) return; endCueEdit(i); }
+function saveCueEdit() {
+  const row = $("subCues").querySelector(".sub-cue.editing"); if (!row) return;
+  const d = readEditDraft(), start = parseCueTime(d.start), end = parseCueTime(d.end), text = d.text.trim();
+  row.querySelector("[data-f=start]").classList.toggle("bad", !(start >= 0));
+  row.querySelector("[data-f=end]").classList.toggle("bad", !(end > start));
+  if (!(start >= 0) || !(end > start)) { toast(T.subBadTime, true); return; }
+  if (!text) { toast(T.subNoText, true); row.querySelector("textarea").focus(); return; }
+  const c = { ...subCues[subEdit], start, end, text };
+  subCues[subEdit] = c; subCues.sort((a, b) => a.start - b.start);   // the list and the SRT stay in time order
+  endCueEdit(subCues.indexOf(c));
+}
+function deleteCue(i) {
+  const c = subCues[i]; if (!c) return;
+  const before = subCues;
+  subCues = subCues.filter((_, k) => k !== i);
+  if (subEdit === i) subEdit = -1; else if (subEdit > i) subEdit--;
+  closeCueMenu(); paintSubs(); paintOverlay(true);
+  toast(T.subDeleted, false, () => { subCues = before; subEdit = -1; paintSubs(); paintOverlay(true); }, T.undo);
+}
+/** joins the cue with its next (`dir` = 1) or previous (-1) one: both texts, a time from the first start to the last end */
+function mergeCue(i, dir) {
+  const a = subCues[Math.min(i, i + dir)], b = subCues[Math.max(i, i + dir)];
+  if (!a || !b) return;
+  const at = Math.min(i, i + dir), merged = { start: Math.min(a.start, b.start), end: Math.max(a.end, b.end), text: `${a.text} ${b.text}`.trim(), n: (a.n || 1) + (b.n || 1) };
+  const kept = subCues.filter((_, k) => k !== at && k !== at + 1); kept.splice(at, 0, merged);
+  subCues = kept;
+  if (subEdit === at || subEdit === at + 1) subEdit = -1; else if (subEdit > at + 1) subEdit -= 1;
+  closeCueMenu(); paintSubs(); paintOverlay(true);
+  $("subCues").querySelector(`.sub-cue[data-i="${at}"] .sub-cue-main`)?.focus({ preventScroll: true });
+}
+
 $("subSaveBtn").addEventListener("click", async () => {
   if (!subCues.length) return;
   try { await saveText(srtOf(subCues), "srt", subStem); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
 });
-$("subAnotherBtn").addEventListener("click", () => { subPath = ""; subRequest = null; $("subVideo").pause(); $("subVideo").removeAttribute("src"); subCues = []; paintSubs(); $("subOverlay").textContent = ""; showSubStage(false); });
+$("subAnotherBtn").addEventListener("click", () => {
+  subPath = ""; subRequest = null; subMiniOff = false;
+  closeCueMenu(false); subEdit = -1;
+  subVideoEl().pause(); subVideoEl().removeAttribute("src"); subCues = []; paintSubs(); $("subOverlay").textContent = "";
+  showSubStage(false); syncMiniPlayer();
+});
 
 // ---- the 3-step wizard (the supplied design): welcome and language, a quick microphone test, ready.
 //      It opens on the first run only; Settings offers to run it again ----

@@ -1072,16 +1072,117 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 /* ---- 1.1: the Subtitles view ---- */
 .sub-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr); gap: 14px; }
 .sub-stage.hidden { display: none; }
-.sub-video-wrap { position: relative; border-radius: 14px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; min-height: 0; }
-.sub-video-wrap video { width: 100%; height: 100%; max-height: 100%; object-fit: contain; display: block; }
-.sub-overlay { position: absolute; inset-inline: 0; bottom: 12%; padding: 0 8%; text-align: center; pointer-events: none; font-size: clamp(13px, 1.6vw, 20px); line-height: 1.45; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.6); white-space: pre-line; }
+/* the player: the picture, the subtitles over it, and the app's own controls (the video has no native ones).
+   Fullscreen is asked on this wrapper, so the subtitles and the controls come along; while the video plays
+   the controls hide after a pause of the pointer (.ctl-hidden) */
+.sub-video-wrap { position: relative; border-radius: 14px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; min-height: 0; outline: none; }
+.sub-video-wrap:focus-visible { box-shadow: 0 0 0 3px var(--lavender-soft), inset 0 0 0 1px var(--lavender); }
+.sub-video-wrap video { width: 100%; height: 100%; max-height: 100%; object-fit: contain; display: block; cursor: pointer; }
+.sub-video-wrap:fullscreen, .sub-video-wrap:-webkit-full-screen { border-radius: 0; width: 100%; height: 100%; }
+/* the mini player asked fullscreen (a double click on its picture) fills the screen the same way */
+.sub-mini:fullscreen, .sub-mini:-webkit-full-screen { width: 100%; height: 100%; bottom: auto; inset-inline-end: auto; border: 0; border-radius: 0; display: flex; flex-direction: column; background: #000; }
+.sub-mini:fullscreen .sub-mini-video, .sub-mini:-webkit-full-screen .sub-mini-video { flex: 1; aspect-ratio: auto; }
+.sub-mini:fullscreen .sub-overlay, .sub-mini:-webkit-full-screen .sub-overlay { bottom: 92px; font-size: clamp(18px, 2.4vw, 34px); }
+.sub-mini:fullscreen .sub-mini-bar, .sub-mini:-webkit-full-screen .sub-mini-bar { background: var(--surface-solid); }
+.sub-video-wrap.ctl-hidden, .sub-video-wrap.ctl-hidden video { cursor: none; }
+.sub-overlay { position: absolute; inset-inline: 0; bottom: max(12%, 72px); z-index: 2; padding: 0 8%; text-align: center; pointer-events: none; font-size: clamp(13px, 1.6vw, 20px); line-height: 1.45; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.6); white-space: pre-line; }
+/* in fullscreen the subtitles sit just above the controls */
+.sub-video-wrap:fullscreen .sub-overlay, .sub-video-wrap:-webkit-full-screen .sub-overlay { bottom: 92px; font-size: clamp(18px, 2.4vw, 34px); }
+.sub-controls { position: absolute; inset-inline: 0; bottom: 0; z-index: 3; padding: 16px 10px 6px; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .76)); transition: opacity 220ms ease, transform 220ms ease; }
+.sub-video-wrap.ctl-hidden .sub-controls { opacity: 0; transform: translateY(8px); pointer-events: none; }
+/* the seek bar: the buffered and the played part; it runs left to right in every language, like the arrow keys */
+.sub-seek { position: relative; direction: ltr; height: 18px; display: flex; align-items: center; cursor: pointer; outline: none; touch-action: none; }
+.sub-seek-track { position: absolute; inset-inline: 0; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .26); overflow: hidden; transition: height 120ms ease; }
+.sub-seek:hover .sub-seek-track, .sub-seek:focus-visible .sub-seek-track, .sub-seek.dragging .sub-seek-track { height: 6px; }
+.sub-seek-buffer, .sub-seek-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; }
+.sub-seek-buffer { background: rgba(255, 255, 255, .42); }
+.sub-seek-fill { background: linear-gradient(90deg, var(--lavender), var(--mint)); }
+.sub-seek-thumb { position: absolute; left: 0; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); transform: scale(0); transition: transform 120ms ease; }
+.sub-seek:hover .sub-seek-thumb, .sub-seek:focus-visible .sub-seek-thumb, .sub-seek.dragging .sub-seek-thumb { transform: scale(1); }
+.sub-seek:focus-visible .sub-seek-track { box-shadow: 0 0 0 3px var(--lavender); }
+.sub-controls-row { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
+.sub-ctl { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; transition: background-color 140ms ease, transform 100ms ease; }
+.sub-ctl:hover { background: rgba(255, 255, 255, .14); }
+.sub-ctl:active { transform: scale(.92); }
+.sub-ctl:focus-visible { outline: 2px solid var(--lavender); outline-offset: 1px; }
+/* play / pause carries the orb's gradient (the window's main action) */
+.sub-ctl-play { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(145deg, #a18df5, #76b6fa); box-shadow: 0 6px 16px rgba(158, 139, 242, .45), inset 0 1px 1px rgba(255, 255, 255, .45); }
+.sub-ctl-play:hover { background: linear-gradient(145deg, #ae9bf8, #85c0fb); }
+.ico-pause, .ico-muted, .ico-fs-exit { display: none; }
+.playing .ico-play, .muted .ico-vol, .on .ico-fs { display: none; }
+.playing .ico-pause, .muted .ico-muted, .on .ico-fs-exit { display: block; }
+.sub-time { padding: 0 8px; font-size: 11.5px; font-weight: 650; color: rgba(255, 255, 255, .92); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sub-ctl-spacer { flex: 1; }
+.sub-vol { display: flex; align-items: center; }
+.sub-vol-range { -webkit-appearance: none; appearance: none; width: 62px; height: 18px; margin: 0; background: transparent; cursor: pointer; direction: ltr; }
+.sub-vol-range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--mint) var(--vol, 100%), rgba(255, 255, 255, .26) var(--vol, 100%)); }
+.sub-vol-range::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.sub-vol-range::-moz-range-track { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .26); }
+.sub-vol-range::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+.sub-vol-range:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; border-radius: 4px; }
+/* the speed: the app's own list above the button */
+.sub-speed { position: relative; }
+.sub-ctl-text { width: auto; min-width: 42px; padding: 0 7px; font-family: inherit; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sub-ctl-text[aria-expanded="true"] { background: rgba(255, 255, 255, .18); }
+.sub-speed-pop { display: none; position: absolute; bottom: calc(100% + 8px); inset-inline-end: 0; z-index: 5; min-width: 86px; padding: 5px; border-radius: 12px; background: var(--surface-solid); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+.sub-speed-pop.open { display: block; }
+.sub-speed-item { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-family: inherit; font-size: 12px; font-weight: 650; text-align: start; cursor: pointer; direction: ltr; }
+.sub-speed-item:hover, .sub-speed-item:focus-visible { background: var(--surface-soft); outline: none; }
+.sub-speed-item.sel { background: var(--lavender-soft); color: var(--lavender-deep); }
+/* fullscreen: the controls grow with the screen */
+.sub-video-wrap:fullscreen .sub-controls, .sub-video-wrap:-webkit-full-screen .sub-controls { padding: 22px 18px 10px; }
+.sub-video-wrap:fullscreen .sub-ctl, .sub-video-wrap:-webkit-full-screen .sub-ctl { width: 40px; height: 40px; }
+.sub-video-wrap:fullscreen .sub-ctl-play, .sub-video-wrap:-webkit-full-screen .sub-ctl-play { width: 46px; height: 46px; }
+.sub-video-wrap:fullscreen .sub-time, .sub-video-wrap:-webkit-full-screen .sub-time { font-size: 13px; }
+.sub-video-wrap:fullscreen .sub-vol-range, .sub-video-wrap:-webkit-full-screen .sub-vol-range { width: 90px; }
+/* the list of cues: one click plays from the cue; its "…" button (shown on hover or focus) opens the menu */
 .sub-side { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
 .sub-count { font-size: 12px; color: var(--text-muted); }
 .sub-cues { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-inline-end: 2px; }
-.sub-cue { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; cursor: pointer; }
+.sub-cue { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; padding-block: 4px; padding-inline: 10px 6px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; transition: background-color 140ms ease, border-color 140ms ease; }
 .sub-cue:hover { background: var(--surface-soft); }
 .sub-cue.now { border-color: var(--mint); background: rgba(16, 185, 129, 0.1); }
-.sub-cue time { color: var(--text-muted); font-size: 11px; direction: ltr; text-align: start; }
+.sub-cue.menu-target { border-color: var(--lavender); background: var(--lavender-soft); }
+.sub-cue-main { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.sub-cue-main:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
+.sub-cue-main span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sub-cue time { color: var(--text-muted); font-size: 11px; direction: ltr; text-align: start; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.sub-cue-more { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease; }
+.sub-cue:hover .sub-cue-more, .sub-cue:focus-within .sub-cue-more, .sub-cue.menu-target .sub-cue-more { opacity: 1; }
+.sub-cue-more:hover, .sub-cue-more:focus-visible { background: var(--surface-hover); color: var(--text); outline: none; }
+/* a cue being edited: its text and its two times, Save and Cancel */
+.sub-cue.editing { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-color: var(--lavender); background: var(--surface-solid); box-shadow: 0 0 0 3px var(--lavender-soft); }
+.sub-edit-times { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; font-size: 11px; color: var(--text-muted); }
+.sub-edit-times label { display: inline-flex; flex-direction: column; gap: 3px; }
+.sub-time-in { width: 118px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font: inherit; font-size: 11.5px; font-variant-numeric: tabular-nums; direction: ltr; text-align: center; -webkit-user-select: text; user-select: text; }
+.sub-time-in:focus { outline: none; border-color: var(--lavender); box-shadow: 0 0 0 3px var(--lavender-soft); }
+.sub-time-in.bad { border-color: var(--peach); background: var(--peach-soft); color: var(--peach-deep); }
+.sub-edit-text { width: 100%; min-height: 58px; max-height: 200px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.6; resize: vertical; -webkit-user-select: text; user-select: text; }
+.sub-edit-text:focus { outline: none; border-color: var(--lavender); box-shadow: 0 0 0 3px var(--lavender-soft); }
+.sub-edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
+/* the menu of a cue (right click, the "…" button, the menu key): the app's own list, never the system's */
+.sub-menu { position: fixed; z-index: 112; min-width: 196px; padding: 6px; border-radius: 14px; background: var(--surface-solid); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+.sub-menu.hidden { display: none; }
+.sub-menu-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 620; text-align: start; cursor: pointer; }
+.sub-menu-item svg { flex: none; color: var(--text-muted); }
+.sub-menu-item:hover:not(:disabled), .sub-menu-item:focus-visible { background: var(--surface-soft); outline: none; }
+.sub-menu-item:focus-visible { box-shadow: inset 0 0 0 1px var(--lavender); }
+.sub-menu-item.danger { color: var(--peach-deep); }
+.sub-menu-item.danger svg { color: var(--peach-deep); }
+.sub-menu-item.danger:hover:not(:disabled), .sub-menu-item.danger:focus-visible { background: var(--peach-soft); }
+.sub-menu-item:disabled { opacity: .4; cursor: default; }
+.sub-menu-sep { height: 1px; margin: 4px 8px; background: var(--border); }
+/* the mini player: the same video keeps playing in a small box pinned to the corner away from the sidebar */
+.sub-mini { position: fixed; bottom: 16px; inset-inline-end: 16px; z-index: 96; width: 320px; border-radius: 14px; overflow: hidden; background: var(--surface-solid); border: 1px solid var(--border); box-shadow: var(--win-shadow); }
+.sub-mini.hidden { display: none; }
+.sub-mini-video { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.sub-mini-video video { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+.sub-mini .sub-overlay { bottom: 8%; padding: 0 6%; font-size: 11px; }
+.sub-mini-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.sub-mini-play { width: 30px; height: 30px; }
+.sub-mini-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 650; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.sub-mini-bar .t-btn { height: 26px; padding: 0 9px; font-size: 11px; }
+.sub-mini-close { width: 26px; height: 26px; }
 #view-subs .dropzone { flex: 1; }
 @media (max-width: 900px) { .sub-stage { grid-template-columns: 1fr; grid-template-rows: minmax(160px, 40%) minmax(0, 1fr); } }
 
