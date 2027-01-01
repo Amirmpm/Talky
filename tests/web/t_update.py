@@ -3,7 +3,7 @@
 stamp), shows the update bar, and one click makes the service worker fetch the cached files afresh and
 reloads the page — while the downloaded models' storage and the notes stay as they were.
 
-    python3 tests/web/t_update.py
+    python3 tests/web/t_update.py [port]
 """
 import json
 import os
@@ -16,7 +16,7 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the repository
-PORT = 8791
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8791  # another copy of this test running on the same machine: give it its own port
 results = []
 
 
