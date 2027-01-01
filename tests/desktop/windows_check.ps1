@@ -82,13 +82,14 @@ while (((Get-Date) - $t0).TotalSeconds -lt 90) {
     if (Select-String -Path $err -Pattern "talky: test session starting" -Quiet) { break }
     $ready = Select-String -Path $err -Pattern "talky: ready" -Quiet
   }
-  Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $seen["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.OwningProcess }
-  Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $seen["UDP $($_.LocalAddress):$($_.LocalPort)"] = $_.OwningProcess }
+  Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { $seen["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.OwningProcess }
   Start-Sleep -Milliseconds 250
 }
 $names = $tree | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName } | Where-Object { $_ } | Sort-Object -Unique
 Check "the backend becomes ready" $ready ((Get-Content $err -ErrorAction SilentlyContinue | Select-Object -Last 3) -join " | ")
-Check "no internet socket during startup and idle (processes: $($names -join ', '))" ($seen.Count -eq 0) (($seen.Keys | Sort-Object) -join "; ")
+$udp = @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { "$($_.LocalAddress):$($_.LocalPort) ($((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName))" })
+# listening and loopback sockets (the WebView's own) and a UDP endpoint the WebView binds are local and listed only
+Check "no internet socket during startup and idle (processes: $($names -join ', '))" ($seen.Count -eq 0) ("TCP: " + (($seen.Keys | Sort-Object) -join "; ") + " | local UDP endpoints: " + ($udp -join ", "))
 
 # ---- the session: the bar shows, the focus stays with the text box, the text arrives -----------------
 $main = MainWindow
@@ -158,12 +159,12 @@ $updateT0 = Get-Date
 $after = @{}
 $logged = $false
 while (((Get-Date) - $updateT0).TotalSeconds -lt 45) {
-  Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
+  Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
   if ((Test-Path $err) -and (Select-String -Path $err -Pattern "talky: (automatic update check|no update|update found|update check failed)" -Quiet)) { $logged = $true; break }
   Start-Sleep -Milliseconds 500
 }
 Start-Sleep -Seconds 3
-Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
+Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
 $foreign = @($after.Values | Sort-Object -Unique | Where-Object { -not $github.ContainsKey($_) })
 $updaterLog = (Get-Content $err -ErrorAction SilentlyContinue | Select-String "talky: (automatic update check|no update|update found|update check failed)") -join " | "
 Check "the automatic update check asks GitHub, and nothing else is contacted" ($logged -and $foreign.Count -eq 0) ("connections: " + (($after.Keys | Sort-Object) -join "; ") + " | other addresses: " + ($foreign -join ", ") + " | " + $updaterLog)

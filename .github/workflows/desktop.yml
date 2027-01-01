@@ -170,9 +170,9 @@ jobs:
       - name: "Install the app silently (as a user would), then start it and test it: Flow Bar, text insertion, network"
         shell: pwsh
         run: |
-          $models = Join-Path $env:LOCALAPPDATA "Talky\models"
+          # the app keeps its settings and models under %APPDATA%\Talky (the per-user install goes to %LOCALAPPDATA%\Talky)
+          $models = Join-Path $env:APPDATA "Talky\models"
           New-Item -ItemType Directory -Force $models | Out-Null
-          New-Item -ItemType Directory -Force (Join-Path $env:APPDATA "Talky") | Out-Null
           Copy-Item (Join-Path $env:RUNNER_TEMP "talky-models\*") $models
           Set-Content (Join-Path $env:APPDATA "Talky\settings.json") '{"ui":"fa","onboarded":true}'
           $setup = Get-ChildItem desktop\src-tauri\target\release\bundle\nsis\*.exe | Select-Object -First 1
