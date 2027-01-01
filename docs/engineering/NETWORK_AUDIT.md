@@ -35,6 +35,11 @@ Scope: the desktop app (Tauri shell, Rust backend, the Flow Bar window) at commi
 
 Unix-domain sockets (X11, D-Bus, the audio server) are local inter-process communication and are not counted as network use.
 
+**Windows (the installer job of the desktop workflow, GitHub's `windows-latest` runner).** The installed app is started and its whole process tree (`talky.exe` and the WebView2 runtime's processes) is watched the same way; listening sockets, loopback connections (the WebView's own `http://tauri.localhost` transport) and the WebView's bound UDP endpoint are local and listed only. Findings:
+
+- `talky.exe` opens no internet socket during startup and idle; while recording with the fake microphone and typing the transcript into another window; and during the update check (apart from GitHub, section 5).
+- The WebView2 runtime (a Microsoft component, `msedgewebview2.exe`) used to open one connection to a Microsoft address of its own at startup (150.171.22.17:443, observed in run 53068553958). Every window is now created with browser arguments that turn the WebView's own background services off (`--disable-background-networking --disable-component-update --disable-sync --no-first-run --no-default-browser-check`, besides Tauri's defaults); since then no connection of the runtime was observed (runs 53071283972, 53073716431, 53076205551, 53078553004).
+
 **Conclusion.** With the models installed, the desktop app opens no network connection while it starts, while idle, while recording or while transcribing, except for the update check of section 5 (about 15 s after the start, once a day, to GitHub only, off with a setting); the other network activity is the download the user starts, to the two official model sources. The Windows confirmation comes from the CI step described above and is reported in the engineering report with its actual result.
 
 ## 5. The update check (added with the updater)
