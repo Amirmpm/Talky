@@ -2,6 +2,18 @@
 
 Private, on-device speech to text built on the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine. No account; no audio or text ever leaves the device. The only network use is what you start — the model downloads — plus, in the desktop app, an optional once-a-day check for a newer version on GitHub (Settings → "Check for updates automatically").
 
+### Changes in 1.1.2
+(this section describes the latest release; replace it when the next one is prepared)
+
+- **Text insertion**: *Copy to clipboard* (renamed from Paste), *Type directly*, *Character by character* and *Live typing*, with a **smart switch** that tries the other methods when the chosen one fails. Live typing now keeps the text in your application identical to the transcript in the window: every correction the recogniser makes — including the final higher-accuracy pass — is applied to the typed text as well.
+- **Voice commands** are recognised where they make sense ("new line", "comma", "period", "question mark", "exclamation mark", "colon", "clear", "next"), every phrase can be changed, and you can add your own spoken phrases (spoken → written). **Numbers** can be written as digits or as words.
+- **Save as…**: TXT, Markdown, Word (DOCX), JSON with every word's time, SRT, VTT, or a copy with time stamps.
+- **Subtitles**: the app's own player (seek bar, speed, volume, fullscreen with the subtitles shown) and a mini player that keeps playing while you use other sections; right-click a subtitle line to edit, delete, merge or play from it.
+- **Voices and Texts** can be filtered by language; sentences start with a capital letter in languages that have letter case.
+- **Windows**: *Pause music while recording* — music playing in any app is paused while you record and plays again afterwards.
+- Settings in grouped cards, a redesigned microphone row and navigation rail, popups that are never cut off, fonts that follow each language, and an update button that becomes *Update now*.
+- The website is now a download page that offers the installer for your system (<https://talky.kanar.ir/>); the browser version remains at <https://talky.kanar.ir/app/>.
+
 Download page: <https://talky.kanar.ir/> — it detects your system and offers the right installer; every installer is also in this release below.
 
 ### Installers

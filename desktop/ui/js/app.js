@@ -408,6 +408,8 @@ const dl = new Map();
 const langName = code => st?.langs.find(l => l.code === code)?.name || code || "";
 const packOf = code => st?.packs.find(p => p.langs.includes(code));
 const hasText = () => transcript.paras.some(p => p.words.length || p.edited);
+/** anything drawn in the transcript, words still open included: the empty state and the placeholder give way to it */
+const showsText = () => transcript.paras.some(p => p.words.length || p.open.length || p.tail.length || p.edited);
 
 window.addEventListener("error", ev => toast(String(ev.message || ev.error || "error"), true));
 window.addEventListener("unhandledrejection", ev => toast(String(ev.reason?.message || ev.reason || "error"), true));
@@ -596,7 +598,7 @@ function applyFont() {
 // ---- the studio: the deck, the orb, the wave, the transcript card ----
 function paintHero() {
   const deck = $("heroDeck");
-  deck.classList.toggle("is-rec", recording); deck.classList.toggle("is-starting", starting && !recording); deck.classList.toggle("has-text", hasText());
+  deck.classList.toggle("is-rec", recording); deck.classList.toggle("is-starting", starting && !recording); deck.classList.toggle("has-text", showsText());
   $("orbIconMic").style.display = recording ? "none" : ""; $("orbIconStop").style.display = recording ? "" : "none";
   const k = recording ? "heroRec" : starting ? "heroStarting" : "heroIdle";
   $("heroTitle").textContent = T[`${k}1`]; $("heroSub").textContent = T[`${k}2`];
@@ -605,15 +607,16 @@ function paintHero() {
 function paintMeta() {
   const n = transcript.wordCount();
   const tail = lastMeta.lang || lastMeta.dur ? ` · ${[lastMeta.lang ? langName(lastMeta.lang) : "", lastMeta.dur ? t("sec", { t: fmt(lastMeta.dur.toFixed(1)) }) : ""].filter(Boolean).join(" · ")}` : "";
-  $("tMeta").textContent = n ? t("metaWords", { n: wordsLabel(n) }) + tail : T.metaReady;
+  // while a recording runs there is nothing to play yet: the line only counts the words heard so far
+  $("tMeta").textContent = !n ? T.metaReady : (recording || starting) ? wordsLabel(n) : t("metaWords", { n: wordsLabel(n) }) + tail;
 }
 /** the Studio's counter: shown only when there is something to count (a bubble reading 0 on the folded rail's icon would be noise); its tooltip says the words */
 function updateCount() { const n = transcript.wordCount(), c = $("count"); c.textContent = fmt(n); c.classList.toggle("hidden", !n); c.title = n ? wordsLabel(n) : ""; paintMeta(); }
 function updateEmpty() {
-  const has = hasText();
-  $("empty").classList.toggle("hidden", has);
-  $("transcript").classList.toggle("only-live", !has);
-  $("transcriptCard").classList.toggle("has-text", has);
+  const has = hasText(), shown = showsText();
+  $("empty").classList.toggle("hidden", shown);
+  $("transcript").classList.toggle("only-live", !shown);
+  $("transcriptCard").classList.toggle("has-text", shown);
   for (const id of ["insertBtn", "copyBtn", "saveBtn", "exportBtn", "clearBtn"]) $(id).disabled = !has;
   $("editBtn").disabled = !has && !editing;
   paintHero();

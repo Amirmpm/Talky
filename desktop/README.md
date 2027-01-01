@@ -79,6 +79,7 @@ state and the microphone are released even then (used by the microphone lifecycl
   the clipboard button instead), `Ctrl+V`/`⌘V` targets whichever window has focus after Talky hides. Copied
   *files* in the clipboard cannot be preserved (text and images are).
 - Pause/resume of a recording is not available in the desktop app yet (stop and start a new recording).
+- Pausing the music during a recording works on Windows only (Linux and macOS have no common media controls the app could use); the setting is not shown elsewhere.
 - Audio input for file transcription is WAV (PCM 16-bit / float) only.
 - The tray icon needs a StatusNotifier host (most desktop environments have one).
 - Builds are not code-signed; Windows SmartScreen / macOS Gatekeeper will show a warning on first launch.
@@ -113,7 +114,11 @@ state and the microphone are released even then (used by the microphone lifecycl
 - `TALKY_TEST_DROP=<file>;<file>` makes the app handle the named files as if they were dropped (tests).
 
 ## 1.1.2: how the text reaches your apps
-- **Insertion methods**: *Copy to clipboard* (the text is put on the clipboard and pasted into the active app; the previous clipboard content is restored), *Type directly*, *Character by character* (for apps that drop fast input) and *Live typing* (the text is typed while you speak, and a correction — including the beam-4 final pass — erases and retypes what changed). The **smart switch** (on by default) tries the other methods when the chosen one fails and says so.
+- **Insertion methods**: *Copy to clipboard* (the text is put on the clipboard and pasted into the active app; the previous clipboard content is restored), *Type directly*, *Character by character* (for apps that drop fast input) and *Live typing* (the text is typed while you speak). The **smart switch** (on by default) tries the other methods when the chosen one fails and says so.
+- *Live typing* keeps the text of your application equal to the transcript the window shows: when the transcript changes behind what was typed — a correction of the last words, a command, the beam-4 final pass — only the part that differs is erased with Backspace and typed again, so nothing wrong stays behind and line breaks are the Enter key. A recording started from the window (or the shortcut pressed while the window is active) hides the window first, so the keys reach your application instead of Talky itself; the Flow Bar shows the recording. Live typing is not available for the Hold button.
+- **Pause music while recording** (Windows, off by default): every player that is playing — through Windows' media controls, the same information the volume flyout uses — is paused when a recording starts and plays again when the recording ends. Nothing is touched when nothing is playing, and a player that was already paused stays paused.
+- **Save as…** for a transcript: TXT, Markdown, Word (DOCX), JSON with every word's time, SRT, VTT, or a copy with time stamps.
+- Sentences of languages with letter case start with a capital while you speak; Voices and Texts can be filtered by language.
 - On Windows the paste key is sent as the virtual-key code of V, so it works with any keyboard layout (with a Persian layout the old code was an error).
 - **Voice commands** ("new line", "comma", "period", "question mark", "exclamation mark", "colon", "clear", "next"; Persian and Russian equivalents) count only where they can be commands: not at the start of the text, not after "the"/"say"/a number, not in "three dots" or "the period of". Every phrase can be changed, and you can add **your own spoken phrases** (spoken → written).
 - **Numbers** as recognised, as digits or as words (Persian, English, Russian; `numbers.rs`).
