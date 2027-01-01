@@ -159,6 +159,7 @@ pub async fn download(app: &AppHandle) -> Result<(), String> {
     let _ = app.emit("talky", Msg::update("downloading", &update.version.to_string(), Some(0), None));
     let app2 = app.clone();
     let version = update.version.to_string();
+    let progress_version = version.clone();  // the closure owns its copy
     let mut got = 0u64;
     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
     let bytes = update
@@ -168,7 +169,7 @@ pub async fn download(app: &AppHandle) -> Result<(), String> {
                 // at most four messages a second: the window shows a progress bar, not a counter
                 if last.elapsed() >= std::time::Duration::from_millis(250) {
                     last = std::time::Instant::now();
-                    let _ = app2.emit("talky", Msg::update("downloading", &version, Some(got), total));
+                    let _ = app2.emit("talky", Msg::update("downloading", &progress_version, Some(got), total));
                 }
             },
             || {},
