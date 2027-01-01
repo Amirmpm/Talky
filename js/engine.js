@@ -21,7 +21,8 @@ export class Engine {
     this._lidPromise = null;
   }
   get crossOriginIsolated() { return self.crossOriginIsolated && typeof SharedArrayBuffer === "function"; }
-  get maxThreads() { return this.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; }
+  // every core but one (at most four): the page itself needs a core, or the final pass makes it unusable while it runs
+  get maxThreads() { return this.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1; }
 
   _worker(id) {
     const src = URL.createObjectURL(new Blob([document.getElementById("threads-src").textContent, document.getElementById(id).textContent], { type: "text/javascript" }));
