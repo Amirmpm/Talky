@@ -20,6 +20,8 @@ pub struct TextInfo {
     pub kind: String,
     /// the first characters, one line
     pub preview: String,
+    /// the language of the text ("" when not recorded)
+    pub lang: String,
 }
 
 /// The kinds a text of the folder can have: the extension, lower-case ("" = not a text).
@@ -148,6 +150,7 @@ pub fn list(dir: &Path, lib: &Library, q: Option<&str>) -> Vec<TextInfo> {
                     modified,
                     star: entry0.star,
                     label: entry0.label,
+                    lang: entry0.lang.clone(),
                     kind: "docx".into(),
                     preview: "(DOCX)".into(),
                 };
@@ -168,6 +171,7 @@ pub fn list(dir: &Path, lib: &Library, q: Option<&str>) -> Vec<TextInfo> {
                 modified,
                 star: entry.star,
                 label: entry.label,
+                lang: entry.lang.clone(),
                 kind: kind.into(),
                 preview,
             })

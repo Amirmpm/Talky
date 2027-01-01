@@ -217,6 +217,7 @@ Object.assign(S.fa, {
   insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن مستقیم در برنامهٔ فعال تایپ می‌شود (نه فقط بعد از پایان).",
   insertChars: "کاراکتر به کاراکتر", insertCharsHint: "متن نویس‌شده را حرف‌به‌حرف با مکث کوتاه تایپ می‌کند؛ برای برنامه‌هایی که تایپ سریع را نمی‌پذیرند.",
   exportAs: "ذخیره به‌صورت…", fmtTxt: "متن ساده (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON با زمان‌بندی کلمات", fmtSrt: "زیرنویس SRT", fmtVtt: "زیرنویس VTT", copyTimed: "کپی با زمان‌بندی",
+  allLangs: "همهٔ زبان‌ها",
   smartInsert: "سوییچ هوشمند", smartInsertHint: "اگر روش انتخابی در برنامهٔ فعال کار نکرد، روش‌های دیگر به‌ترتیب امتحان می‌شوند تا متن گم نشود.",
   insertFallback: "متن با روش «{used}» درج شد (روش «{chosen}» کار نکرد).",
   numbers: "اعداد", numbersHint: "اعداد گفتاری در متن چگونه نوشته شوند.", numAuto: "همان‌طور که شنیده می‌شود", numDigits: "رقم (۴)", numWords: "حروف (چهار)",
@@ -272,6 +273,7 @@ Object.assign(S.en, {
   insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the active app while you speak, not only after the end.",
   insertChars: "Character by character", insertCharsHint: "Types the finished text letter by letter with a short pause, for apps that drop fast input.",
   exportAs: "Save as…", fmtTxt: "Plain text (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON with word timings", fmtSrt: "SRT subtitles", fmtVtt: "VTT subtitles", copyTimed: "Copy with time stamps",
+  allLangs: "All languages",
   smartInsert: "Smart switch", smartInsertHint: "If the chosen method does not work in the active app, the other methods are tried in turn, so the text is never lost.",
   insertFallback: "The text was inserted with \"{used}\" (\"{chosen}\" did not work).",
   numbers: "Numbers", numbersHint: "How numbers you say are written in the text.", numAuto: "As recognised", numDigits: "Digits (4)", numWords: "Words (four)",
@@ -327,6 +329,7 @@ Object.assign(S.ru, {
   insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в активное приложение, пока вы говорите, а не только после окончания.",
   insertChars: "Посимвольно", insertCharsHint: "Печатает готовый текст по одному знаку с короткой паузой — для программ, которые теряют быстрый ввод.",
   exportAs: "Сохранить как…", fmtTxt: "Обычный текст (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON с временем слов", fmtSrt: "Субтитры SRT", fmtVtt: "Субтитры VTT", copyTimed: "Копировать с отметками времени",
+  allLangs: "Все языки",
   smartInsert: "Умное переключение", smartInsertHint: "Если выбранный способ не сработал в активной программе, по очереди пробуются остальные, чтобы текст не потерялся.",
   insertFallback: "Текст вставлен способом «{used}» («{chosen}» не сработал).",
   numbers: "Числа", numbersHint: "Как записывать произнесённые числа.", numAuto: "Как распознано", numDigits: "Цифрами (4)", numWords: "Словами (четыре)",
@@ -1067,7 +1070,7 @@ window.talkyDrop = onDropped;  // the same road for the tests
 $("dropzone").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("dropzone").click(); } });
 
 // ---- the Subtitles view: a video's speech becomes cues (shown on the video as it plays) and an SRT file ----
-let subCues = [], subRequest = null, subBusy = false, subPath = "", subStem = "";
+let subCues = [], subRequest = null, subBusy = false, subPath = "", subStem = "", subLang = null;
 const fileSrc = p => window.__TAURI__.core.convertFileSrc?.(p) || p;
 function srtTime(sec) {
   const ms = Math.max(0, Math.round(sec * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, r = ms % 1000, p = (n, w = 2) => String(n).padStart(w, "0");
@@ -1107,6 +1110,7 @@ async function openSubsVideo(path) {
   showSubStage(true); showView("subs");
 }
 function makeSubs(m) {
+  subLang = m.lang || null;
   subCues = buildCues(m.words); paintSubs();
   setPill("", () => t("done", { w: wordsLabel(m.words.length), t: fmt(m.dur.toFixed(1)) }));
   showView("subs");
@@ -1134,11 +1138,11 @@ $("subVideo").addEventListener("timeupdate", () => {
 $("subCues").addEventListener("click", ev => { const c = ev.target.closest("[data-i]"); if (c) { $("subVideo").currentTime = subCues[+c.dataset.i].start; $("subVideo").play().catch(() => {}); } });
 $("subVttBtn").textContent = T.fmtVtt;
 $("subVttBtn").addEventListener("click", async () => {
-  try { await saveText(vttOf(subCues), "vtt", subStem); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
+  try { await saveText(vttOf(subCues), "vtt", subStem, subLang); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
 });
 $("subSaveBtn").addEventListener("click", async () => {
   if (!subCues.length) return;
-  try { await saveText(srtOf(subCues), "srt", subStem); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
+  try { await saveText(srtOf(subCues), "srt", subStem, subLang); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
 });
 $("subAnotherBtn").addEventListener("click", () => { subPath = ""; subRequest = null; $("subVideo").pause(); $("subVideo").removeAttribute("src"); subCues = []; paintSubs(); $("subOverlay").textContent = ""; showSubStage(false); });
 
@@ -1241,9 +1245,12 @@ let voices = [], voiceSel = new Set(), voiceNow = null, voiceUrl = null, voiceQu
 const voiceAudio = () => $("voiceAudio");
 const baseName = p => p.replace(/\\/g, "/").split("/").pop();
 const kb = b => b < 1024 ? `${b} B` : `${(b / 1024).toFixed(b < 10240 ? 1 : 0)} KB`;
+let voiceLang = "", allVoices = [];
 async function refreshVoices() {
-  try { voices = await invoke("list_recordings", { q: voiceQuery || null }); } catch { voices = []; }
+  try { allVoices = await invoke("list_recordings", { q: voiceQuery || null }); } catch { allVoices = []; }
+  voices = voiceLang ? allVoices.filter(v => v.lang === voiceLang) : allVoices;
   if (voiceStarred) voices = voices.filter(v => v.star);
+  paintLangFilter($("voiceLangBox"), "voiceLang", voiceLang, allVoices, v => v.lang);
   voiceSel = new Set([...voiceSel].filter(p => voices.some(v => v.path === p)));
   if (voiceNow && !voices.some(v => v.path === voiceNow)) stopVoice();
   paintVoices();
@@ -1264,6 +1271,19 @@ function paintVoices() {
       <input class="label-in" type="text" data-label="${esc(v.path)}" value="${esc(v.label)}" placeholder="${esc(T.label)}" aria-label="${esc(T.labelHint)}" title="${esc(T.labelHint)}">
       <button class="t-btn mint" type="button" data-txt="${esc(v.path)}">${esc(T.toText)}</button>
     </div>`).join("");
+}
+// The language filter of a list: shown when the items are in more than one language (a recording's and a
+// saved text's language are remembered when they are made; older ones count as "unknown" only under "all")
+function paintLangFilter(box, key, value, items, langOf) {
+  if (!box) return;
+  const langs = [...new Set(items.map(langOf).filter(Boolean))];
+  if (langs.length < 2) { box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  const opts = [["", T.allLangs], ...langs.sort().map(l => [l, langName(l)])];
+  box.innerHTML = psel(key, opts.some(([v]) => v === value) ? value : "", opts);
+  wirePsel(box.firstElementChild, (k, v) => {
+    if (k === "voiceLang") { voiceLang = v; refreshVoices(); } else if (k === "textLang") { textLang = v; refreshTexts(); }
+  });
 }
 function paintVoiceTools() {
   const all = voices.length && voiceSel.size === voices.length;
@@ -1307,9 +1327,12 @@ $("voicePlayBtn").addEventListener("click", () => { if (voiceNow) playVoice(voic
 $("voiceTxtBtn").addEventListener("click", async () => { if (voiceNow) { const p = voiceNow; await transcribeFile(p); showView("studio"); } });
 // ---- the Texts view: the texts Save wrote and the SRT subtitles: search, star, label, open, load, delete ----
 let texts = [], textSel = new Set(), textQuery = "", textStarred = false;
+let textLang = "", allTexts = [];
 async function refreshTexts() {
-  try { texts = await invoke("list_texts", { q: textQuery || null }); } catch { texts = []; }
+  try { allTexts = await invoke("list_texts", { q: textQuery || null }); } catch { allTexts = []; }
+  texts = textLang ? allTexts.filter(t => t.lang === textLang) : allTexts;
   if (textStarred) texts = texts.filter(t => t.star);
+  paintLangFilter($("textLangBox"), "textLang", textLang, allTexts, t => t.lang);
   textSel = new Set([...textSel].filter(p => texts.some(t => t.path === p)));
   paintTexts();
 }
@@ -1825,9 +1848,10 @@ async function exportAs(fmt) {
       await navigator.clipboard.writeText(timedCues().map(c => `[${clock(c.start)}] ${c.text}`).join("\n"));
       toast(T.copied); return;
     }
+    const lang = transcript.paras.filter(p => p.lang).at(-1)?.lang || null;
     if (fmt === "docx") {
       const paras = transcript.paras.map(p => [transcript.paraText(p).trim(), !!(p.lang && RTL.has(p.lang.split("-")[0]))]).filter(([t]) => t);
-      await invoke("save_docx", { paras, stem: stamp });
+      await invoke("save_docx", { paras, stem: stamp, lang });
       toast(T.savedIn, false, () => showView("texts"), T.showTexts); return;
     }
     let content = text, ext = "txt";
@@ -1837,19 +1861,19 @@ async function exportAs(fmt) {
     } else if (fmt === "srt") { ext = "srt"; content = srtOf(timedCues()); }
     else if (fmt === "vtt") { ext = "vtt"; content = vttOf(timedCues()); }
     else if (fmt === "md") { ext = "md"; }
-    await saveText(content, ext);
+    await saveText(content, ext, null, lang);
     toast(T.savedIn, false, () => showView("texts"), T.showTexts);
   } catch (e) { toast(String(e), true); }
 }
 $("saveBtn").addEventListener("click", async () => {
   const text = transcript.text(); if (!text) return;
-  try { await saveText(text, "txt"); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
+  try { await saveText(text, "txt", null, transcript.paras.filter(p => p.lang).at(-1)?.lang || null); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
 });
 /** Writes a text into the texts folder under the local time stamp (the name of a second is never reused). */
-async function saveText(text, ext = "txt", stem = null) {
+async function saveText(text, ext = "txt", stem = null, lang = null) {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   const name = stem || `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
-  const path = await invoke("save_text_into", { text, stem: name, ext });
+  const path = await invoke("save_text_into", { text, stem: name, ext, lang });
   if (viewName === "texts") refreshTexts();
   return path;
 }

@@ -769,6 +769,7 @@ fn run(
     // the final pass hears the spoken commands and phrases again: their phrases go, their marks stay (no
     // second action), numbers are written the chosen way
     let cmds_after = commands.as_ref().map(|c| c.apply_all(&settings.numbers, &applied, &mut final_words)).unwrap_or_default();
+    crate::live::capitalize(&live.lang, &mut final_words);
     if !cmds_after.is_empty() || fin.iter().any(|e| e["type"] == "replace") {
         fin = vec![serde_json::json!({ "type": "replace", "words": final_words })];
     }

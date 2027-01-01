@@ -171,7 +171,7 @@ window.__TAURI__ = {
       case "mic_test_stop": return null;
       case "list_recordings": { let r = JSON.parse(JSON.stringify(m.recordings || [])); if (args.q) r = r.filter(v => (v.name + " " + (v.label || "")).toLowerCase().includes(args.q.toLowerCase())); return r; }
       case "list_texts": { let t = JSON.parse(JSON.stringify(m.texts || [])); if (args.q) t = t.filter(x => (x.name + " " + (x.label || "") + " " + (x.preview || "")).toLowerCase().includes(args.q.toLowerCase())); return t; }
-      case "save_text_into": { const ext = args.ext || "txt", name = args.stem + "." + ext, path = "/tmp/Talky/texts/" + name; m.texts = m.texts || []; m.texts.unshift({ name, path, bytes: args.text.length, modified: Date.now(), star: false, label: "", kind: ext, preview: args.text.slice(0, 60), full: args.text }); return path; }
+      case "save_text_into": { const ext = args.ext || "txt", name = args.stem + "." + ext, path = "/tmp/Talky/texts/" + name; m.texts = m.texts || []; m.texts.unshift({ name, path, bytes: args.text.length, modified: Date.now(), star: false, label: "", lang: args.lang || "", kind: ext, preview: args.text.slice(0, 60), full: args.text }); return path; }
       case "read_text": { const t = (m.texts || []).find(x => x.path === args.path); return t ? t.full : null; }
       case "delete_texts": m.texts = (m.texts || []).filter(t => !args.paths.includes(t.path)); return null;
       case "lib_set": { m.lib = m.lib || []; m.lib.push([args.path, args.patch]); for (const list of [m.recordings || [], m.texts || []]) { const it = list.find(x => x.path === args.path); if (it) Object.assign(it, args.patch); } return null; }
@@ -668,6 +668,18 @@ with sync_playwright() as p:
         check(f"{ext.upper()} export writes a {ext} file with the timings", ex[1]["ext"] == ext and ex[1]["text"].startswith(start) and "Dropped" in ex[1]["text"], ex[1]["text"][:80])
     page.click("#exportPsel > button"); page.wait_for_timeout(100); page.click("#exportPsel [data-v='md']"); page.wait_for_timeout(200)
     check("Markdown export writes the text as .md", calls(page, "save_text_into")[-1][1]["ext"] == "md" and "Dropped files work too" in calls(page, "save_text_into")[-1][1]["text"])
+
+    page.evaluate("() => { const t = window.__mock.texts; if (t[0]) t[0].lang = 'fa'; }")
+    page.click("#navTexts"); page.wait_for_timeout(300)
+    page.click("#textLangBox .psel > button"); page.wait_for_timeout(100)
+    lang_opts = [o.strip() for o in page.locator("#textLangBox .pop-item").all_inner_texts()]
+    check("texts in more than one language get a language filter", page.locator("#textLangBox .psel").count() == 1 and "English" in lang_opts and "فارسی" in lang_opts and lang_opts[0] == "All languages", str(lang_opts))
+    page.click("#textLangBox .psel > button"); page.wait_for_timeout(100)
+    n_all = page.locator("#textList .text-item").count()
+    page.click("#textLangBox .psel > button"); page.wait_for_timeout(100); page.click("#textLangBox [data-v='fa']"); page.wait_for_timeout(300)
+    check("choosing a language keeps only that language's texts", n_all > 1 and page.locator("#textList .text-item").count() == 1)
+    page.click("#textLangBox .psel > button"); page.wait_for_timeout(100); page.click("#textLangBox [data-v='']"); page.wait_for_timeout(300)
+    check("and \"all languages\" brings the rest back", page.locator("#textList .text-item").count() == n_all)
     # ---- the Voices view: star, label and the search over names, labels and transcripts
     page.click("#navVoices"); page.wait_for_timeout(200)
     page.locator("#voiceList .voice-item").first.locator(".star-btn").click(); page.wait_for_timeout(100)

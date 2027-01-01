@@ -602,6 +602,30 @@ impl Commands {
     }
 }
 
+/// Latin and Cyrillic text starts its sentences with a capital letter: the first word and the one after a
+/// sentence end. Scripts without letter case (Persian, Arabic, …) are left alone.
+pub fn capitalize(lang: &str, words: &mut Vec<Value>) {
+    let base = lang.split('-').next().unwrap_or("");
+    if matches!(base, "fa" | "ar" | "he" | "ur" | "ps" | "sd" | "ckb" | "ug" | "yi" | "dv" | "ku" | "ku-Sorani") {
+        return;
+    }
+    let mut start = true;
+    for w in words.iter_mut() {
+        let Some(t) = w["text"].as_str().map(str::to_string) else { continue };
+        if is_mark(&t) {
+            start = true;
+            continue;
+        }
+        let mut chars = t.chars();
+        let Some(first) = chars.next() else { continue };
+        if start && first.is_lowercase() {
+            let up = first.to_uppercase().next().unwrap_or(first);
+            w["text"] = Value::String(up.to_string() + chars.as_str());
+        }
+        start = t.ends_with(|c: char| ".!?…".contains(c));
+    }
+}
+
 /// Writes the numbers of the text as the setting says: "digits" (twenty-three → 23) or "words" (23 →
 /// twenty-three); anything else leaves them as recognised.
 pub fn apply_numbers(lang: &str, numbers: &str, words: &mut Vec<Value>) {
@@ -760,6 +784,26 @@ mod tests {
         let mut words = vec![w("بین"), w("سطر"), w("خالی"), w("بگذار")];
         c.apply_all("", &[], &mut words);
         assert_eq!(crate::recorder::words_text(&words), "بین x\n\ny بگذار");
+    }
+
+    #[test]
+    fn sentences_start_with_a_capital_in_scripts_that_have_one() {
+        let mut words = vec![w("hello"), w("world"), w("this"), w("is"), w("talky"), w("não"), w("é"), w("bom")];
+        capitalize("pt", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Hello world this is talky não é bom");
+        let mut words = vec![w("hello"), w("world."), w("second"), w("sentence?"), w("yes"), w("É"), w("grades")];
+        capitalize("en", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Hello world. Second sentence? Yes É grades");
+        let mut words = vec![w("привет"), w("мир."), w("как"), w("дела")];
+        capitalize("ru", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Привет мир. Как дела");
+        let mut words = vec![w("سلام"), w("دنیا")];
+        capitalize("fa", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "سلام دنیا", "no letter case in Persian: untouched");
+        let mut words = vec![w("23"), w("books"), w("\n"), w("and"), w("5"), w("pens")];
+        words[2] = serde_json::json!({ "text": "\n", "start": 0.0, "end": 0.0, "join": true });
+        capitalize("en", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "23 books\nAnd 5 pens", "a number does not start a sentence; the word after a break does");
     }
 
     #[test]
