@@ -158,12 +158,15 @@ jobs:
         run: npx -y @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }} ${{ matrix.name == 'macOS' && '--target universal-apple-darwin' || '' }}
       - name: macOS checks (the crate's unit tests on this system, then the app starts and keeps running)
         if: matrix.name == 'macOS'
+        working-directory: desktop/src-tauri
         run: |
           cargo test --release --lib
+          cd "$GITHUB_WORKSPACE"
           app="$(ls -d desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app)"
-          echo "built: $app"
+          bin="$(find "$app/Contents/MacOS" -maxdepth 1 -type f | head -1)"
+          echo "built: $app ($bin)"
           export HOME="$RUNNER_TEMP/talky-home"; mkdir -p "$HOME"
-          "$web/Contents/MacOS/talky" > "$RUNNER_TEMP/talky.log" 2>&1 &
+          "$bin" > "$RUNNER_TEMP/talky.log" 2>&1 &
           pid=$!
           sleep 20
           if kill -0 "$pid" 2>/dev/null; then echo "the app is running after 20 s"; kill "$pid"; else echo "the app exited early"; cat "$RUNNER_TEMP/talky.log"; exit 1; fi
