@@ -1,7 +1,7 @@
 // Talky — service-worker cleanup for the site root.
 // The browser app that used to live at this address registered a worker with scope "/" that cached its
 // files in caches named "talky-*" (the app shell, and the downloaded models). The address is now the
-// download page and the app lives under /app/ with its own worker (app/sw.js, scope /app/).
+// download page and the app lives under /web/ with its own worker (web/sw.js, scope /web/).
 // This worker is only installed once, when a browser that still has the old one asks for /sw.js:
 //   1. it deletes every cache whose name starts with "talky-";
 //   2. it unregisters itself;

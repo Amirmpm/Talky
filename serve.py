@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Tiny static server for Talky with the headers Cloudflare Pages sends from _headers (cross-origin isolation
-for the app under /app/, the Content-Security-Policy, …), so the site can be tested the way it is deployed.
+for the app under /web/, the Content-Security-Policy, …), so the site can be tested the way it is deployed.
 
 Usage:
   python3 serve.py [port] [--spa]
 
 --spa : also replicate the Cloudflare Pages SPA fallback: any missing file under /models/ (the app asks for
-        /app/models/…) is answered with the root index.html and HTTP 200 (the exact production trap the model
+        /web/models/…) is answered with the root index.html and HTTP 200 (the exact production trap the model
         downloader must survive).
 --no-csp : leave out the Content-Security-Policy (tests/web/t_models.py asks a model source on another http
         origin, which the policy of the deployed site does not allow).

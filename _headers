@@ -1,7 +1,7 @@
 # تاکی Talky — Cloudflare Pages headers.
-# The site root is the download page (index.html, one self-contained file); the browser app lives under /app/.
-# Cross-origin isolation (SharedArrayBuffer / wasm threads) is what the app under /app/ needs; it is harmless for
-# the download page, so the security headers apply to every path. app/sw.js adds the same headers as a fallback
+# The site root is the download page (index.html, one self-contained file); the browser app lives under /web/.
+# Cross-origin isolation (SharedArrayBuffer / wasm threads) is what the app under /web/ needs; it is harmless for
+# the download page, so the security headers apply to every path. web/sw.js adds the same headers as a fallback
 # for hosts that cannot send them.
 # One Content-Security-Policy for the whole site. The download page's inline script is allowed by its SHA-256
 # ('sha256-…' in script-src): tests/web/t_landing.py checks that the hash matches index.html and prints the
@@ -15,24 +15,24 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7UDmvslKJ391EPrtTSVBupCghZw17Imwxe0Q9bp25Aw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-4+oVZHqEYKj6sSWPCHo+RDl72F91lKgwCmk9NVd4tAE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
 
-/app/wasm/*
+/web/wasm/*
   Cache-Control: public, max-age=604800
 
-/app/js/*
+/web/js/*
   Cache-Control: public, max-age=0, must-revalidate
 
-/app/css/*
+/web/css/*
   Cache-Control: public, max-age=0, must-revalidate
 
-/app/fonts/*
+/web/fonts/*
   Cache-Control: public, max-age=2592000
 
-/app/sw.js
+/web/sw.js
   Cache-Control: no-cache
 
-/app/version.json
+/web/version.json
   Cache-Control: no-cache
 
 /assets/*

@@ -30,7 +30,7 @@ desktop/src-tauri/        the Rust app: recorder (cpal → resampler → session
 desktop/ui/               the window: index.html + css/desktop.css + js/app.js (the supplied final design, bound to
                           the real features) on top of shared/* (byte-identical copies of
                           the web app's transcript.js, i18n.js and app.css — run `node desktop/sync.js`)
-desktop/models.json       generated from app/js/models.js: packs, official sources, pinned sha256 values
+desktop/models.json       generated from web/js/models.js: packs, official sources, pinned sha256 values
 desktop/ui/bar.html,      the Flow Bar: a transparent, always-on-top, never-focused second window of the app
   css/bar.css, js/bar.js  (the design of the supplied flow.py, rebuilt as a page; desktop/design/ keeps the
                           original flow.py and an eframe/egui port of it as references)

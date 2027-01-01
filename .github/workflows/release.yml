@@ -96,15 +96,15 @@ jobs:
           echo "checked out $(git rev-parse HEAD) (${REF})"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: for f in app/js/*.js sw.js app/sw.js; do node --check "$f"; done
+      - run: for f in web/js/*.js sw.js web/sw.js; do node --check "$f"; done
       - run: node desktop/sync.js --check
       - name: Smoke test with headless Chromium (file transcription of the test clip)
         run: |
           python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
-          mkdir -p app/models && cp /tmp/talky-models/* app/models/ 2>/dev/null || (for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do curl -fsSL "https://dkaraush.github.io/tinyasr/models/$f.gz" | gunzip > "app/models/$f"; done)
+          mkdir -p web/models && cp /tmp/talky-models/* web/models/ 2>/dev/null || (for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do curl -fsSL "https://dkaraush.github.io/tinyasr/models/$f.gz" | gunzip > "web/models/$f"; done)
           python3 serve.py 8766 &
           sleep 2
-          python3 tests/web/smoke_v3.py http://127.0.0.1:8766/app/index.html tests/desktop/jfk16k.wav 0 en
+          python3 tests/web/smoke_v3.py http://127.0.0.1:8766/web/index.html tests/desktop/jfk16k.wav 0 en
           python3 tests/web/t_landing.py http://127.0.0.1:8766/
 
   desktop:
@@ -163,7 +163,7 @@ jobs:
           app="$(ls -d desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app)"
           echo "built: $app"
           export HOME="$RUNNER_TEMP/talky-home"; mkdir -p "$HOME"
-          "$app/Contents/MacOS/talky" > "$RUNNER_TEMP/talky.log" 2>&1 &
+          "$web/Contents/MacOS/talky" > "$RUNNER_TEMP/talky.log" 2>&1 &
           pid=$!
           sleep 20
           if kill -0 "$pid" 2>/dev/null; then echo "the app is running after 20 s"; kill "$pid"; else echo "the app exited early"; cat "$RUNNER_TEMP/talky.log"; exit 1; fi

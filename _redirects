@@ -1,0 +1,2 @@
+# The browser app moved from /app/ to /web/ (the address people are told about); old links follow.
+/app/* /web/:splat 301

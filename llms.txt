@@ -4,7 +4,7 @@
 
 Talky is made for Persian speakers first (a dedicated Persian model; the interface comes in Persian, English and Russian) and recognises speech with 37 official TinyASR language packs covering more than 70 languages and scripts. The source code is on GitHub (https://github.com/Amirmpm/Talky) under the Apache License 2.0.
 
-## Download page
+## Download page The same app also runs in a browser, with nothing to install: the web version at https://talky.kanar.ir/web/ (Chromium-based browsers, Firefox and Safari; it downloads a language pack once and keeps it on the device).
 
 https://talky.kanar.ir/ is the download page of the desktop app. It detects the visitor's operating system and offers the matching installer; every platform is listed, and the ones that are not released yet (macOS, Android, iOS) are marked "coming soon". The page is available in Persian, English and Russian, in a light and a dark theme, and loads nothing from a third-party server. The installer links, the version and the release date come from the newest GitHub release.
 
@@ -25,7 +25,7 @@ https://talky.kanar.ir/ is the download page of the desktop app. It detects the 
 - Download page: https://talky.kanar.ir/
 - Desktop app installers: https://github.com/Amirmpm/Talky/releases (Windows .exe for Windows 10/11 x64; Linux .deb and .AppImage needing glibc 2.39 or newer — Ubuntu 24.04, Debian 13, Fedora 40 or later; builds are not code-signed).
 - Interface languages: Persian, English, Russian.
-- Spoken languages: 37 language packs, more than 70 languages and scripts; the list is in the model manifest of the source code (https://github.com/Amirmpm/Talky/blob/main/app/js/models.js).
+- Spoken languages: 37 language packs, more than 70 languages and scripts; the list is in the model manifest of the source code (https://github.com/Amirmpm/Talky/blob/main/web/js/models.js).
 - Engine: TinyASR (https://github.com/dkaraush/tinyasr), Apache-2.0, run as native code through a Rust core.
 - Network use: only a model download the user starts and the optional once-a-day update check on GitHub (can be turned off).
 - License: Apache License 2.0 (https://talky.kanar.ir/LICENSE).

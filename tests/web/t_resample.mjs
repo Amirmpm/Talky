@@ -1,4 +1,4 @@
-// Talky — the microphone resampler (app/js/resampler-worklet.js) run in Node with the worklet globals stubbed.
+// Talky — the microphone resampler (web/js/resampler-worklet.js) run in Node with the worklet globals stubbed.
 // Checks that nothing from above the 8 kHz limit folds back into the voice, that the voice band keeps its
 // level, that the result does not depend on how the input is cut, and the 16 kHz pass-through.
 // Run: node tests/web/t_resample.mjs
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const src = readFileSync(join(here, "..", "..", "app", "js", "resampler-worklet.js"), "utf8");
+const src = readFileSync(join(here, "..", "..", "web", "js", "resampler-worklet.js"), "utf8");
 
 function load(rate) {
   let cls = null;

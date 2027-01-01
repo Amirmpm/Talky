@@ -10,7 +10,7 @@
       (releases/latest/download/downloads.json: version, date, the file of every released platform);
     - a platform missing from that file is not released yet and shows "coming soon" (macOS, Android,
       iOS today); without the file (offline, blocked) Windows and Linux point to the release page on GitHub.
-  The browser app that used to be at this address lives under /app/ (unlisted). The service worker at
+  The browser app that used to be at this address is the web version under /web/ (linked in the menu; it is left out of the sitemap so that search results name the download page). The service worker at
   /sw.js only removes the one that app had registered here.
 -->
 <html lang="fa" dir="rtl" data-theme="light">
@@ -330,6 +330,9 @@
       position: relative;
       display: flex; align-items: center; justify-content: center;
       min-height: 360px; padding: 20px 10px;
+      /* the rings and chips are decoration: none of it may widen the page (on a phone it made the whole
+         page scroll sideways) */
+      overflow: clip;
     }
     .visual-stage {
       position: relative;
@@ -1245,6 +1248,9 @@ body.lite-mode .ghost-aura {
 
     @media (max-width: 560px) {
       .container { width: min(100% - 24px, 100%); }
+      /* on a narrow phone every box of the hero may shrink to the screen (its own content wraps or clips) */
+      .hero-grid > *, .visual-stage, .hero-editor-wrap, .flow-rs-pill, .hero-editor-bar, .demo-editor-box { min-width: 0; max-width: 100%; }
+      .demo-placeholder { white-space: normal; }
       .bento-grid { grid-template-columns: 1fr; }
       .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .primary-dl-row { flex-direction: column; width: 100%; }
@@ -1275,6 +1281,7 @@ body.lite-mode .ghost-aura {
         <a href="#preview" data-i18n="navPreview">پیش‌نمایش</a>
         <a href="#download" data-i18n="navDownload">دانلود</a>
         <a href="#faq" data-i18n="navFaq">سوالات</a>
+        <a href="/web/" data-i18n="navWeb">نسخه وب</a>
       </nav>
       <div class="header-actions">
         <div class="lang-group" role="group" aria-label="Language" data-i18n-aria="ariaLang">
@@ -1701,6 +1708,7 @@ body.lite-mode .ghost-aura {
         <a href="#preview" data-i18n="navPreview">پیش‌نمایش</a>
         <a href="#download" data-i18n="navDownload">دانلود</a>
         <a href="#faq" data-i18n="navFaq">سوالات</a>
+        <a href="/web/" data-i18n="navWeb">نسخه وب</a>
       </div>
     </div>
   </footer>
@@ -1778,7 +1786,7 @@ body.lite-mode .ghost-aura {
     const I18N = {
       fa: {
         dir: "rtl", brand: "تاکی",
-        navFeatures: "امکانات", navPreview: "پیش‌نمایش", navDownload: "دانلود", navFaq: "سوالات",
+        navFeatures: "امکانات", navPreview: "پیش‌نمایش", navDownload: "دانلود", navFaq: "سوالات", navWeb: "نسخه وب",
         heroBadge: "۱۰۰٪ آفلاین · خصوصی · بدون ارسال صدا به سرور",
         heroTitle: 'صدای شما، <span>فوری و آفلاین</span> به متن دقیق تبدیل می‌شود',
         heroSub: "تاکی دستیار هوشمند تبدیل گفتار به نوشتار روی دستگاه شماست؛ بدون نیاز به اینترنت، بدون محدودیت و با پشتیبانی روان از فارسی، انگلیسی و روسی.",
@@ -1835,7 +1843,7 @@ body.lite-mode .ghost-aura {
       },
       en: {
         dir: "ltr", brand: "Talky",
-        navFeatures: "Features", navPreview: "Preview", navDownload: "Download", navFaq: "FAQ",
+        navFeatures: "Features", navPreview: "Preview", navDownload: "Download", navFaq: "FAQ", navWeb: "Web version",
         heroBadge: "100% Offline · Private · Zero Audio Uploads",
         heroTitle: 'Turn your voice into <span>accurate text, offline</span>',
         heroSub: "Talky is a fast, local speech-to-text assistant built right for your device. No internet needed, no limits, with native support for Persian, English, and Russian.",
@@ -1892,7 +1900,7 @@ body.lite-mode .ghost-aura {
       },
       ru: {
         dir: "ltr", brand: "Talky",
-        navFeatures: "Возможности", navPreview: "Обзор", navDownload: "Скачать", navFaq: "Вопросы",
+        navFeatures: "Возможности", navPreview: "Обзор", navDownload: "Скачать", navFaq: "Вопросы", navWeb: "Веб-версия",
         heroBadge: "100% офлайн · Приватно · Без отправки аудио",
         heroTitle: 'Ваш голос мгновенно в <span>точный текст офлайн</span>',
         heroSub: "Talky — быстрый локальный голосовой помощник для вашего устройства. Без интернета, без лимитов, с поддержкой персидского, английского и русского языков.",

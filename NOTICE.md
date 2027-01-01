@@ -7,8 +7,8 @@
 
 قطعات تغییرنخورده (کپی بایت‌به‌بایت از upstream (نسخهٔ ۲: همان چهار اسکریپت بدون تغییر)):
 
-- موتور WebAssembly (`app/wasm/tinyasr*.wasm`)
-- اسکریپت‌های موتور داخل `app/index.html`: `threads-src`، `worker-src` (به‌جز افزودهٔ مشخص‌شدهٔ `unload` برای تخلیهٔ مدل از RAM)، `helper-src`، `lid-src`
+- موتور WebAssembly (`web/wasm/tinyasr*.wasm`)
+- اسکریپت‌های موتور داخل `web/index.html`: `threads-src`، `worker-src` (به‌جز افزودهٔ مشخص‌شدهٔ `unload` برای تخلیهٔ مدل از RAM)، `helper-src`، `lid-src`
 - فهرست مدل‌ها (`MODELS`)، نگاشت تشخیص زبان (`MODEL_OF`) و منطق ضبط/تشخیص زبان
 
 قطعات افزوده یا بازطراحی‌شده:
@@ -25,7 +25,7 @@ YODAS (مجوز CC BY 3.0) است.
 ## LICENSE / NOTICE (English)
 
 This project is a personalized edition of the web demo of [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr)
-(Apache License 2.0). The wasm engine files, the engine worker scripts embedded in `app/index.html`
+(Apache License 2.0). The wasm engine files, the engine worker scripts embedded in `web/index.html`
 (`threads-src`, `worker-src` except the marked `unload` addition, `helper-src`, `lid-src`), the model
 list and the recognition logic are copied from upstream. The UI, model caching layer, PWA support and
 export/history features are new. Speech models (`.tzf` files) and `tinylid` / `tinypar` / `silero_vad`

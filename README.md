@@ -259,7 +259,7 @@ A language pack is about 30–38 MB to download. The shared components (language
 37 packs covering more than 70 languages and scripts — see [Supported languages](#supported-languages). The interface itself comes in Persian, English and Russian.
 
 **How do I add a language?**
-Languages come from the TinyASR project. If a new pack is published there, you can import the `.tzf` file directly in the Models view, or add it to Talky's manifest ([`app/js/models.js`](app/js/models.js); `node desktop/sync.js` then regenerates the desktop copy) and open a pull request. Training a model for a new language happens in [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr).
+Languages come from the TinyASR project. If a new pack is published there, you can import the `.tzf` file directly in the Models view, or add it to Talky's manifest ([`web/js/models.js`](web/js/models.js); `node desktop/sync.js` then regenerates the desktop copy) and open a pull request. Training a model for a new language happens in [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr).
 
 **What are the keyboard shortcuts?**
 Hold `Ctrl+Alt+Space` to record while pressed, `Ctrl+Alt+R` to start and stop — both global, both changeable in Settings.
@@ -301,12 +301,12 @@ Issues and pull requests are welcome.
 
 ## Development
 
-The site has no build step and no dependencies: the repository is the site. Its root is the download page; the browser app (the earlier web version, kept working but no longer advertised) lives under `app/`.
+The site has no build step and no dependencies: the repository is the site. Its root is the download page; the browser app (the earlier web version, kept working but no longer advertised) lives under `web/`.
 
 ```
 index.html            the download page: one self-contained file (styles, script and images inline)
 sw.js                 removes the service worker the browser app used to register at the root
-app/                  the browser app: index.html (the TinyASR engine scripts are embedded in it, unmodified),
+web/                  the browser app: index.html (the TinyASR engine scripts are embedded in it, unmodified),
                       js/ (ES modules: engine, recorder, transcript, model store, library, UI strings, app),
                       css/, wasm/ (the TinyASR WebAssembly engine), fonts/, models/ (empty: models are
                       downloaded at run time), its own sw.js, manifest and version.json
@@ -320,14 +320,14 @@ docs/engineering/     architecture, audits, benchmarks and known limitations
 Run it locally with the headers the deployed site sends (read from `_headers`):
 
 ```bash
-python3 serve.py 8766          # then open http://localhost:8766/ (the download page) or http://localhost:8766/app/
+python3 serve.py 8766          # then open http://localhost:8766/ (the download page) or http://localhost:8766/web/
 ```
 
 Building the desktop app needs Rust and the Tauri 2 prerequisites; see [`desktop/README.md`](desktop/README.md).
 
 ## Credits and license
 
-Talky is a personalised edition of the web demo of [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (Apache License 2.0). The WebAssembly engine, the engine worker scripts embedded in `app/index.html` and the model list are copied from upstream; the interface, the recorder, the transcript model, the model store, the tests and the desktop app are Talky's. The speech models (`tinyasr`, `tinylid`, `tinypar`, Silero VAD) belong to the TinyASR project and are downloaded from its official sources; their training data is mostly [YODAS](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0).
+Talky is a personalised edition of the web demo of [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (Apache License 2.0). The WebAssembly engine, the engine worker scripts embedded in `web/index.html` and the model list are copied from upstream; the interface, the recorder, the transcript model, the model store, the tests and the desktop app are Talky's. The speech models (`tinyasr`, `tinylid`, `tinypar`, Silero VAD) belong to the TinyASR project and are downloaded from its official sources; their training data is mostly [YODAS](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0).
 
 Talky is released under the [Apache License 2.0](LICENSE). See [NOTICE.md](NOTICE.md) for the attribution of the parts that come from upstream.
 

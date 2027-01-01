@@ -10,7 +10,7 @@ it shown as "coming soon", the same facts from the GitHub API when the file cann
 fallback to the release page when neither can be read; the page without its script; the service worker
 cleanup (/sw.js removes the old worker, its caches and reloads the page once); the Content-Security-Policy
 of _headers allows the page's inline script (its SHA-256); no request to another server; the browser app
-under /app/ is not advertised (noindex, absent from sitemap.xml and llms.txt).
+under /web/ is not advertised (noindex, absent from sitemap.xml and llms.txt).
 """
 import base64
 import hashlib
@@ -346,14 +346,14 @@ ext_refs = re.findall(r'<script\b[^>]*\bsrc="https?://[^"]+"|<(?:img|iframe|vide
                       r'|<link\b[^>]*\brel="(?:stylesheet|icon|apple-touch-icon|manifest|preload|modulepreload|prefetch|shortcut icon)"[^>]*\bhref="https?://[^"]+"', page_src)
 check("the page loads no script, style, image or frame from another server", not ext_refs, str(ext_refs)[:200])
 
-# ---- the browser app under /app/ is not advertised ----
-status, _, app = get("/app/index.html")
-check("/app/index.html is served and marked noindex", status == 200 and 'name="robots" content="noindex"' in app, f"HTTP {status}")
+# ---- the browser app under /web/ is not advertised ----
+status, _, app = get("/web/index.html")
+check("/web/index.html is served and marked noindex", status == 200 and 'name="robots" content="noindex"' in app, f"HTTP {status}")
 _, _, sitemap = get("/sitemap.xml")
-check("sitemap.xml lists the root only", "<loc>https://talky.kanar.ir/</loc>" in sitemap and "/app/" not in sitemap)
+check("sitemap.xml lists the root only", "<loc>https://talky.kanar.ir/</loc>" in sitemap and "/web/" not in sitemap)
 _, _, llms = get("/llms.txt")
-check("llms.txt describes the download page and does not point to the browser app", "talky.kanar.ir/app" not in llms and "releases" in llms)
-check("no downloads.json in the repository (it is a release asset)", not (ROOT / "downloads.json").exists() and not (ROOT / "app" / "downloads.json").exists())
+check("llms.txt describes the download page and names the web version", "talky.kanar.ir/web/" in llms and "releases" in llms)
+check("no downloads.json in the repository (it is a release asset)", not (ROOT / "downloads.json").exists() and not (ROOT / "web" / "downloads.json").exists())
 
 print(f"\n{sum(1 for r in results if r)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

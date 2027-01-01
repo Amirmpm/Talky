@@ -12,7 +12,7 @@ Private, on-device speech to text built on the open-source [TinyASR](https://git
 - **Voices and Texts** can be filtered by language; sentences start with a capital letter in languages that have letter case.
 - **Windows**: *Pause music while recording* — music playing in any app is paused while you record and plays again afterwards.
 - Settings in grouped cards, a redesigned microphone row and navigation rail, popups that are never cut off, fonts that follow each language, and an update button that becomes *Update now*.
-- The website is now a download page that offers the installer for your system (<https://talky.kanar.ir/>); the browser version remains at <https://talky.kanar.ir/app/>.
+- The website is now a download page that offers the installer for your system (<https://talky.kanar.ir/>); the browser version remains at <https://talky.kanar.ir/web/>.
 
 Download page: <https://talky.kanar.ir/> — it detects your system and offers the right installer; every installer is also in this release below.
 

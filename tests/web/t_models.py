@@ -8,8 +8,8 @@ Run: python3 tests/web/t_models.py <url-with-models> <url-spa-without-models>
 
 The SPA server must be started with `serve.py <port> --spa --no-csp`: the Content-Security-Policy of the
 deployed site (which serve.py sends by default) does not allow a model source on another http origin, and the
-check of a source that never answers uses one. The server with the model files needs app/models/fa.tzf and,
-for the sha256 check, a wrong file under app/models-wrong/fa.tzf.gz (any other pack, gzipped).
+check of a source that never answers uses one. The server with the model files needs web/models/fa.tzf and,
+for the sha256 check, a wrong file under web/models-wrong/fa.tzf.gz (any other pack, gzipped).
 """
 import sys, time, json
 from playwright.sync_api import sync_playwright

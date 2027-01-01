@@ -1,4 +1,4 @@
-// Talky v3 service worker (Performance-optimized) — of the browser app under /app/ only (its scope is /app/).
+// Talky v3 service worker (Performance-optimized) — of the browser app under /web/ only (its scope is /web/).
 // The root /sw.js is a one-time cleanup of the worker that used to live there.
 // 1) COOP/COEP/CORP fallback for hosts that cannot send those headers.
 // 2) Instant load caching:
