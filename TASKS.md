@@ -126,3 +126,4 @@
 | T115 | P1 | Playback from a clicked word goes on to the end of the recording | Behaviour + test | DONE | `WordPlayer.play` in `js/transcript.js` |
 | T116 | P0 | Updates: check by hand and once a day, signed package, install on Windows, release page on Linux; release workflow writes `latest.json` | Build verified in CI; audit updated | DONE (CI build) | `update.rs`, `NETWORK_AUDIT.md` §5, `release.yml`; the first update itself can only be exercised after a second release exists |
 | T117 | P0 | Version 1.0.0; docs; release | Release published on the user's go-ahead | READY | `a52892a` |
+| T118 | P0 | Web: a visitor on an old copy is told that a new version is ready and updates in one click, keeping the downloaded models | Test with a deploy under a running page | DONE | `beac2ed`; `tests/web/t_update.py` 10/10; `tools/new_build.py` |
