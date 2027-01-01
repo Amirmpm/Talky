@@ -951,7 +951,18 @@ function fsStep(dd) {
 $("fontDownBtn").addEventListener("click", () => fsStep(-1));
 $("fontUpBtn").addEventListener("click", () => fsStep(1));
 $("focusBtn").addEventListener("click", () => { document.body.classList.toggle("focus-mode"); $("focusBtn").classList.toggle("active"); });
-$("libraryToggleBtn").addEventListener("click", () => { const closed = $("workspace").classList.toggle("library-closed"); $("libraryToggleBtn").classList.toggle("active", !closed); });
+// wide screens: the library is a column the button folds away; narrow ones: a slide-in panel the button opens
+$("libraryToggleBtn").addEventListener("click", () => {
+  const ws = $("workspace"), narrow = matchMedia("(max-width: 860px)").matches;
+  const closed = narrow ? !ws.classList.toggle("library-open") : ws.classList.toggle("library-closed");
+  $("libraryToggleBtn").classList.toggle("active", !closed);
+});
+// the slide-in library covers the button that opened it: a tap anywhere else, or Escape, closes it
+document.addEventListener("click", ev => {
+  const ws = $("workspace");
+  if (!ws.classList.contains("library-open") || ev.target.closest(".library") || ev.target.closest("#libraryToggleBtn")) return;
+  ws.classList.remove("library-open"); $("libraryToggleBtn").classList.remove("active");
+});
 $("modelsBtn").addEventListener("click", () => { renderManager(); openModal("modelsModal"); });
 $("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); openModal("modelsModal"); });
 $("openSettingsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openSettings(); });
@@ -1026,6 +1037,7 @@ document.addEventListener("keydown", ev => {
     else if ($("comboPopover").classList.contains("open")) $("comboPopover").classList.remove("open");
     else if ($("expMenu").classList.contains("open") || $("moreMenu").classList.contains("open")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
     else if (document.body.classList.contains("focus-mode")) { document.body.classList.remove("focus-mode"); $("focusBtn").classList.remove("active"); }
+    else if ($("workspace").classList.contains("library-open")) { $("workspace").classList.remove("library-open"); $("libraryToggleBtn").classList.remove("active"); }
   }
 });
 // ---- settings modal ----

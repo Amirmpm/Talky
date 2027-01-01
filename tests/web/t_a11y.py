@@ -125,6 +125,19 @@ with sync_playwright() as p:
     page.evaluate("() => { const t = document.getElementById('transcript'); t.focus(); const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }")
     check("text in the transcript can be selected", page.evaluate("() => String(getSelection()).length") > 0)
 
+    # ---- on a phone-sized screen the library is a slide-in panel that the Archive button opens and closes
+    page.set_viewport_size({"width": 420, "height": 800}); page.wait_for_timeout(200)
+    hidden = not page.is_visible("#libList")
+    page.click("#libraryToggleBtn"); page.wait_for_timeout(200)
+    check("on a narrow screen the Archive button opens the library", hidden and page.is_visible("#libList") and page.evaluate("() => document.getElementById('workspace').classList.contains('library-open')"), f"hidden before: {hidden}")
+    page.mouse.click(410, 400)  # a tap outside the panel (the panel covers 86 % of the width)
+    page.wait_for_timeout(200)
+    check("a tap outside the panel closes it", not page.is_visible("#libList") and not page.evaluate("() => document.getElementById('workspace').classList.contains('library-open')"))
+    page.click("#libraryToggleBtn"); page.wait_for_timeout(200)
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    check("and so does Escape", not page.is_visible("#libList"))
+    page.set_viewport_size({"width": 1280, "height": 800})
+
     check("no page errors", not errs, str(errs)[:200])
     browser.close()
 
