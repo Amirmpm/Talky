@@ -96,15 +96,16 @@ jobs:
           echo "checked out $(git rev-parse HEAD) (${REF})"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: for f in js/*.js; do node --check "$f"; done
+      - run: for f in app/js/*.js sw.js app/sw.js; do node --check "$f"; done
       - run: node desktop/sync.js --check
       - name: Smoke test with headless Chromium (file transcription of the test clip)
         run: |
           python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
-          mkdir -p models && cp /tmp/talky-models/* models/ 2>/dev/null || (for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do curl -fsSL "https://dkaraush.github.io/tinyasr/models/$f.gz" | gunzip > "models/$f"; done)
+          mkdir -p app/models && cp /tmp/talky-models/* app/models/ 2>/dev/null || (for f in en-ru-uk.tzf tinylid.bin silero_vad.onnx tinypar.tpar; do curl -fsSL "https://dkaraush.github.io/tinyasr/models/$f.gz" | gunzip > "app/models/$f"; done)
           python3 serve.py 8766 &
           sleep 2
-          python3 tests/web/smoke_v3.py http://127.0.0.1:8766/index.html tests/desktop/jfk16k.wav 0 en
+          python3 tests/web/smoke_v3.py http://127.0.0.1:8766/app/index.html tests/desktop/jfk16k.wav 0 en
+          python3 tests/web/t_landing.py http://127.0.0.1:8766/
 
   desktop:
     name: ${{ matrix.name }} installer
@@ -284,3 +285,34 @@ jobs:
             latest.json
             downloads.json
           body_path: RELEASE_NOTES.md
+      # the download page reads the site's own copy of the file first (no cross-origin permission needed,
+      # no API quota): it is stored in the repository's root, which publishes the site
+      - name: The site's copy of downloads.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag_name || github.ref_name }}
+        run: |
+          python3 - "$GITHUB_REPOSITORY" "$TAG" <<'PY'
+          import base64, json, os, sys, urllib.request
+          repo, tag = sys.argv[1], sys.argv[2]
+          api = f"https://api.github.com/repos/{repo}/contents/downloads.json"
+          def call(url, data=None, method=None):
+              req = urllib.request.Request(url, data=json.dumps(data).encode() if data else None, method=method,
+                                           headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "User-Agent": "talky-release"})
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  if e.code == 404:
+                      return None
+                  raise
+          content = open("downloads.json", "rb").read()
+          current = call(api)
+          if current and base64.b64decode(current["content"]) == content:
+              print("downloads.json is already up to date"); sys.exit(0)
+          body = {"message": f"downloads.json: {tag} [skip ci]", "content": base64.b64encode(content).decode(), "branch": "main"}
+          if current:
+              body["sha"] = current["sha"]
+          call(api + "?branch=main", body, "PUT")
+          print("downloads.json stored in the repository root for the download page")
+          PY

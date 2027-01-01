@@ -69,7 +69,7 @@
       <div class="sidebar-foot">
         <div class="privacy-row">
           <span class="privacy-left"><span class="ok-dot"></span><span id="footLocal"></span></span>
-          <button class="folder-mini-btn" type="button" id="openRecBtn"></button>
+          <button class="folder-mini-btn" type="button" id="openRecBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="openRecLbl"></span></button>
         </div>
       </div>
     </aside>
@@ -82,7 +82,7 @@
           <!-- the spoken language: the installed languages, and "download a language" as the last entry -->
           <div class="pop-wrap" id="langWrap">
             <button class="pill-select lang-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
-            <div class="popover lang-pop" id="langPop" role="listbox">
+            <div class="popover lang-pop" id="langPop" popover="manual" role="listbox">
               <input class="pop-search" id="langSearch" type="text" aria-label="Search languages">
               <div id="langList"></div>
             </div>
@@ -127,6 +127,7 @@
               <button class="t-btn mint" type="button" id="insertBtn" disabled></button>
               <button class="t-btn" type="button" id="copyBtn" disabled></button>
               <button class="t-btn" type="button" id="saveBtn" disabled></button>
+              <div class="psel t-export" id="exportPsel" data-psel="export"><button class="t-btn" type="button" id="exportBtn" disabled aria-haspopup="listbox" aria-expanded="false"></button><div class="popover psel-pop" popover="manual" role="listbox" aria-labelledby="exportBtn"><button class="pop-item" type="button" role="option" data-v="txt" id="expTxt"></button><button class="pop-item" type="button" role="option" data-v="md" id="expMd"></button><button class="pop-item" type="button" role="option" data-v="docx" id="expDocx"></button><button class="pop-item" type="button" role="option" data-v="json" id="expJson"></button><button class="pop-item" type="button" role="option" data-v="srt" id="expSrt"></button><button class="pop-item" type="button" role="option" data-v="vtt" id="expVtt"></button><button class="pop-item" type="button" role="option" data-v="copytime" id="expCopy"></button></div></div>
               <button class="t-btn" type="button" id="editBtn" disabled></button>
               <button class="t-btn danger" type="button" id="clearBtn" disabled></button>
               <span class="t-sep" aria-hidden="true"></span>
@@ -164,7 +165,7 @@
       <section class="view" id="view-voices">
         <div class="voices-head">
           <div class="voices-path" id="voicesPath" dir="ltr"></div>
-          <div class="lib-search"><input type="search" id="voiceSearch" aria-label="Search voices"><button class="star-filter" id="voiceStarred" type="button" aria-pressed="false" title="Starred only">★</button></div>
+          <div class="lib-search"><input type="search" id="voiceSearch" aria-label="Search voices"><button class="star-filter" id="voiceStarred" type="button" aria-pressed="false" title="Starred only">★</button><span class="lang-filter" id="voiceLangBox"></span></div>
           <div class="voices-tools">
             <button class="t-btn" type="button" id="voiceAllBtn"></button>
             <button class="t-btn danger" type="button" id="voiceDelBtn" disabled></button>
@@ -185,7 +186,7 @@
       <section class="view" id="view-texts">
         <div class="voices-head">
           <div class="voices-path" id="textsPath" dir="ltr"></div>
-          <div class="lib-search"><input type="search" id="textSearch" aria-label="Search texts"><button class="star-filter" id="textStarred" type="button" aria-pressed="false" title="Starred only">★</button></div>
+          <div class="lib-search"><input type="search" id="textSearch" aria-label="Search texts"><button class="star-filter" id="textStarred" type="button" aria-pressed="false" title="Starred only">★</button><span class="lang-filter" id="textLangBox"></span></div>
           <div class="voices-tools">
             <button class="t-btn" type="button" id="textAllBtn"></button>
             <button class="t-btn danger" type="button" id="textDelBtn" disabled></button>
@@ -244,7 +245,7 @@
           <div class="sub-side">
             <div class="voices-head">
               <span class="sub-count" id="subCueCount"></span>
-              <div class="voices-tools"><button class="t-btn" type="button" id="subAnotherBtn"></button><button class="t-btn mint" type="button" id="subSaveBtn" disabled></button></div>
+              <div class="voices-tools"><button class="t-btn" type="button" id="subAnotherBtn"></button><button class="t-btn" type="button" id="subVttBtn" disabled></button><button class="t-btn mint" type="button" id="subSaveBtn" disabled></button></div>
             </div>
             <div class="sub-cues" id="subCues"></div>
           </div>
@@ -323,9 +324,10 @@
     <div class="wz-pane" data-wz="1">
       <h2 id="wz2Title"></h2>
       <p id="wz2Sub"></p>
+      <!-- the microphone: the same two lines as Settings → Microphone — the input with the refresh action at its end, then the test and its level meter -->
       <div class="wz-mic-box">
-        <div class="wz-mic-row"><div class="psel" id="wzMicPick" data-psel="wzMicPick"></div><button class="btn-primary wz-mic-btn" id="obMicTest" type="button"></button></div>
-        <div class="rec-eq" id="obMicEq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="wz-mic-line"><div class="psel" id="wzMicPick" data-psel="wzMicPick"></div><button class="icon-btn" id="wzMicRefresh" type="button" aria-label="Refresh"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+        <div class="wz-mic-line"><button class="btn-primary wz-mic-btn" id="obMicTest" type="button"></button><div class="mic-level" id="obMicEq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
         <small class="wz-mic-verdict" id="obMicSub" role="status" aria-live="polite"></small>
       </div>
     </div>
@@ -352,16 +354,6 @@
     <form id="confirmForm"><p id="confirmText"></p><div class="ask-box"><label class="ask-label" id="askLabel" for="askInput"></label><input type="text" class="ask-input" id="askInput" autocomplete="off"></div>
     <div class="dlg-actions"><button class="t-btn" id="confirmNo" type="button"></button><button class="t-btn danger" id="confirmYes" type="submit"></button></div></form>
   </div>
-</div>
-<div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle" aria-hidden="true">
-  <form class="lock-card" id="lockForm">
-    <img src="icons/icon.png" alt="" width="56" height="56">
-    <h2 id="lockTitle"></h2>
-    <p id="lockSub"></p>
-    <input type="password" id="lockPin" inputmode="numeric" autocomplete="off" autofocus aria-label="PIN">
-    <button class="btn-primary" id="lockUnlock" type="submit"></button>
-    <small class="lock-msg" id="lockMsg" role="status" aria-live="polite"></small>
-  </form>
 </div>
 <div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle" aria-hidden="true">
   <form class="lock-card" id="lockForm">

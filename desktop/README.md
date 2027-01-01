@@ -1,3 +1,4 @@
+
 # Talky desktop
 
 A native desktop app (Linux, Windows, macOS) built with [Tauri 2](https://tauri.app) on top of the
@@ -29,7 +30,7 @@ desktop/src-tauri/        the Rust app: recorder (cpal → resampler → session
 desktop/ui/               the window: index.html + css/desktop.css + js/app.js (the supplied final design, bound to
                           the real features) on top of shared/* (byte-identical copies of
                           the web app's transcript.js, i18n.js and app.css — run `node desktop/sync.js`)
-desktop/models.json       generated from js/models.js: packs, official sources, pinned sha256 values
+desktop/models.json       generated from app/js/models.js: packs, official sources, pinned sha256 values
 desktop/ui/bar.html,      the Flow Bar: a transparent, always-on-top, never-focused second window of the app
   css/bar.css, js/bar.js  (the design of the supplied flow.py, rebuilt as a page; desktop/design/ keeps the
                           original flow.py and an eframe/egui port of it as references)
@@ -89,7 +90,7 @@ state and the microphone are released even then (used by the microphone lifecycl
   The folder is chosen in Settings → Texts folder.
 - **Voices**: search over names, labels and the remembered transcripts; stars and labels.
 - **Subtitles** (sidebar): choose or drop a video (MP4, MOV, MKV, WebM); its speech becomes cues shown on the
-  video as it plays; Save SRT writes the file into the texts folder. The player is the app's own (the video
+  video as it plays; Save SRT, or the "VTT subtitles" button, writes the file into the texts folder. The player is the app's own (the video
   has no native controls): play/pause, a seek bar with the buffered part, time, volume and mute, speed
   (0.5× to 2×), a mini player and fullscreen — asked on the wrapper that holds the video and the subtitles,
   so they show in fullscreen too, just above the controls. The controls hide while the video plays and come
@@ -110,3 +111,13 @@ state and the microphone are released even then (used by the microphone lifecycl
   statistics of the last seven days.
 - The engine leaves a core to the window (the beam-4 final pass no longer makes the page unusable).
 - `TALKY_TEST_DROP=<file>;<file>` makes the app handle the named files as if they were dropped (tests).
+
+## 1.1.2: how the text reaches your apps
+- **Insertion methods**: *Copy to clipboard* (the text is put on the clipboard and pasted into the active app; the previous clipboard content is restored), *Type directly*, *Character by character* (for apps that drop fast input) and *Live typing* (the text is typed while you speak, and a correction — including the beam-4 final pass — erases and retypes what changed). The **smart switch** (on by default) tries the other methods when the chosen one fails and says so.
+- On Windows the paste key is sent as the virtual-key code of V, so it works with any keyboard layout (with a Persian layout the old code was an error).
+- **Voice commands** ("new line", "comma", "period", "question mark", "exclamation mark", "colon", "clear", "next"; Persian and Russian equivalents) count only where they can be commands: not at the start of the text, not after "the"/"say"/a number, not in "three dots" or "the period of". Every phrase can be changed, and you can add **your own spoken phrases** (spoken → written).
+- **Numbers** as recognised, as digits or as words (Persian, English, Russian; `numbers.rs`).
+- **Fonts by language**: the interface font follows the interface language (Persian: Vazirmatn, Estedad, Shabnam; English: Inter; Russian: the system font) and each transcript paragraph uses the font of its own language.
+- In Settings, the updates button becomes *Update now* when a release is found, shows the download and (on Windows) installs and restarts.
+- The release also carries a universal macOS disk image (`downloads.json` lists every installer for the download page).
+

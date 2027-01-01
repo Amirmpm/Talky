@@ -252,15 +252,25 @@ html[data-theme="dark"] { color-scheme: dark; }
   transition: background-color 140ms ease, color 140ms ease;
 }
 .rail-toggle:hover { background: var(--surface-soft); color: var(--text); }
-.shell.rail-collapsed .sidebar { padding-inline: 8px; align-items: center; }
-.shell.rail-collapsed .brand { justify-content: center; padding: 0; }
+/* the rail folded down to the icons of its sections: one even column of square icon buttons (the header's
+   button has the same box); a section's counter becomes a small bubble at the button's corner, outside the
+   glyph's box, and the active section carries a lavender mark in the gutter (report 119) */
+.shell.rail-collapsed .sidebar { padding: 14px 8px 12px; align-items: center; gap: 12px; }
+.shell.rail-collapsed .brand { justify-content: center; padding: 0; min-height: 0; }
 .shell.rail-collapsed .brand-squircle, .shell.rail-collapsed .brand-meta { display: none; }
-.shell.rail-collapsed .nav-item { justify-content: center; padding: 10px 0; }
+.shell.rail-collapsed .rail-toggle { width: 42px; height: 42px; border-radius: 12px; }
+.shell.rail-collapsed .nav-stack { align-items: center; gap: 6px; }
+.shell.rail-collapsed .nav-item { position: relative; width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 12px; }
+.shell.rail-collapsed .nav-stack .nav-item svg { width: 18px; height: 18px; }
 .shell.rail-collapsed .nav-item > span:not(.nav-badge) { display: none; }
-.shell.rail-collapsed .nav-badge { position: absolute; inset-inline-end: 2px; inset-inline-start: auto; top: 2px; margin: 0; min-width: 15px; height: 15px; padding: 0 4px; font-size: 9px; display: grid; place-items: center; background: var(--lavender); color: #fff; }
-.shell.rail-collapsed .nav-item { position: relative; }
+.shell.rail-collapsed .nav-item.active::before { content: ""; position: absolute; inset-inline-start: -7px; top: 50%; width: 3px; height: 16px; border-radius: 999px; background: var(--lavender); transform: translateY(-50%); }
+.shell.rail-collapsed .nav-badge { position: absolute; top: -5px; inset-inline-end: -5px; inset-inline-start: auto; margin: 0; min-width: 15px; height: 15px; padding: 0 4px; font-size: 9px; line-height: 1; display: grid; place-items: center; background: var(--lavender); color: #fff; box-shadow: 0 0 0 2px var(--sidebar-bg); }
+.shell.rail-collapsed .nav-badge.hidden { display: none; }
 .shell.rail-collapsed .privacy-left { display: none; }
-.shell.rail-collapsed .sidebar-foot { align-items: center; }
+.shell.rail-collapsed .sidebar-foot { align-items: center; width: 100%; }
+.shell.rail-collapsed .privacy-row { justify-content: center; padding: 0; }
+.shell.rail-collapsed .folder-mini-btn { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 12px; color: var(--text-2); }
+.shell.rail-collapsed .folder-mini-btn span { display: none; }
 .brand-squircle {
   width: 38px;
   height: 38px;
@@ -394,7 +404,12 @@ input:focus-visible {
   padding: 2px 6px;
   border-radius: 6px;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
+.folder-mini-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
 .folder-mini-btn:hover { background: var(--lavender-soft); }
 
 /* ---- main stage ---- */
@@ -786,12 +801,27 @@ html[dir="rtl"] .pill-select { background-position: left 12px center; padding: 0
 .s-ctl select[data-k="mic"] { max-width: 180px; }
 .s-ctl .pill-select { max-width: 200px; }
 .s-ctl small.off-hint { font-size: 10.5px; color: var(--text-muted); }
-.s-ctl .refresh-btn {
-  width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-solid);
-  color: var(--text-2); cursor: pointer; font-size: 15px; line-height: 1; flex-shrink: 0;
-}
-.s-ctl .refresh-btn:hover { background: var(--surface-soft); color: var(--text); }
 .s-note { font-size: 11px; color: var(--err); margin-top: 4px; }
+/* an icon-only action beside a field (the microphone list's refresh): the field's height and radius */
+.icon-btn {
+  width: 34px; height: 34px; flex-shrink: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-solid);
+  color: var(--text-2); cursor: pointer; display: grid; place-items: center; line-height: 1;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.icon-btn:hover { background: var(--surface-soft); color: var(--text); }
+.icon-btn:active { background: var(--surface-hover); }
+.icon-btn svg { display: block; }
+/* the microphone (report 114): the input on its own full-width line with the refresh action as an icon
+   button at its end; a long name is shortened with an ellipsis (its full name is the tooltip); then the
+   test and its level meter on one line, with the verdict in words after it */
+.mic-box { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+.mic-line { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.mic-line .psel-wide > button { height: 34px; border-radius: 10px; border-color: var(--border-strong); background: var(--surface-solid); text-align: start; }
+.mic-line .icon-btn { width: 34px; height: 34px; }
+.mic-verdict { font-size: 11.5px; color: var(--text-muted); min-width: 0; line-height: 1.4; }
+.mic-verdict.ok { color: var(--mint-deep); font-weight: 600; }
+.mic-verdict.bad { color: var(--err); font-weight: 600; }
+.mic-box .s-note { margin-top: 0; }
 .s-row.s-wide { flex-direction: column; align-items: stretch; gap: 8px; }
 .s-row.s-wide .s-ctl { justify-content: space-between; }
 .s-row.s-wide .upd-box { justify-content: space-between; }
@@ -967,9 +997,11 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 .wz-card { background: var(--surface-solid); }
 .wz-card:focus { outline: none; }
 .wz-brand { font-size: 14.5px; }
-.wz-mic-row .psel { flex: 1; min-width: 0; }
-.wz-mic-row .psel > button { flex: 1; height: 36px; max-width: none; border-radius: 10px; border-color: var(--border); font-size: 13px; justify-content: space-between; }
-.wz-mic-row .psel .popover { width: 100%; }
+/* the microphone step has the same two lines as Settings → Microphone (report 114) */
+.wz-mic-line { display: flex; align-items: center; gap: 8px; }
+.wz-mic-line .psel-wide > button { height: 36px; border-radius: 10px; border-color: var(--border); font-size: 13px; }
+.wz-mic-line .icon-btn { width: 36px; height: 36px; border-radius: 10px; border-color: var(--border); }
+.wz-mic-line .mic-level { flex: 1; max-width: none; height: 22px; }
 .status-chip.busy .dot { animation: chipSpin 900ms linear infinite; }
 .audio-strip:not(.show) { display: none; }  /* the shared stylesheet shows a strip without .hidden; here it is shown by .show */
 @keyframes chipSpin { to { transform: rotate(360deg); } }
@@ -977,29 +1009,44 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 /* ---- the spoken language: a list in the app's own look (the installed languages, then "download") ---- */
 .lang-btn { max-width: 240px; background-image: none; padding-inline: 13px 11px; display: inline-flex; align-items: center; gap: 7px; }
 .lang-btn::after { content: ""; width: 7px; height: 7px; border-inline-end: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .7; margin-inline-start: 2px; }
-.popover, .psel .popover { background: var(--surface-solid); }
+.popover { background: var(--surface-solid); }
 .lang-pop { width: 300px; }
 .lang-pop .pop-item.dl { color: var(--lavender-deep); font-weight: 700; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; margin-top: 4px; }
 .lang-pop .pop-item.dim { color: var(--text-muted); }
+/* every list of the window opens above everything, unclipped by any scrolling card (report 109): in the top
+   layer through the Popover API (`popover="manual"`, app.js) or, on an engine without it, moved to the
+   window's root; fixed under its trigger — turned up when there is no room below, kept inside the window —
+   which app.js measures and places. A list that is open is `display: block` (the shared sheet) */
+.popover.open { position: fixed; inset: auto; margin: 0; z-index: 140; overflow: auto; overscroll-behavior: contain; }
 
 /* ---- a themed list in place of a native select (Settings) ---- */
-.psel { position: relative; display: inline-flex; }
-.psel > button { height: 34px; max-width: 220px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
-.psel > button::after { content: ""; width: 7px; height: 7px; border-inline-end: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .7; }
-.psel .popover { width: max-content; min-width: 100%; max-width: 280px; }
-.psel .popover .pop-item { white-space: normal; }
-.psel .pop-item.sel { background: var(--lavender-soft); color: var(--lavender-deep); }
+.psel { position: relative; display: inline-flex; min-width: 0; }
+.t-export > button { height: auto; max-width: none; border-radius: 10px; padding: 0 12px; font-weight: 600; }
+.lang-filter { display: inline-flex; flex: none; }
+.lang-filter .psel > button { height: 32px; max-width: 150px; }
+.psel > button { height: 34px; max-width: 220px; min-width: 0; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.psel > button::after { content: ""; width: 7px; height: 7px; flex-shrink: 0; border-inline-end: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .7; }
+.psel > button .psel-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the full width of its line (the microphone): a long name is shortened with an ellipsis, the full one is its tooltip */
+.psel.psel-wide { flex: 1; }
+.psel-wide > button { flex: 1; max-width: none; }
+/* the list of a picker keeps its own look wherever the engine puts it (the top layer, or the window's root on an engine without the Popover API) */
+.psel-pop { width: max-content; max-width: 280px; }
+.psel-pop .pop-item { white-space: normal; }
+.psel-pop .pop-item.sel { background: var(--lavender-soft); color: var(--lavender-deep); }
 .seg-3 { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
 .seg-3 button { border: none; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 .seg-3 button.active { background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 6px rgba(34, 40, 72, 0.08); }
 .s-path { flex-basis: 100%; font-size: 11px; color: var(--text-muted); direction: ltr; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mic-test-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.mic-test-box .s-note { flex-basis: 100%; margin-top: 0; }
-.mic-level { width: 90px; height: 22px; display: inline-flex; align-items: center; gap: 3px; }
-.mic-level span { flex: 1; height: 100%; border-radius: 3px; background: var(--surface-hover); transform: scaleY(0.2); transform-origin: center; transition: transform 80ms linear, background-color 120ms; }
-.mic-level.on span { background: var(--lavender); }
-.mic-level.good span { background: var(--mint); }
-.mic-level.bad span { background: var(--peach); }
+/* the level meter of the microphone test: twelve slots; the fill rises in each with the loudness (lavender
+   while listening, mint once a voice was heard, peach when none was). The slots stay visible at rest, so the
+   meter reads as one before the first test; app.js sets --lv (0..1) on each slot */
+.mic-level { flex: 1 1 96px; min-width: 56px; max-width: 170px; height: 20px; display: inline-flex; align-items: stretch; gap: 3px; }
+.mic-level span { flex: 1; height: 100%; border-radius: 3px; background: var(--surface-hover); position: relative; overflow: hidden; }
+.mic-level span::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: var(--border-strong); transform: scaleY(var(--lv, 0.15)); transform-origin: 50% 100%; transition: transform 80ms linear, background-color 120ms; }
+.mic-level.on span::after { background: var(--lavender); }
+.mic-level.good span::after { background: var(--mint); }
+.mic-level.bad span::after { background: var(--peach); }
 
 /* ---- the Voices view: the recordings kept on this device ---- */
 .voices-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

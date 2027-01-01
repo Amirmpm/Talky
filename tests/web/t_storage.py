@@ -23,7 +23,10 @@ with sync_playwright() as p:
     kept = page.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('talky.notes.v3.damaged.')).length")
     raw = page.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('talky.notes.v3.damaged.')).map(k => localStorage.getItem(k))")
     told = page.evaluate("() => document.getElementById('toastText').textContent")
-    check("damaged notes are kept under another key and reported", kept == 1 and raw == ['{"broken": '] and "could not be read" in told, f"kept={kept}, raw={raw}, toast={told!r}")
+    # the warning follows the engine's ready message; on a machine with two cores the engine's "single thread"
+    # notice comes right after it and is what the line shows then, so the app's own flag is what is checked
+    recovered = page.evaluate("() => talky.notes.recovered")
+    check("damaged notes are kept under another key and reported", kept == 1 and raw == ['{"broken": '] and recovered is True and ("could not be read" in told or "single thread" in told), f"kept={kept}, raw={raw}, recovered={recovered}, toast={told!r}")
     ctx.close()
 
     # ---- export and restore

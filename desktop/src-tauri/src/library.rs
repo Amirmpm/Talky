@@ -16,6 +16,9 @@ pub struct Entry {
     /// the transcript (up to a limit, enough for the search)
     #[serde(default)]
     pub text: String,
+    /// the language of the recording or text ("" = not recorded)
+    #[serde(default)]
+    pub lang: String,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -62,6 +65,13 @@ impl Library {
     }
 
     /// Remembers the transcript of a recording for the search.
+    /// Remembers the language of a recording or a saved text.
+    pub fn set_lang(&self, path: &str, lang: &str) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        items.entry(normalise_path(path)).or_default().lang = lang.to_string();
+        let _ = self.save(&items);
+    }
+
     pub fn set_text(&self, path: &str, text: &str) {
         let text: String = text.chars().take(TEXT_LIMIT).collect();
         let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
@@ -153,7 +163,7 @@ mod tests {
 
     #[test]
     fn search_covers_name_label_and_transcript() {
-        let e = Entry { star: false, label: "جلسه".into(), text: "قرار گذاشتیم فردا ساعت ده دیدار کنیم".into() };
+        let e = Entry { star: false, label: "جلسه".into(), text: "قرار گذاشتیم فردا ساعت ده دیدار کنیم".into(), lang: String::new() };
         assert!(matches(&e, "1700000000000.wav", &norm("دیدار")));
         assert!(matches(&e, "x.wav", &norm("جلسه")));
         assert!(!matches(&e, "x.wav", &norm("دیروز")));

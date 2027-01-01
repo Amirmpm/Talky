@@ -191,10 +191,6 @@ impl Cmd {
         }
     }
 
-    /// Commands that only make sense at the end of what was said (or right before a line break).
-    fn end_only(self) -> bool {
-        matches!(self, Cmd::Newline | Cmd::Next)
-    }
 }
 
 /// The phrases of the session's language (English for any other), with the user's replacements.
@@ -303,13 +299,10 @@ fn is_mark(text: &str) -> bool {
     text == "\n" || text == "\n\n"
 }
 
-/// Whether a word ends a sentence (so the next one starts one).
-fn ends_sentence(text: &str) -> bool {
-    if is_mark(text) || text.is_empty() {
-        return true;
-    }
-    let last = text.chars().last().unwrap_or(' ');
-    ".!?؟…:»".contains(last) || (text.len() >= 7 && text.starts_with('[') && text.ends_with(']'))
+/// Whether the word before a command leaves the command as the first word of the text (the recogniser's
+/// own punctuation does not count: "… a test. new line" is the usual place to say a command).
+fn starts_text(prev: &str) -> bool {
+    is_mark(prev) || prev.is_empty()
 }
 
 fn text_of(w: &Value) -> &str {
@@ -366,9 +359,8 @@ impl Commands {
     /// not at the start of a sentence, not after a word that makes it a noun ("the period"), not a noun
     /// with a complement ("three dots"), and the line commands only at the end (or before a line break).
     fn is_command(&self, words: &[Value], texts: &[String], i: usize, k: usize, cmd: Cmd) -> bool {
-        let prev = if i == 0 { None } else { Some(text_of(&words[i - 1])) };
-        if prev.map(ends_sentence).unwrap_or(true) {
-            return false; // the first word of a sentence is a word
+        if i == 0 || starts_text(text_of(&words[i - 1])) {
+            return false; // the first word of the text (or of a line) is a word
         }
         let before = &texts[i - 1];
         if cmd == Cmd::Clear {
@@ -383,11 +375,18 @@ impl Commands {
         if literal_before(&self.lang).contains(&before.as_str()) || crate::numbers::is_number_word(&self.lang, before) {
             return false;
         }
-        if cmd.end_only() {
-            let next = words.get(i + k).map(text_of).unwrap_or("");
-            return i + k == words.len() || is_mark(next);
+        // a bare "next" before other words is the word ("next week"); "new line" and the other phrases can
+        // come anywhere
+        if cmd == Cmd::Next && k == 1 {
+            return Self::at_a_break(words, i, k);
         }
         true
+    }
+
+    /// Whether a phrase of `k` words ending here is at the end of the text or before a line break.
+    fn at_a_break(words: &[Value], i: usize, k: usize) -> bool {
+        let next = words.get(i + k).map(text_of).unwrap_or("");
+        i + k == words.len() || is_mark(next)
     }
 
     /// The command phrase spoken at word `i`, whatever the place (the position rules are `is_command`).
@@ -436,7 +435,12 @@ impl Commands {
                         let t = text_of(last).to_string();
                         last["text"] = Value::String(format!("{t}{sign}"));
                     }
-                    None => words.insert(i, mark(sign)),
+                    None => {
+                        let already = i > 0 && words.get(i - 1).map(|w| text_of(w).ends_with(sign) || text_of(w) == sign).unwrap_or(false);
+                        if !already {
+                            words.insert(i, mark(sign));
+                        }
+                    }
                 }
             }
         }
@@ -561,8 +565,7 @@ impl Commands {
                 if applied.iter().any(|(t, c)| c == cmd && (*t - at).abs() < 1.5) {
                     return true;
                 }
-                let at_a_break = i + k == words.len() || words.get(i + k).map(|w| is_mark(text_of(w))).unwrap_or(true);
-                self.is_command(words, &texts, i, *k, *cmd) && (!cmd.end_only() || at_a_break)
+                self.is_command(words, &texts, i, *k, *cmd)
             });
             let custom = self.custom_at(&texts, i);
             match (command, custom) {
@@ -596,6 +599,30 @@ impl Commands {
         }
         apply_numbers(&self.lang, numbers, words);
         found
+    }
+}
+
+/// Latin and Cyrillic text starts its sentences with a capital letter: the first word and the one after a
+/// sentence end. Scripts without letter case (Persian, Arabic, …) are left alone.
+pub fn capitalize(lang: &str, words: &mut Vec<Value>) {
+    let base = lang.split('-').next().unwrap_or("");
+    if matches!(base, "fa" | "ar" | "he" | "ur" | "ps" | "sd" | "ckb" | "ug" | "yi" | "dv" | "ku" | "ku-Sorani") {
+        return;
+    }
+    let mut start = true;
+    for w in words.iter_mut() {
+        let Some(t) = w["text"].as_str().map(str::to_string) else { continue };
+        if is_mark(&t) {
+            start = true;
+            continue;
+        }
+        let mut chars = t.chars();
+        let Some(first) = chars.next() else { continue };
+        if start && first.is_lowercase() {
+            let up = first.to_uppercase().next().unwrap_or(first);
+            w["text"] = Value::String(up.to_string() + chars.as_str());
+        }
+        start = t.ends_with(|c: char| ".!?…".contains(c));
     }
 }
 
@@ -703,10 +730,19 @@ mod tests {
         assert_eq!(crate::recorder::words_text(&words), "سه نقطه بگذار و نقطه شروع را یادت باشد");
         let mut words = vec![w("بگو"), w("نقطه")];
         assert!(c.apply_all("", &[], &mut words).is_empty(), "\"say period\" is the word");
-        // a line command in the middle is a word; at the end it is a command
+        let mut words = vec![w("نقطه")];
+        assert!(c.apply_all("", &[], &mut words).is_empty(), "a lone command word at the very start is the word");
+        // the recogniser's own full stop before the phrase: the command still counts
+        let mut words = vec![w("این"), w("یک"), w("تست."), w("خط"), w("جدید"), w("ادامه")];
+        assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Newline]);
+        assert_eq!(crate::recorder::words_text(&words), "این یک تست.\nادامه");
+        // "the new line" in the middle is a word; "new line" said on its own is a command anywhere
         let mut words = vec![w("در"), w("سطر"), w("جدید"), w("برو"), w("خط"), w("جدید")];
         assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Newline]);
         assert_eq!(crate::recorder::words_text(&words), "در سطر جدید برو\n");
+        let mut words = vec![w("این"), w("یک"), w("تست"), w("است"), w("خط"), w("جدید"), w("ادامه")];
+        assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Newline]);
+        assert_eq!(crate::recorder::words_text(&words), "این یک تست است\nادامه");
         // Persian signs
         let mut words = vec![w("چطور"), w("هستی"), w("علامت"), w("سوال"), w("خوبم"), w("ویرگول"), w("ممنون")];
         assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Question, Cmd::Comma]);
@@ -721,7 +757,12 @@ mod tests {
         assert_eq!(e.apply_all("", &[], &mut words), vec![Cmd::Period, Cmd::Period]);
         assert_eq!(crate::recorder::words_text(&words), "One of them. A period of time the comma stops it.");
         let mut words = vec![w("one"), w("of"), w("them"), w("new"), w("line"), w("next"), w("week")];
-        assert!(e.apply_all("", &[], &mut words).is_empty(), "\"new line\" inside a sentence and \"next\" before other words are words");
+        assert_eq!(e.apply_all("", &[], &mut words), vec![Cmd::Newline], "\"new line\" said on its own is a command; \"next\" before other words stays a word");
+        assert_eq!(crate::recorder::words_text(&words), "one of them\nnext week");
+        // a sign the recogniser already wrote is not doubled
+        let mut words = vec![w("Hello,"), w("world,"), w("comma")];
+        e.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Hello, world,");
     }
 
     #[test]
@@ -743,6 +784,26 @@ mod tests {
         let mut words = vec![w("بین"), w("سطر"), w("خالی"), w("بگذار")];
         c.apply_all("", &[], &mut words);
         assert_eq!(crate::recorder::words_text(&words), "بین x\n\ny بگذار");
+    }
+
+    #[test]
+    fn sentences_start_with_a_capital_in_scripts_that_have_one() {
+        let mut words = vec![w("hello"), w("world"), w("this"), w("is"), w("talky"), w("não"), w("é"), w("bom")];
+        capitalize("pt", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Hello world this is talky não é bom");
+        let mut words = vec![w("hello"), w("world."), w("second"), w("sentence?"), w("yes"), w("É"), w("grades")];
+        capitalize("en", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Hello world. Second sentence? Yes É grades");
+        let mut words = vec![w("привет"), w("мир."), w("как"), w("дела")];
+        capitalize("ru", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Привет мир. Как дела");
+        let mut words = vec![w("سلام"), w("دنیا")];
+        capitalize("fa", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "سلام دنیا", "no letter case in Persian: untouched");
+        let mut words = vec![w("23"), w("books"), w("\n"), w("and"), w("5"), w("pens")];
+        words[2] = serde_json::json!({ "text": "\n", "start": 0.0, "end": 0.0, "join": true });
+        capitalize("en", &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "23 books\nAnd 5 pens", "a number does not start a sentence; the word after a break does");
     }
 
     #[test]

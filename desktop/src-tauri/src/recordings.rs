@@ -19,6 +19,8 @@ pub struct RecordingInfo {
     pub star: bool,
     /// the label the user gave it
     pub label: String,
+    /// the language of the recording ("" when not recorded)
+    pub lang: String,
 }
 
 /// The length of a WAV file from its header: the data chunk's size over the bytes a second takes.
@@ -78,7 +80,7 @@ pub fn list(dir: &Path, lib: &crate::library::Library, q: Option<&str>) -> Vec<R
             })
             .unwrap_or(0.0);
             let modified = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0);
-            Some(RecordingInfo { name: e.file_name().to_string_lossy().to_string(), path: key, bytes: meta.len(), secs, modified, star: entry.star, label: entry.label })
+            Some(RecordingInfo { name: e.file_name().to_string_lossy().to_string(), path: key, bytes: meta.len(), secs, modified, star: entry.star, label: entry.label, lang: entry.lang.clone() })
         })
         .collect();
     out.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| b.name.cmp(&a.name)));

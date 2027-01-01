@@ -1,84 +1,30 @@
-// Talky v3 service worker (Performance-optimized).
-// 1) COOP/COEP/CORP fallback for hosts that cannot send those headers.
-// 2) Instant load caching:
-//    - Navigation (HTML): network-first (picks up deploys immediately, offline fallback).
-//    - Immutable fonts/wasm: cache-first (0ms load).
-//    - JS/CSS/images: stale-while-revalidate (instant 0ms paint + quiet background refresh).
-const VER = "talky-v8";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./css/shell.css", "./assets/ghost_main.webp", "./assets/ghost_mini.webp", "./assets/loading.webp",
-  "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js", "./js/shell-i18n.js",
-  "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
+// Talky — service-worker cleanup for the site root.
+// The browser app that used to live at this address registered a worker with scope "/" that cached its
+// files in caches named "talky-*" (the app shell, and the downloaded models). The address is now the
+// download page and the app lives under /app/ with its own worker (app/sw.js, scope /app/).
+// This worker is only installed once, when a browser that still has the old one asks for /sw.js:
+//   1. it deletes every cache whose name starts with "talky-";
+//   2. it unregisters itself;
+//   3. it reloads the pages it controls once, so a cached copy of the old app is never shown again.
+// It caches nothing and answers no request itself.
+const CACHE_PREFIX = "talky-";
 
-// every file of the shell fetched afresh (past the browser's HTTP cache) into the shell's cache; a file
-// that cannot be fetched keeps its cached copy. The models' cache (talky-models-v3) is never touched here.
-async function refreshShell() {
-  const c = await caches.open(VER);
-  await Promise.all(SHELL.map(u => fetch(u, { cache: "reload" }).then(res => res && res.ok && res.type === "basic" ? c.put(u, res) : null).catch(() => null)));
+async function deleteTalkyCaches() {
+  const keys = await caches.keys();
+  return Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX)).map(k => caches.delete(k)));
 }
-self.addEventListener("install", ev => {
-  ev.waitUntil(refreshShell().then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
-});
-// the page asks for a refresh when version.json names a newer build than the one it is showing
-self.addEventListener("message", ev => {
-  if (ev.data && ev.data.type === "refresh") ev.waitUntil(refreshShell().then(() => ev.source && ev.source.postMessage({ type: "refreshed" })));
-});
-self.addEventListener("activate", ev => {
-  ev.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => /^talky-v\d+$/.test(k) && k !== VER).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
-self.addEventListener("fetch", ev => {
-  const r = ev.request;
-  if (r.cache === "only-if-cached" && r.mode !== "same-origin") return;
-  const url = new URL(r.url), same = url.origin === self.location.origin;
-  const isModel = url.pathname.includes("/models/");
-  if (same && url.pathname.endsWith("/version.json")) { ev.respondWith(fetch(r)); return; }  // always asked of the server
-  if (same && r.method === "GET" && !isModel) {
-    // 1. HTML navigations: network-first so updates land immediately
-    if (r.mode === "navigate") {
-      ev.respondWith((async () => {
-        const c = await caches.open(VER);
-        try {
-          const res = await fetch(r);
-          if (res && res.ok && res.type === "basic") c.put(r, res.clone());
-          return res;
-        } catch {
-          return (await c.match(r, { ignoreSearch: true })) || (await c.match("./index.html")) || new Response("offline", { status: 503 });
-        }
-      })());
-      return;
-    }
-    // 2. Immutable fonts & WASM: cache-first for instant 0ms loads
-    const isImmutable = /\/(fonts|wasm)\//.test(url.pathname);
-    if (isImmutable) {
-      ev.respondWith((async () => {
-        const c = await caches.open(VER);
-        const hit = await c.match(r, { ignoreSearch: true });
-        if (hit) return hit;
-        const res = await fetch(r);
-        if (res && res.ok && res.type === "basic") c.put(r, res.clone());
-        return res;
-      })());
-      return;
-    }
-    // 3. CSS, JS, assets: stale-while-revalidate (instant paint + background update)
-    ev.respondWith((async () => {
-      const c = await caches.open(VER);
-      const hit = await c.match(r, { ignoreSearch: true });
-      const netPromise = fetch(r).then(res => {
-        if (res && res.ok && res.type === "basic") c.put(r, res.clone());
-        return res;
-      }).catch(() => hit);
-      return hit || netPromise;
-    })());
-    return;
-  }
-  ev.respondWith(fetch(r).then(res => {
-    if (res.status === 0) return res;
-    const h = new Headers(res.headers);
-    h.set("Cross-Origin-Opener-Policy", "same-origin");
-    h.set("Cross-Origin-Embedder-Policy", "require-corp");
-    h.set("Cross-Origin-Resource-Policy", "cross-origin");
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
-  }));
-});
+
+self.addEventListener("install", () => self.skipWaiting());
+
+self.addEventListener("activate", ev => ev.waitUntil((async () => {
+  await deleteTalkyCaches();
+  await self.clients.claim();
+  await self.registration.unregister();
+  // one reload of every page in scope (the page itself asked for this address; a reload shows the
+  // new content instead of whatever the old worker served from its cache)
+  const clients = await self.clients.matchAll({ type: "window" });
+  await Promise.all(clients.map(c => typeof c.navigate === "function" ? c.navigate(c.url.split("#")[0]).catch(() => null) : Promise.resolve()));
+  // the old worker may still have been writing into a cache while it was being replaced: sweep once more
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  await deleteTalkyCaches();
+})()));

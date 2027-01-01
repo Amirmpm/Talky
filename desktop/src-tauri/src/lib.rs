@@ -384,6 +384,7 @@ fn on_stopped(app: &AppHandle, msg: &Msg) {
         // the kept recording remembers its transcript, so the search finds it
         if let Some(wav) = &path {
             state.library.set_text(&library::normalise_path(wav), &text);
+            state.library.set_lang(&library::normalise_path(wav), &lang);
         }
     }
     if dur > 0.0 {
@@ -562,12 +563,31 @@ fn list_texts(app: AppHandle, q: Option<String>) -> Vec<texts::TextInfo> {
 
 /// Saves the transcript in the texts folder without asking for a name; returns the new path.
 #[tauri::command]
-fn save_text_into(app: AppHandle, text: String, stem: String, ext: Option<String>) -> Result<String, String> {
+fn save_text_into(app: AppHandle, text: String, stem: String, ext: Option<String>, lang: Option<String>) -> Result<String, String> {
     if text.trim().is_empty() {
         return Err("there is no text to save".into());
     }
-    let dir = state::texts_dir_of(&app.state::<AppState>().settings.get());
-    let path = texts::save_into(&dir, &text, ext.as_deref().unwrap_or("txt"), &stem)?;
+    let state = app.state::<AppState>();
+    let dir = state::texts_dir_of(&state.settings.get());
+    let path = texts::save_into(&dir, text.as_bytes(), ext.as_deref().unwrap_or("txt"), &stem)?;
+    if let Some(lang) = lang.filter(|l| !l.is_empty()) {
+        state.library.set_lang(&path.display().to_string(), &lang);
+    }
+    Ok(path.display().to_string())
+}
+
+/// Saves the transcript as a Word document: the paragraphs with their direction.
+#[tauri::command]
+fn save_docx(app: AppHandle, paras: Vec<(String, bool)>, stem: String, lang: Option<String>) -> Result<String, String> {
+    if paras.iter().all(|(t, _)| t.trim().is_empty()) {
+        return Err("there is no text to save".into());
+    }
+    let state = app.state::<AppState>();
+    let dir = state::texts_dir_of(&state.settings.get());
+    let path = texts::save_into(&dir, &texts::docx(&paras), "docx", &stem)?;
+    if let Some(lang) = lang.filter(|l| !l.is_empty()) {
+        state.library.set_lang(&path.display().to_string(), &lang);
+    }
     Ok(path.display().to_string())
 }
 

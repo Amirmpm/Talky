@@ -1,6 +1,13 @@
 # تاکی Talky — Cloudflare Pages headers.
-# Cross-origin isolation (SharedArrayBuffer / wasm threads) straight from the host; sw.js adds the same
-# headers as a fallback for hosts that cannot send them.
+# The site root is the download page (index.html, one self-contained file); the browser app lives under /app/.
+# Cross-origin isolation (SharedArrayBuffer / wasm threads) is what the app under /app/ needs; it is harmless for
+# the download page, so the security headers apply to every path. app/sw.js adds the same headers as a fallback
+# for hosts that cannot send them.
+# One Content-Security-Policy for the whole site. The download page's inline script is allowed by its SHA-256
+# ('sha256-…' in script-src): tests/web/t_landing.py checks that the hash matches index.html and prints the
+# right line when it does not — update it whenever the inline script of index.html changes.
+# (Cloudflare Pages joins a header that two matching rules set into one comma-separated value, so the policy is
+# not repeated per path.)
 /*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
@@ -8,25 +15,29 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7UDmvslKJ391EPrtTSVBupCghZw17Imwxe0Q9bp25Aw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
 
-/wasm/*
+/app/wasm/*
   Cache-Control: public, max-age=604800
 
-/js/*
+/app/js/*
   Cache-Control: public, max-age=0, must-revalidate
 
-/css/*
+/app/css/*
   Cache-Control: public, max-age=0, must-revalidate
 
-/fonts/*
+/app/fonts/*
   Cache-Control: public, max-age=2592000
+
+/app/sw.js
+  Cache-Control: no-cache
+
+/app/version.json
+  Cache-Control: no-cache
 
 /assets/*
   Cache-Control: public, max-age=604800
 
+# the cleanup worker: always asked of the server, never cached, so every browser that still has the old one gets it
 /sw.js
-  Cache-Control: no-cache
-
-/version.json
   Cache-Control: no-cache
