@@ -1,3 +1,4 @@
+
 # Talky desktop
 
 A native desktop app (Linux, Windows, macOS) built with [Tauri 2](https://tauri.app) on top of the
@@ -101,3 +102,13 @@ state and the microphone are released even then (used by the microphone lifecycl
   statistics of the last seven days.
 - The engine leaves a core to the window (the beam-4 final pass no longer makes the page unusable).
 - `TALKY_TEST_DROP=<file>;<file>` makes the app handle the named files as if they were dropped (tests).
+
+## 1.1.2: how the text reaches your apps
+- **Insertion methods**: *Copy to clipboard* (the text is put on the clipboard and pasted into the active app; the previous clipboard content is restored), *Type directly*, *Character by character* (for apps that drop fast input) and *Live typing* (the text is typed while you speak, and a correction — including the beam-4 final pass — erases and retypes what changed). The **smart switch** (on by default) tries the other methods when the chosen one fails and says so.
+- On Windows the paste key is sent as the virtual-key code of V, so it works with any keyboard layout (with a Persian layout the old code was an error).
+- **Voice commands** ("new line", "comma", "period", "question mark", "exclamation mark", "colon", "clear", "next"; Persian and Russian equivalents) count only where they can be commands: not at the start of the text, not after "the"/"say"/a number, not in "three dots" or "the period of". Every phrase can be changed, and you can add **your own spoken phrases** (spoken → written).
+- **Numbers** as recognised, as digits or as words (Persian, English, Russian; `numbers.rs`).
+- **Fonts by language**: the interface font follows the interface language (Persian: Vazirmatn, Estedad, Shabnam; English: Inter; Russian: the system font) and each transcript paragraph uses the font of its own language.
+- In Settings, the updates button becomes *Update now* when a release is found, shows the download and (on Windows) installs and restarts.
+- The release also carries a universal macOS disk image (`downloads.json` lists every installer for the download page).
+
