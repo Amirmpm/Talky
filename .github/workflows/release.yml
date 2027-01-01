@@ -202,8 +202,10 @@ jobs:
         run: |
           cd artifacts
           version="${TAG#v}"
-          zip="$(ls *.nsis.zip)"
-          sig="$(cat "$zip.sig")"
+          # the updater's package: the NSIS installer signed by Tauri (a zip only on older CLI versions)
+          if ls *.nsis.zip >/dev/null 2>&1; then pkg="$(ls *.nsis.zip)"; else pkg="$(ls *_x64-setup.exe)"; fi
+          [ -f "$pkg.sig" ] || { echo "no signature for $pkg" >&2; exit 1; }
+          sig="$(cat "$pkg.sig")"
           cat > ../latest.json <<JSON
           {
             "version": "$version",
@@ -212,12 +214,12 @@ jobs:
             "platforms": {
               "windows-x86_64": {
                 "signature": "$sig",
-                "url": "https://github.com/Amirmpm/Talky/releases/download/${TAG}/$(basename "$zip")"
+                "url": "https://github.com/Amirmpm/Talky/releases/download/${TAG}/$(basename "$pkg")"
               }
             }
           }
           JSON
-          python3 -m json.tool ../latest.json >/dev/null && echo "manifest for $version written (signature of $(basename "$zip"))"
+          python3 -m json.tool ../latest.json >/dev/null && echo "manifest for $version written (signature of $(basename "$pkg"))"
       - name: Release notes (the template with the tag filled in)
         env:
           TAG: ${{ inputs.tag_name || github.ref_name }}
@@ -231,6 +233,7 @@ jobs:
             artifacts/*.AppImage
             artifacts/*.exe
             artifacts/*.nsis.zip
+            artifacts/*.exe.sig
             SHA256SUMS.txt
             latest.json
           body_path: RELEASE_NOTES.md
