@@ -652,6 +652,22 @@ with sync_playwright() as p:
     check("Delete asks first", page.evaluate("() => document.getElementById('confirmDlg').classList.contains('open')") and not calls(page, "delete_texts"))
     page.click("#confirmYes"); page.wait_for_timeout(200)
     check("and removes the selected texts through the backend", len(calls(page, "delete_texts")) == 1 and len(calls(page, "delete_texts")[0][1]["paths"]) == 3 and page.locator("#textList .text-item").count() == 0 and "No text has been saved" in page.inner_text("#textList"))
+
+    page.click("#navStudio"); page.wait_for_timeout(200)
+    # ---- export: TXT, Markdown, Word, JSON with the words' times, SRT, VTT, or a copy with time stamps
+    page.click("#exportPsel > button"); page.wait_for_timeout(100)
+    export_labels = [o.strip() for o in page.locator("#exportPsel .pop-item").all_inner_texts()]
+    check("Save as… offers TXT, Markdown, Word, JSON, SRT, VTT and a copy with time stamps", export_labels == ["Plain text (TXT)", "Markdown", "Word (DOCX)", "JSON with word timings", "SRT subtitles", "VTT subtitles", "Copy with time stamps"], str(export_labels))
+    shot(page, "export-menu")
+    page.click("#exportPsel [data-v='docx']"); page.wait_for_timeout(200)
+    dx = calls(page, "save_docx")
+    check("Word export sends the paragraphs with their direction and a time-stamped name", len(dx) == 1 and ["Dropped files work too", False] in dx[0][1]["paras"] and dx[0][1]["stem"][:2] == "20", str(dx)[:200])
+    for fmt, ext, start in (("json", "json", "{"), ("vtt", "vtt", "WEBVTT"), ("srt", "srt", "1")):
+        page.click("#exportPsel > button"); page.wait_for_timeout(100); page.click(f"#exportPsel [data-v='{fmt}']"); page.wait_for_timeout(200)
+        ex = calls(page, "save_text_into")[-1]
+        check(f"{ext.upper()} export writes a {ext} file with the timings", ex[1]["ext"] == ext and ex[1]["text"].startswith(start) and "Dropped" in ex[1]["text"], ex[1]["text"][:80])
+    page.click("#exportPsel > button"); page.wait_for_timeout(100); page.click("#exportPsel [data-v='md']"); page.wait_for_timeout(200)
+    check("Markdown export writes the text as .md", calls(page, "save_text_into")[-1][1]["ext"] == "md" and "Dropped files work too" in calls(page, "save_text_into")[-1][1]["text"])
     # ---- the Voices view: star, label and the search over names, labels and transcripts
     page.click("#navVoices"); page.wait_for_timeout(200)
     page.locator("#voiceList .voice-item").first.locator(".star-btn").click(); page.wait_for_timeout(100)
@@ -954,8 +970,8 @@ with sync_playwright() as p:
     s = list_open_well(page3, ".psel-pop.open", "without the Popover API the list lies whole inside the window, under its picker, on top, at the window's root")
     check("without the Popover API the list is at the window's root while it is open, and above the wizard's layer by z-index", s["root"] and not s["layer"] and page3.evaluate("() => +getComputedStyle(document.querySelector('.psel-pop.open')).zIndex") > 130)
     shot(page3, "list-without-popover-api")
-    page3.locator(".psel-pop.open [data-v='estedad']").click(); page3.wait_for_timeout(300)
-    check("choosing from it saves the choice, and the list is back beside its button", page3.evaluate("() => window.__mock.state.settings.font") == "estedad" and page3.locator("#settingsBody .psel[data-psel='font'] .popover").count() == 1 and page3.evaluate("() => document.querySelectorAll('body > .popover').length") == 0)
+    page3.locator(".psel-pop.open [data-v='system']").click(); page3.wait_for_timeout(300)
+    check("choosing from it saves the choice, and the list is back beside its button", page3.evaluate("() => window.__mock.state.settings.font") == "system" and page3.locator("#settingsBody .psel[data-psel='font'] .popover").count() == 1 and page3.evaluate("() => document.querySelectorAll('body > .popover').length") == 0)
     check("no page errors in the window without the Popover API", not errors3, str(errors3)[:200])
     ctx3.close()
 

@@ -127,6 +127,7 @@
               <button class="t-btn mint" type="button" id="insertBtn" disabled></button>
               <button class="t-btn" type="button" id="copyBtn" disabled></button>
               <button class="t-btn" type="button" id="saveBtn" disabled></button>
+              <div class="psel t-export" id="exportPsel" data-psel="export"><button class="t-btn" type="button" id="exportBtn" disabled aria-haspopup="listbox" aria-expanded="false"></button><div class="popover psel-pop" popover="manual" role="listbox" aria-labelledby="exportBtn"><button class="pop-item" type="button" role="option" data-v="txt" id="expTxt"></button><button class="pop-item" type="button" role="option" data-v="md" id="expMd"></button><button class="pop-item" type="button" role="option" data-v="docx" id="expDocx"></button><button class="pop-item" type="button" role="option" data-v="json" id="expJson"></button><button class="pop-item" type="button" role="option" data-v="srt" id="expSrt"></button><button class="pop-item" type="button" role="option" data-v="vtt" id="expVtt"></button><button class="pop-item" type="button" role="option" data-v="copytime" id="expCopy"></button></div></div>
               <button class="t-btn" type="button" id="editBtn" disabled></button>
               <button class="t-btn danger" type="button" id="clearBtn" disabled></button>
               <span class="t-sep" aria-hidden="true"></span>
@@ -211,7 +212,7 @@
           <div class="sub-side">
             <div class="voices-head">
               <span class="sub-count" id="subCueCount"></span>
-              <div class="voices-tools"><button class="t-btn" type="button" id="subAnotherBtn"></button><button class="t-btn mint" type="button" id="subSaveBtn" disabled></button></div>
+              <div class="voices-tools"><button class="t-btn" type="button" id="subAnotherBtn"></button><button class="t-btn" type="button" id="subVttBtn" disabled></button><button class="t-btn mint" type="button" id="subSaveBtn" disabled></button></div>
             </div>
             <div class="sub-cues" id="subCues"></div>
           </div>

@@ -3,7 +3,7 @@
 // the models and the bento settings. Shared modules (transcript model/renderer/player, i18n helpers, styles)
 // are byte-identical copies of the web app's (desktop/sync.js); everything else talks to the Rust backend
 // through Tauri commands and the `talky` event channel.
-import { Transcript, TranscriptView, WordPlayer } from "../shared/transcript.js";
+import { Transcript, TranscriptView, WordPlayer, RTL } from "../shared/transcript.js";
 import { setUI, getUI, isRTL, esc } from "../shared/i18n.js";
 
 const { invoke } = window.__TAURI__.core;
@@ -216,6 +216,7 @@ Object.assign(S.fa, {
   textsDir: "پوشهٔ متن‌ها", textsDirHint: "متن‌های دکمهٔ «ذخیره» و زیرنویس‌های SRT اینجا نوشته می‌شوند.",
   insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن مستقیم در برنامهٔ فعال تایپ می‌شود (نه فقط بعد از پایان).",
   insertChars: "کاراکتر به کاراکتر", insertCharsHint: "متن نویس‌شده را حرف‌به‌حرف با مکث کوتاه تایپ می‌کند؛ برای برنامه‌هایی که تایپ سریع را نمی‌پذیرند.",
+  exportAs: "ذخیره به‌صورت…", fmtTxt: "متن ساده (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON با زمان‌بندی کلمات", fmtSrt: "زیرنویس SRT", fmtVtt: "زیرنویس VTT", copyTimed: "کپی با زمان‌بندی",
   smartInsert: "سوییچ هوشمند", smartInsertHint: "اگر روش انتخابی در برنامهٔ فعال کار نکرد، روش‌های دیگر به‌ترتیب امتحان می‌شوند تا متن گم نشود.",
   insertFallback: "متن با روش «{used}» درج شد (روش «{chosen}» کار نکرد).",
   numbers: "اعداد", numbersHint: "اعداد گفتاری در متن چگونه نوشته شوند.", numAuto: "همان‌طور که شنیده می‌شود", numDigits: "رقم (۴)", numWords: "حروف (چهار)",
@@ -270,6 +271,7 @@ Object.assign(S.en, {
   textsDir: "Texts folder", textsDirHint: "The Save button's texts and the SRT subtitles are written here.",
   insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the active app while you speak, not only after the end.",
   insertChars: "Character by character", insertCharsHint: "Types the finished text letter by letter with a short pause, for apps that drop fast input.",
+  exportAs: "Save as…", fmtTxt: "Plain text (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON with word timings", fmtSrt: "SRT subtitles", fmtVtt: "VTT subtitles", copyTimed: "Copy with time stamps",
   smartInsert: "Smart switch", smartInsertHint: "If the chosen method does not work in the active app, the other methods are tried in turn, so the text is never lost.",
   insertFallback: "The text was inserted with \"{used}\" (\"{chosen}\" did not work).",
   numbers: "Numbers", numbersHint: "How numbers you say are written in the text.", numAuto: "As recognised", numDigits: "Digits (4)", numWords: "Words (four)",
@@ -324,6 +326,7 @@ Object.assign(S.ru, {
   textsDir: "Папка текстов", textsDirHint: "Тексты кнопки «Сохранить» и субтитры SRT записываются сюда.",
   insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в активное приложение, пока вы говорите, а не только после окончания.",
   insertChars: "Посимвольно", insertCharsHint: "Печатает готовый текст по одному знаку с короткой паузой — для программ, которые теряют быстрый ввод.",
+  exportAs: "Сохранить как…", fmtTxt: "Обычный текст (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON с временем слов", fmtSrt: "Субтитры SRT", fmtVtt: "Субтитры VTT", copyTimed: "Копировать с отметками времени",
   smartInsert: "Умное переключение", smartInsertHint: "Если выбранный способ не сработал в активной программе, по очереди пробуются остальные, чтобы текст не потерялся.",
   insertFallback: "Текст вставлен способом «{used}» («{chosen}» не сработал).",
   numbers: "Числа", numbersHint: "Как записывать произнесённые числа.", numAuto: "Как распознано", numDigits: "Цифрами (4)", numWords: "Словами (четыре)",
@@ -525,7 +528,8 @@ function applyTexts() {
   for (const [id, k] of [["navStudioLbl", "studio"], ["navFileLbl", "file"], ["navVoicesLbl", "voices"], ["navModelsLbl", "models"], ["navSettingsLbl", "settings"], ["insertBtn", "insert"], ["copyBtn", "copy"], ["saveBtn", "save"], ["editBtn", editing ? "doneEdit" : "edit"], ["clearBtn", "clear"], ["purgeBtn", "purge"],
     ["openRecLbl", "folder"], ["holdLbl", "hold"], ["toggleLbl", "toggle"], ["storageLbl", "storage"], ["auxTitle", "auxTitle"], ["modelSrc", "source"], ["dropTitle", "dropTitle"], ["dropSub", "dropSub"],
     ["voiceAllBtn", "selAll"], ["voiceOpenBtn", "open"], ["voiceTxtBtn", "toText"], ["navTextsLbl", "texts"], ["navSubsLbl", "subs"], ["textAllBtn", "selAll"], ["textOpenBtn", "open"], ["subSaveBtn", "subSaveSrt"], ["subAnotherBtn", "subAnother"], ["subDropTitle", "subDropTitle"], ["subDropSub", "subDropSub"],
-    ["lockUnlock", "lockUnlock"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+      ["lockUnlock", "lockUnlock"]]) { const el = $(id); if (el) el.textContent = T[k]; }
+  $("exportBtn").textContent = T.exportAs; $("expTxt").textContent = T.fmtTxt; $("expMd").textContent = T.fmtMd; $("expDocx").textContent = T.fmtDocx; $("expJson").textContent = T.fmtJson; $("expSrt").textContent = T.fmtSrt; $("expVtt").textContent = T.fmtVtt; $("expCopy").textContent = T.copyTimed;
   $("lockPin").placeholder = T.lockPin; $("captionsBtn").title = T.captions; $("captionsBtn").setAttribute("aria-label", T.captions);
   for (const [id, k] of [["voiceSearch", "searchVoices"], ["textSearch", "searchTexts"]]) { const el = $(id); if (el) { el.placeholder = T[k]; el.setAttribute("aria-label", T[k]); } }
   for (const id of ["voiceStarred", "textStarred"]) { const el = $(id); if (el) { el.title = T.starredOnly; el.setAttribute("aria-label", T.starredOnly); el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") || "false"); } }
@@ -590,7 +594,7 @@ function updateEmpty() {
   $("empty").classList.toggle("hidden", has);
   $("transcript").classList.toggle("only-live", !has);
   $("transcriptCard").classList.toggle("has-text", has);
-  for (const id of ["insertBtn", "copyBtn", "saveBtn", "clearBtn"]) $(id).disabled = !has;
+  for (const id of ["insertBtn", "copyBtn", "saveBtn", "exportBtn", "clearBtn"]) $(id).disabled = !has;
   $("editBtn").disabled = !has && !editing;
   paintHero();
 }
@@ -1093,6 +1097,7 @@ function paintSubStatus() { $("subStatus").textContent = subBusy ? T.subDecoding
 function paintSubs() {
   $("subCueCount").textContent = t("subCues", { n: fmt(subCues.length) });
   $("subSaveBtn").disabled = !subCues.length;
+  $("subVttBtn").disabled = !subCues.length;
   $("subCues").innerHTML = subCues.map((c, i) => `<div class="sub-cue" data-i="${i}" role="button" tabindex="0"><time>${srtTime(c.start).slice(0, 8)}</time><span>${esc(c.text)}</span></div>`).join("");
 }
 function showSubStage(on) { $("subStage").classList.toggle("hidden", !on); $("subDropzone").classList.toggle("hidden", on); }
@@ -1127,6 +1132,10 @@ $("subVideo").addEventListener("timeupdate", () => {
   }
 });
 $("subCues").addEventListener("click", ev => { const c = ev.target.closest("[data-i]"); if (c) { $("subVideo").currentTime = subCues[+c.dataset.i].start; $("subVideo").play().catch(() => {}); } });
+$("subVttBtn").textContent = T.fmtVtt;
+$("subVttBtn").addEventListener("click", async () => {
+  try { await saveText(vttOf(subCues), "vtt", subStem); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
+});
 $("subSaveBtn").addEventListener("click", async () => {
   if (!subCues.length) return;
   try { await saveText(srtOf(subCues), "srt", subStem); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
@@ -1789,6 +1798,49 @@ $("insertBtn").addEventListener("click", async () => {
   const text = transcript.text(); if (!text) { toast(T.nothing); return; }
   try { await invoke("insert_text", { text }); toast(T.inserted); } catch (e) { toast(String(e), true); }
 });
+// ---- export: the transcript as TXT, Markdown, Word, JSON (with the words' times), SRT, VTT, or copied with time stamps
+wirePsel($("exportPsel"), (k, v) => exportAs(v));
+const clock = sec => { const s = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+function timedCues() {  // one list of cues over all paragraphs, each paragraph's time continuing after the previous one
+  const out = []; let offset = 0;
+  for (const p of transcript.paras) {
+    const cues = buildCues(p.words || []);
+    for (const c of cues) out.push({ start: c.start + offset, end: c.end + offset, text: c.text });
+    const last = Math.max(p.durSec || 0, ...(p.words || []).map(w => +w.end || 0));
+    offset += last + 0.5;
+  }
+  return out;
+}
+function vttOf(cues) {
+  const t = sec => srtTime(sec).replace(",", ".");
+  return `WEBVTT\n\n${cues.map((c, i) => `${i + 1}\n${t(c.start)} --> ${t(c.end)}\n${c.text}\n`).join("\n")}`;
+}
+async function exportAs(fmt) {
+  const text = transcript.text();
+  if (!text) { toast(T.nothing, true); return; }
+  const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}-${p2(d.getSeconds())}`;
+  try {
+    if (fmt === "copytime") {
+      await navigator.clipboard.writeText(timedCues().map(c => `[${clock(c.start)}] ${c.text}`).join("\n"));
+      toast(T.copied); return;
+    }
+    if (fmt === "docx") {
+      const paras = transcript.paras.map(p => [transcript.paraText(p).trim(), !!(p.lang && RTL.has(p.lang.split("-")[0]))]).filter(([t]) => t);
+      await invoke("save_docx", { paras, stem: stamp });
+      toast(T.savedIn, false, () => showView("texts"), T.showTexts); return;
+    }
+    let content = text, ext = "txt";
+    if (fmt === "json") {
+      ext = "json";
+      content = JSON.stringify({ created: d.toISOString(), text, paragraphs: transcript.paras.map(p => ({ lang: p.lang || "", text: transcript.paraText(p).trim(), words: (p.words || []).filter(w => w.text && w.text.trim()).map(w => ({ text: w.text, start: +w.start || 0, end: +w.end || 0 })) })).filter(p => p.text) }, null, 1);
+    } else if (fmt === "srt") { ext = "srt"; content = srtOf(timedCues()); }
+    else if (fmt === "vtt") { ext = "vtt"; content = vttOf(timedCues()); }
+    else if (fmt === "md") { ext = "md"; }
+    await saveText(content, ext);
+    toast(T.savedIn, false, () => showView("texts"), T.showTexts);
+  } catch (e) { toast(String(e), true); }
+}
 $("saveBtn").addEventListener("click", async () => {
   const text = transcript.text(); if (!text) return;
   try { await saveText(text, "txt"); toast(T.savedIn, false, () => showView("texts"), T.showTexts); } catch (e) { toast(String(e), true); }
