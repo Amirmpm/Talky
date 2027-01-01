@@ -6,8 +6,8 @@
 <title>تاکی Talky — تبدیل گفتار به نوشتار در مرورگر</title>
 <meta name="description" content="تبدیل گفتار به نوشتار ۱۰۰٪ داخل مرورگر با TinyASR — هیچ صدایی از دستگاه شما خارج نمی‌شود. Private in-browser speech-to-text.">
 <meta name="theme-color" content="#f4f6fc">
-<meta name="talky-build" content="20270101T093238Z">
-<meta name="talky-version" content="1.0.1">
+<meta name="talky-build" content="20270101T162000Z">
+<meta name="talky-version" content="1.0.2">
 <meta property="og:title" content="تاکی Talky — گفتار به نوشتار خصوصی در مرورگر">
 <meta property="og:description" content="۷۵ زبان، کاملاً آفلاین و خصوصی — پردازش صدا فقط روی دستگاه شما.">
 <meta property="og:type" content="website">
@@ -19,6 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/shell.css">
 <style>
 /* the default families; the others are fetched when chosen in Settings */
 @font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -27,197 +28,216 @@
 <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-<div class="app" id="appRoot">
-
-  <!-- 1: the top bar -->
-  <header class="topbar">
-    <div class="brand">
-      <button class="h-btn icon desk-only" id="libraryToggleBtn" type="button" aria-label="Archive" data-tip-key="tipLibrary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-      <img class="brand-logo" src="assets/logo.png" alt="" width="32" height="32">
-      <div>
-        <div class="brand-title" data-i18n="brandTitle">تاکی</div>
-        <div class="brand-sub" data-i18n="brandSub">گفتار به نوشتار خصوصی در مرورگر</div>
+<div class="shell" id="appRoot">
+  <div class="workspace">
+    <!-- the sidebar rail: the sections (it folds down to their icons); on a phone it is the bar at the bottom -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <button class="rail-toggle" id="railToggle" type="button" aria-label="Fold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <img class="brand-squircle" src="assets/icon-192.png" alt="" width="38" height="38">
+        <div class="brand-meta"><b>Talky</b><span id="brandChip"></span></div>
       </div>
-    </div>
-    <div class="topbar-actions">
-      <span class="net-dot" id="netDot" title=""></span>
-      <button class="h-btn install desk-only hidden" id="installBtn" type="button" data-i18n="install">نصب</button>
-      <button class="h-btn desk-only" id="modelsBtn" type="button" data-tip-key="tipModels" data-i18n="modelsBtn">مدل‌ها</button>
-      <button class="h-btn icon desk-only" id="settingsBtn" type="button" data-tip-key="mgrSettings" aria-label="Settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-      <button class="h-btn icon desk-only" id="helpBtn" type="button" data-tip-key="tipHelp" aria-label="Help"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg></button>
-      <button class="h-btn" id="langBtn" type="button" data-tip-key="tipLangSwitch">EN</button>
-      <button class="h-btn icon" id="themeBtn" type="button" data-tip-key="tipTheme" aria-label="Theme"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-    </div>
-  </header>
-
-  <!-- 2: the slim bars — downloads, and a newer version of the site -->
-  <div class="dl-bar" id="dlBar" aria-live="polite">
-    <span id="dlBarText"></span>
-    <div class="dl-track"><div class="dl-fill" id="dlBarFill"></div></div>
-    <span class="dl-pct" id="dlBarPct"></span>
-    <button class="dl-cancel" id="dlCancel" type="button" data-i18n="cancel">لغو</button>
-  </div>
-  <div class="dl-bar upd" id="updBar" role="status" aria-live="polite">
-    <span id="updText" data-i18n="webUpdateReady"></span>
-    <div class="spacer"></div>
-    <button class="dl-cancel" id="updBtn" type="button" data-i18n="webUpdateBtn"></button>
-  </div>
-
-  <!-- 2 on a desktop, 4 on a phone: the recording deck, flush above the phone's navigation -->
-  <section class="control-deck">
-    <div class="ctrl-left">
-      <button class="btn-record" id="recordBtn" type="button" disabled><span class="rec-dot"></span><img class="loading-tile rec-loading hidden" id="recLoading" src="assets/loading.webp" alt="" width="18" height="18"><span id="recordBtnLabel" data-i18n="startRec">شروع ضبط</span></button>
-      <button class="ctrl-chip icon" id="pauseBtn" type="button" disabled data-tip-key="tipPause" aria-label="Pause"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg></button>
-      <div class="rec-eq" id="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    </div>
-    <div class="ctrl-right">
-      <button class="ctrl-chip desk-only" id="filebtn" type="button" data-tip-key="tipUpload"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg><span data-i18n="audioFile">افزودن ویس</span></button>
-      <input type="file" id="audioInput" accept="audio/*,video/*" hidden>
-      <div class="pop-wrap" id="comboWrap">
-        <button class="ctrl-chip" id="comboBtn" type="button" aria-expanded="false" disabled data-tip-key="tipSelectLang"><span class="lang-pill-dot" id="comboStatusDot"></span><span id="comboSelectedLabel">…</span><span>▾</span></button>
-        <div class="popover" id="comboPopover"><input class="pop-search" id="langSearch" type="text" placeholder="جستجوی زبان…"><div id="comboList"></div></div>
-      </div>
-      <select class="styled-select" id="subLangSelect" hidden></select>
-      <div class="pop-wrap">
-        <button class="ctrl-chip icon" id="moreBtn" type="button" data-tip-key="tipMore" aria-label="More">⋯</button>
-        <div class="popover" id="moreMenu" style="width:195px">
-          <button class="pop-item" id="menuFileBtn" type="button"><span data-i18n="audioFile">افزودن ویس</span></button>
-          <button class="pop-item" id="openModelsMenu" type="button"><span data-i18n="modelsBtn">مدل‌ها</span></button>
-          <button class="pop-item" id="openSettingsMenu" type="button"><span data-i18n="mgrSettings">تنظیمات</span></button>
-          <button class="pop-item" id="menuWizardBtn" type="button"><span data-i18n="runWizard">اجرای دوبارهٔ راهنمای شروع</span></button>
-          <button class="pop-item" id="importModelBtn" type="button"><span data-i18n="importModel">واردکردن فایل مدل (TZF)</span></button>
-          <button class="pop-item" id="openHelpMenu" type="button"><span data-i18n="helpModalTitle">درباره و راهنما</span></button>
+      <nav class="nav-stack" aria-label="Main navigation">
+        <button class="nav-item active" type="button" data-view="studio" id="navStudio" title=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg>
+          <span data-i18n="navStudio"></span>
+          <span class="nav-badge" id="count" aria-label="words">0</span></button>
+        <button class="nav-item" type="button" data-view="file" id="navFile" title=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          <span data-i18n="view_fileTitle"></span></button>
+        <button class="nav-item" type="button" data-view="archive" id="navArchive" title=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 5v14"/></svg>
+          <span data-i18n="tabArchive"></span>
+          <span class="nav-badge hidden" id="mobBadge" aria-label="notes">0</span></button>
+        <button class="nav-item" type="button" data-view="models" id="navModels" title=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span data-i18n="modelsBtn"></span></button>
+        <button class="nav-item" type="button" data-view="settings" id="navSettings" title=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0 .33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="mgrSettings"></span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="privacy-row">
+          <span class="privacy-left"><span class="ok-dot"></span><span data-i18n="footLocal">۱۰۰٪ روی همین دستگاه</span></span>
+          <span class="net-dot" id="netDot" title=""></span>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- 3: the archive and the document -->
-  <div class="workspace" id="workspace">
-    <aside class="library" aria-label="Recordings library">
-      <div class="lib-head">
-        <span class="lib-head-title"><span data-i18n="libTitle">ویس‌ها و متن‌ها</span><span class="count-pill" id="libCount">0</span></span>
-        <button class="lib-new" id="newNoteBtn" type="button"><span data-i18n="newItem">جدید</span></button>
-      </div>
-      <div class="lib-search"><input id="libSearch" type="text" placeholder="جستجو در آرشیو…"></div>
-      <div class="lib-list" id="libList"></div>
     </aside>
 
-    <main class="studio">
-      <section class="doc-card" id="docCard">
-        <div class="doc-toolbar">
-          <input class="doc-title-input" id="docTitle" type="text" placeholder="عنوان یادداشت یا ویس…">
-          <div class="t-actions">
-            <button class="t-icon-btn" id="copyBtn" type="button" disabled data-tip-key="tipCopy" aria-label="Copy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-            <button class="t-icon-btn" id="editBtn" type="button" disabled data-tip-key="tipEdit" aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-            <button class="t-icon-btn danger" id="clearBtn" type="button" disabled data-tip-key="tipClear" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
-            <span class="t-sep" aria-hidden="true"></span>
-            <button class="t-icon-btn follow-btn" id="followBtn" type="button" aria-pressed="true" aria-label="Auto-scroll"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg></button>
-            <button class="t-icon-btn" id="shareBtn" type="button" disabled data-tip-key="tipShare" aria-label="Share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
-            <div class="menu-wrap">
-              <button class="t-icon-btn" id="expBtn" type="button" disabled data-tip-key="tipExport" aria-label="Export"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></button>
-              <div class="pop-menu" id="expMenu">
-                <button class="pop-item" data-fmt="txt" type="button"><span data-i18n="expTxt"></span><span class="pop-ext">.TXT</span></button>
-                <button class="pop-item" data-fmt="srt" type="button"><span data-i18n="expSrt"></span><span class="pop-ext">.SRT</span></button>
-                <button class="pop-item" data-fmt="vtt" type="button"><span data-i18n="expVtt"></span><span class="pop-ext">.VTT</span></button>
-                <button class="pop-item" data-fmt="json" type="button"><span data-i18n="expJson"></span><span class="pop-ext">.JSON</span></button>
+    <!-- the stage: its title follows the view; the spoken language and the state are always at hand -->
+    <main class="stage" id="stage">
+      <header class="stage-head">
+        <div class="stage-title-wrap"><h2 id="stageTitle"></h2><p id="stageSub"></p></div>
+        <div class="head-pills">
+          <div class="pop-wrap" id="comboWrap">
+            <button class="pill-select lang-btn" id="comboBtn" type="button" aria-expanded="false" disabled><span class="lang-pill-dot" id="comboStatusDot"></span><span id="comboSelectedLabel">…</span></button>
+            <div class="popover lang-pop" id="comboPopover" role="listbox"><input class="pop-search" id="langSearch" type="text" aria-label="Search languages"><div id="comboList"></div></div>
+          </div>
+          <div class="status-chip" id="pill" role="status" aria-live="polite"><span class="dot"></span><span id="pillText"></span></div>
+        </div>
+      </header>
+
+      <select class="styled-select" id="subLangSelect" hidden></select>
+
+      <!-- downloads (the progress of the current file) and a newer version of the site -->
+      <div class="dlstrip" id="dlBar" aria-live="polite">
+        <div class="dlstrip-top"><span id="dlBarText"></span><span id="dlBarPct"></span></div>
+        <div class="dlstrip-track"><div class="dlstrip-fill" id="dlBarFill"></div></div>
+        <button class="dlstrip-cancel" id="dlCancel" type="button" data-i18n="cancel">لغو</button>
+      </div>
+      <div class="notice" id="updBar" role="status" aria-live="polite">
+        <span id="updText" data-i18n="webUpdateReady"></span>
+        <span class="notice-actions"><button class="t-btn mint" id="updBtn" type="button" data-i18n="webUpdateBtn"></button></span>
+      </div>
+
+      <!-- VIEW: STUDIO — the orb, the live wave and the pause; the transcript with its actions -->
+      <section class="view active" id="view-studio">
+        <div class="hero-deck" id="heroDeck">
+          <div class="orb-wrap">
+            <div class="orb-halo"></div>
+            <button class="orb-btn" type="button" id="recordBtn" disabled aria-describedby="heroSub">
+              <svg class="orb-ic-mic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg>
+              <svg class="orb-ic-stop" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="4"/></svg>
+              <img class="loading-tile rec-loading hidden" id="recLoading" src="assets/loading.webp" alt="" width="18" height="18">
+            </button>
+          </div>
+          <div class="hero-label"><b id="recordBtnLabel" data-i18n="startRec">شروع ضبط</b><span id="heroSub" data-i18n="heroSub">برای شروع صحبت، دکمه را بزنید</span></div>
+          <div class="rec-eq" id="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="shortcut-strip">
+            <button class="kbd-btn" type="button" id="pauseBtn" disabled aria-label="Pause"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg><span data-i18n="pauseBtn">توقف موقت</span></button>
+            <span class="kbd-hint" id="dropHint" data-i18n="dropHere">فایل صوتی را همین‌جا رها کنید</span>
+          </div>
+        </div>
+        <section class="transcript-card" id="docCard">
+          <div class="t-head">
+            <div class="t-meta-wrap">
+              <input class="doc-title-input" id="docTitle" type="text" placeholder="عنوان یادداشت یا ویس…" aria-label="Title">
+              <span class="t-meta"><span id="docDate"></span><span id="docLangBadge" hidden></span><span class="live-pill hidden" id="livePill" role="status" aria-live="polite"><span class="dot"></span><span id="livePillText"></span></span><span id="wordCount">0</span></span>
+            </div>
+            <div class="t-actions">
+              <button class="t-icon-btn" id="copyBtn" type="button" disabled aria-label="Copy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              <button class="t-icon-btn" id="editBtn" type="button" disabled aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+              <button class="t-icon-btn danger" id="clearBtn" type="button" disabled aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+              <span class="t-sep" aria-hidden="true"></span>
+              <button class="t-icon-btn follow-btn" id="followBtn" type="button" aria-pressed="true" aria-label="Auto-scroll"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg></button>
+              <button class="t-icon-btn" id="shareBtn" type="button" disabled aria-label="Share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+              <div class="menu-wrap">
+                <button class="t-icon-btn" id="expBtn" type="button" disabled aria-label="Export"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></button>
+                <div class="pop-menu" id="expMenu">
+                  <button class="pop-item" data-fmt="txt" type="button"><span data-i18n="expTxt"></span><span class="pop-ext">.TXT</span></button>
+                  <button class="pop-item" data-fmt="srt" type="button"><span data-i18n="expSrt"></span><span class="pop-ext">.SRT</span></button>
+                  <button class="pop-item" data-fmt="vtt" type="button"><span data-i18n="expVtt"></span><span class="pop-ext">.VTT</span></button>
+                  <button class="pop-item" data-fmt="json" type="button"><span data-i18n="expJson"></span><span class="pop-ext">.JSON</span></button>
+                </div>
               </div>
+              <button class="t-icon-btn" id="fontDownBtn" type="button" aria-label="Smaller text">A−</button>
+              <button class="t-icon-btn" id="fontUpBtn" type="button" aria-label="Larger text">A+</button>
+              <div class="search-inline"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="text" placeholder="جستجو…"><span class="cnt" id="qCnt"></span></div>
             </div>
-            <button class="t-icon-btn" id="fontDownBtn" type="button" data-tip-key="tipFontDown" aria-label="Smaller text">A−</button>
-            <button class="t-icon-btn" id="fontUpBtn" type="button" data-tip-key="tipFontUp" aria-label="Larger text">A+</button>
-            <div class="search-inline"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="text" placeholder="جستجو…"><span class="cnt" id="qCnt"></span></div>
           </div>
-        </div>
-        <div class="audio-strip hidden" id="audioStrip">
-          <button class="ap-play" id="playAllBtn" type="button" aria-label="Play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg></button>
-          <input class="ap-seek" id="apSeek" type="range" min="0" max="1000" value="0" aria-label="Seek">
-          <span class="ap-time" id="apTime">00:00</span>
-          <audio id="player" hidden></audio>
-        </div>
-        <div class="doc-body">
-          <div class="empty-state" id="emptyState" role="button" tabindex="0">
-            <div class="ghost-stage" aria-hidden="true">
-              <div class="ghost-aura"></div>
-              <div class="ghost-main-rig"><img class="ghost-layer ghost-main" src="assets/ghost_main.webp" alt=""><span class="ghost-mouth"></span></div>
-              <img class="ghost-layer ghost-mini" src="assets/ghost_mini.webp" alt="">
+          <div class="audio-strip hidden" id="audioStrip">
+            <button class="ap-play" id="playAllBtn" type="button" aria-label="Play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg></button>
+            <input class="ap-seek" id="apSeek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+            <span class="ap-time" id="apTime">00:00</span>
+            <audio id="player" hidden></audio>
+          </div>
+          <div class="t-body">
+            <div class="t-empty" id="emptyState" role="button" tabindex="0">
+              <div class="ghost-stage" aria-hidden="true">
+                <div class="ghost-aura"></div>
+                <div class="ghost-main-rig"><img class="ghost-layer ghost-main" src="assets/ghost_main.webp" alt=""><span class="ghost-mouth"></span></div>
+                <img class="ghost-layer ghost-mini" src="assets/ghost_mini.webp" alt="">
+              </div>
+              <b class="empty-title" data-i18n="emptyTitle">آماده برای تبدیل صدا به متن</b>
+              <span class="empty-desc" data-i18n="emptyDesc">روی «شروع ضبط» بزنید یا فایل صوتی خود را همین‌جا رها کنید.</span>
+              <span class="empty-hint" data-i18n="clickWordHint">روی هر کلمه بزنید تا از همان لحظه پخش شود</span>
             </div>
-            <b class="empty-title" data-i18n="emptyTitle">آماده برای تبدیل صدا به متن</b>
-            <span class="empty-desc" data-i18n="emptyDesc">روی «شروع ضبط» بزنید یا فایل صوتی خود را همین‌جا رها کنید.</span>
-            <span class="empty-hint" data-i18n="clickWordHint">روی هر کلمه بزنید تا از همان لحظه پخش شود</span>
+            <div class="doc-inner hidden" id="docInner">
+              <div class="edit-hint" id="editHint" hidden data-i18n="editHint"></div>
+              <div class="transcript only-live" id="transcript" data-placeholder="متن شما همین‌جا نوشته می‌شود…"></div>
+            </div>
           </div>
-          <div class="doc-inner hidden" id="docInner">
-            <div class="doc-meta"><span id="docDate"></span><span id="docLangBadge" hidden></span><span class="live-pill hidden" id="livePill" role="status" aria-live="polite"><span class="dot"></span><span id="livePillText"></span></span></div>
-            <div class="edit-hint" id="editHint" hidden data-i18n="editHint"></div>
-            <div class="transcript only-live" id="transcript" data-placeholder="متن شما همین‌جا نوشته می‌شود…"></div>
+          <div class="doc-footer"><span id="buildTag" class="build-tag"></span></div>
+        </section>
+      </section>
+
+      <!-- VIEW: OPEN AUDIO — an audio or video file from this device, decoded in the browser -->
+      <section class="view" id="view-file">
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-labelledby="dropTitle">
+          <svg class="drop-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+          <b id="dropTitle" data-i18n="dropTitle">فایل صوتی یا ویدیویی را همین‌جا رها کنید</b>
+          <span class="drop-sub" data-i18n="dropSub">صدا داخل مرورگر شما به متن تبدیل می‌شود؛ هیچ فایلی جایی فرستاده نمی‌شود.</span>
+          <button class="t-btn mint" id="filebtn" type="button" disabled data-i18n="chooseFile">انتخاب فایل</button>
+          <input type="file" id="audioInput" accept="audio/*,video/*" hidden>
+        </div>
+      </section>
+
+      <!-- VIEW: ARCHIVE — the notes (the transcript of every recording and file) -->
+      <section class="view" id="view-archive">
+        <div class="voices-head">
+          <div class="voices-tools">
+            <input class="pop-search lib-search" id="libSearch" type="text" placeholder="جستجو در آرشیو…" aria-label="Search the archive">
+            <button class="t-btn mint" id="newNoteBtn" type="button" data-i18n="newItem">جدید</button>
+            <span class="count-pill" id="libCount">0</span>
           </div>
         </div>
-        <div class="doc-footer"><span id="wordCount">0</span><span id="buildTag" class="build-tag"></span></div>
+        <div class="lib-list" id="libList"></div>
+      </section>
+
+      <!-- VIEW: MODELS — the speech packs; a pack downloads only when asked for -->
+      <section class="view" id="view-models">
+        <div class="bento-grid one">
+          <div class="bento-card">
+            <div class="storage-box"><div class="storage-row"><span data-i18n="storageLabel"></span><strong id="storageText"></strong></div><div class="storage-track"><div class="storage-fill" id="storageFill" style="width:2%"></div></div><div class="storage-persist" id="storagePersist"></div></div>
+            <div class="model-grid" id="modelGrid"></div>
+            <div class="setrow"><span class="lbl" data-i18n="importModel"></span><button class="t-btn" id="importModelBtn" type="button" data-i18n="chooseFile">انتخاب فایل</button></div>
+            <div class="setrow"><span class="lbl"><span data-i18n="mgrBase"></span><small data-i18n="mgrBaseHint"></small></span><select class="styled-select" id="baseMode"><option value="auto"></option><option value="custom"></option></select></div>
+            <div class="setrow" id="baseRow" hidden><span class="lbl" data-i18n="mgrBaseUrl"></span><span class="btn-pair"><input type="text" id="baseUrl" placeholder="https://…/models/" spellcheck="false"><button class="t-btn" id="baseSave" data-i18n="saveBtn"></button></span></div>
+            <div class="setrow"><span class="lbl"><span data-i18n="mgrUnload"></span><small data-i18n="mgrUnloadHint"></small></span><label class="switch sky"><input type="checkbox" id="autoUnload" checked><span class="track"><span class="thumb"></span></span></label></div>
+            <div class="setrow"><span class="lbl" data-i18n="mgrPurge"></span><span class="btn-pair"><button class="t-btn" id="unloadAllBtn" data-i18n="unloadAllBtn"></button><button class="t-btn danger" id="purgeBtn" data-i18n="purgeBtn"></button></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="bento-grid">
+          <div class="bento-card"><h3 data-i18n="setAppearance">ظاهر</h3>
+            <div class="setrow"><span class="lbl" data-i18n="setTheme">تم</span><div class="seg-3" id="themeSeg"><button type="button" data-thm="auto"></button><button type="button" data-thm="light"></button><button type="button" data-thm="dark"></button></div></div>
+            <div class="setrow"><span class="lbl" data-i18n="setUiLang">زبان رابط</span><div class="seg-3" id="uiSeg"><button type="button" data-ui="fa" lang="fa">فارسی</button><button type="button" data-ui="en" lang="en">English</button><button type="button" data-ui="ru" lang="ru">Русский</button></div></div>
+            <div class="setrow"><span class="lbl" data-i18n="mgrFont"></span><select class="styled-select" id="fontSel"></select></div>
+            <div class="setrow"><span class="lbl"><span data-i18n="liteMode"></span><small data-i18n="liteModeHint"></small></span><label class="switch sky"><input type="checkbox" id="liteModeChk"><span class="track"><span class="thumb"></span></span></label></div>
+          </div>
+          <div class="bento-card"><h3 data-i18n="setRecording">ضبط</h3>
+            <div class="setrow" id="micRow" hidden><span class="lbl" data-i18n="micLabel">میکروفون (منبع صدا)</span><select class="styled-select" id="micSel" aria-label="microphone"></select></div>
+            <div class="setrow"><span class="lbl"><span data-i18n="finalPass"></span><small data-i18n="finalPassHint"></small></span><label class="switch mint"><input type="checkbox" id="finalPassChk"><span class="track"><span class="thumb"></span></span></label></div>
+            <div class="setrow"><span class="lbl"><span data-i18n="keepAudio"></span><small data-i18n="keepAudioHint"></small></span><label class="switch peach"><input type="checkbox" id="keepAudioChk" checked><span class="track"><span class="thumb"></span></span></label></div>
+          </div>
+          <div class="bento-card"><h3 data-i18n="setShortcuts">میان‌برهای کیبورد</h3>
+            <div class="shcut"><span data-i18n="keyRecord"></span><button class="keybtn" id="keyRecord" type="button">R</button></div>
+            <div class="shcut"><span data-i18n="keyPause"></span><button class="keybtn" id="keyPause" type="button">P</button></div>
+            <div class="shcut"><span data-i18n="keySearch"></span><button class="keybtn" id="keySearch" type="button">/</button></div>
+          </div>
+          <div class="bento-card"><h3 data-i18n="setData">داده‌ها</h3>
+            <div class="setrow"><span class="lbl"><span data-i18n="backupTitle"></span><small data-i18n="backupHint"></small></span>
+              <span class="btn-pair"><button class="t-btn" id="exportNotesBtn" type="button" data-i18n="exportNotes"></button><button class="t-btn" id="importNotesBtn" type="button" data-i18n="importNotes"></button><input type="file" id="notesInput" accept="application/json,.json" hidden></span></div>
+            <div class="setrow"><span class="lbl"><span data-i18n="runWizard"></span><small data-i18n="runWizardHint"></small></span><button class="t-btn mint" id="openWizardFromSettings" type="button" data-i18n="runWizardBtn">اجرا</button></div>
+            <div class="setrow" id="installRow"><span class="lbl"><span data-i18n="installTitle"></span><small data-i18n="installHint"></small></span><button class="t-btn mint hidden" id="installBtn" type="button" data-i18n="install">نصب</button></div>
+          </div>
+          <div class="bento-card wide"><h3 data-i18n="helpModalTitle">درباره و راهنمای تاکی</h3>
+            <p class="privacy-box" data-i18n="helpBody"></p>
+            <h4 class="sec" data-i18n="helpKeys"></h4>
+            <div id="shortcuts"></div>
+            <p class="privacy-box" style="margin-top:12px" data-i18n="helpCredits"></p>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
-  <!-- 5: the phone's navigation (≤ 780 px) -->
+  <!-- the phone's navigation (≤ 780 px): the same five sections -->
   <nav class="mob-navbar" aria-label="Mobile navigation">
-    <button class="nav-tab active" type="button" id="tabStudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-i18n="tabRecord">ضبط</span></button>
-    <button class="nav-tab" type="button" id="tabArchive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-badge hidden" id="mobBadge">0</span><span data-i18n="tabArchive">آرشیو</span></button>
-    <button class="nav-tab" type="button" id="tabModels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span data-i18n="modelsBtn">مدل‌ها</span></button>
-    <button class="nav-tab" type="button" id="tabSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="mgrSettings">تنظیمات</span></button>
+    <button class="nav-tab active" type="button" data-view="studio" id="tabStudio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg><span data-i18n="navStudio">استودیو</span></button>
+    <button class="nav-tab" type="button" data-view="file" id="tabFile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span data-i18n="view_fileTitle">باز کردن صوت</span></button>
+    <button class="nav-tab" type="button" data-view="archive" id="tabArchive"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 5v14"/></svg><span class="nav-badge hidden" id="mobBadge2" aria-label="notes">0</span><span data-i18n="tabArchive">آرشیو</span></button>
+    <button class="nav-tab" type="button" data-view="models" id="tabModels"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i18n="modelsBtn">مدل‌ها</span></button>
+    <button class="nav-tab" type="button" data-view="settings" id="tabSettings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0 .33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="mgrSettings">تنظیمات</span></button>
   </nav>
-
-  <!-- MODEL MANAGER -->
-  <div class="modal-backdrop" id="modelsModal" role="dialog" aria-modal="true">
-    <div class="modal-panel">
-      <div class="sheet-handle"></div>
-      <div class="modal-header"><div><h3 class="modal-title" data-i18n="modelsModalTitle">مدیریت مدل‌های گفتار</h3><p class="modal-sub" data-i18n="modelsModalSub"></p></div><button class="modal-close" data-close="modelsModal" type="button" aria-label="Close">×</button></div>
-      <div class="modal-body">
-        <div class="storage-box"><div class="storage-row"><span data-i18n="storageLabel"></span><strong id="storageText"></strong></div><div class="storage-track"><div class="storage-fill" id="storageFill" style="width:2%"></div></div><div class="storage-persist" id="storagePersist"></div></div>
-        <div class="model-grid" id="modelGrid"></div>
-        <h4 class="sec" data-i18n="mgrSettings">تنظیمات</h4>
-        <div class="setrow"><span class="lbl"><span data-i18n="mgrBase"></span><small data-i18n="mgrBaseHint"></small></span><select class="styled-select" id="baseMode"><option value="auto"></option><option value="custom"></option></select></div>
-        <div class="setrow" id="baseRow" hidden><span class="lbl" data-i18n="mgrBaseUrl"></span><input type="text" id="baseUrl" placeholder="https://…/models/" spellcheck="false"><button class="mini" id="baseSave" data-i18n="saveBtn"></button></div>
-        <div class="setrow"><span class="lbl"><span data-i18n="mgrUnload"></span><small data-i18n="mgrUnloadHint"></small></span><label class="switch sky"><input type="checkbox" id="autoUnload" checked><span class="track"><span class="thumb"></span></span></label></div>
-        <div class="setrow"><span class="lbl" data-i18n="mgrFont"></span><select class="styled-select" id="fontSel"></select></div>
-        <div class="setrow"><span class="lbl" data-i18n="mgrPurge"></span><span class="btn-pair"><button class="mini" id="unloadAllBtn" data-i18n="unloadAllBtn"></button><button class="mini" id="purgeBtn" data-i18n="purgeBtn"></button></span></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SETTINGS -->
-  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true">
-    <div class="modal-panel">
-      <div class="sheet-handle"></div>
-      <div class="modal-header"><div><h3 class="modal-title" data-i18n="mgrSettings">تنظیمات</h3></div><button class="modal-close" data-close="settingsModal" type="button" aria-label="Close">×</button></div>
-      <div class="modal-body">
-        <h4 class="sec" data-i18n="setRecording">ضبط</h4>
-        <div class="setrow" id="micRow" hidden><span class="lbl" data-i18n="micLabel">میکروفون (منبع صدا)</span><select class="styled-select" id="micSel" aria-label="microphone"></select></div>
-        <div class="setrow"><span class="lbl"><span data-i18n="finalPass"></span><small data-i18n="finalPassHint"></small></span><label class="switch mint"><input type="checkbox" id="finalPassChk"><span class="track"><span class="thumb"></span></span></label></div>
-        <div class="setrow"><span class="lbl"><span data-i18n="keepAudio"></span><small data-i18n="keepAudioHint"></small></span><label class="switch peach"><input type="checkbox" id="keepAudioChk" checked><span class="track"><span class="thumb"></span></span></label></div>
-        <div class="setrow"><span class="lbl"><span data-i18n="liteMode"></span><small data-i18n="liteModeHint"></small></span><label class="switch sky"><input type="checkbox" id="liteModeChk"><span class="track"><span class="thumb"></span></span></label></div>
-        <h4 class="sec" data-i18n="setShortcuts">میان‌برهای کیبورد</h4>
-        <div class="shcut"><span data-i18n="keyRecord"></span><button class="keybtn" id="keyRecord" type="button">R</button></div>
-        <div class="shcut"><span data-i18n="keyPause"></span><button class="keybtn" id="keyPause" type="button">P</button></div>
-        <div class="shcut"><span data-i18n="keySearch"></span><button class="keybtn" id="keySearch" type="button">/</button></div>
-        <h4 class="sec" data-i18n="setData">داده‌ها</h4>
-        <div class="setrow"><span class="lbl"><span data-i18n="backupTitle"></span><small data-i18n="backupHint"></small></span>
-          <span class="btn-pair"><button class="mini" id="exportNotesBtn" type="button" data-i18n="exportNotes"></button><button class="mini" id="importNotesBtn" type="button" data-i18n="importNotes"></button><input type="file" id="notesInput" accept="application/json,.json" hidden></span></div>
-        <div class="setrow"><span class="lbl"><span data-i18n="runWizard"></span><small data-i18n="runWizardHint"></small></span><button class="lib-new" id="openWizardFromSettings" type="button" data-i18n="runWizardBtn">اجرا</button></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- HELP -->
-  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true">
-    <div class="modal-panel">
-      <div class="sheet-handle"></div>
-      <div class="modal-header"><div><h3 class="modal-title" data-i18n="helpModalTitle">درباره و راهنمای تاکی</h3><p class="modal-sub" data-i18n="helpModalSub"></p></div><button class="modal-close" data-close="helpModal" type="button" aria-label="Close">×</button></div>
-      <div class="modal-body">
-        <p class="privacy-box" data-i18n="helpBody"></p>
-        <h4 class="sec" data-i18n="helpKeys"></h4>
-        <div id="shortcuts"></div>
-        <p class="privacy-box" style="margin-top:12px" data-i18n="helpCredits"></p>
-      </div>
-    </div>
-  </div>
 
   <!-- the 3-step onboarding wizard (the supplied design): welcome and language, a quick microphone test, ready -->
   <div class="wizard-overlay" id="wizardOverlay" role="dialog" aria-modal="true" aria-labelledby="wz1Title">

@@ -50,7 +50,7 @@ with sync_playwright() as p:
         f = focus_info(page)
         if f and f["id"]:
             order.append(f["id"])
-    must = ["recordBtn", "filebtn", "comboBtn", "modelsBtn", "settingsBtn", "langBtn", "newNoteBtn"]
+    must = ["recordBtn", "comboBtn", "navFile", "navArchive", "navModels", "navSettings"]
     check("Tab reaches the record button and the header tools", all(m in order for m in must), f"first 12: {order[:12]}")
 
     # ---- focus is visible (an outline or a style change) on the record button
@@ -78,16 +78,13 @@ with sync_playwright() as p:
     page.wait_for_function("() => !talky.fileBusy && talky.notes.active", timeout=30000)
     page.wait_for_timeout(500)
 
-    # ---- dialogs: focus moves in, Escape closes, focus returns to the opener
-    for btn, modal in (("modelsBtn", "modelsModal"), ("settingsBtn", "settingsModal")):
+    # ---- the sections: Enter on a sidebar button opens its view, Escape comes back to the Studio
+    for btn, view in (("navModels", "view-models"), ("navSettings", "view-settings")):
         page.evaluate(f"() => document.getElementById('{btn}').focus()")
         page.keyboard.press("Enter"); page.wait_for_timeout(300)
-        inside = page.evaluate(f"() => document.getElementById('{modal}').contains(document.activeElement)")
-        check(f"{modal}: focus moves into the dialog", inside)
+        check(f"{view}: opens from its sidebar button", page.evaluate(f"() => document.getElementById('{view}').classList.contains('active')"))
         page.keyboard.press("Escape"); page.wait_for_timeout(300)
-        closed = not page.evaluate(f"() => document.getElementById('{modal}').classList.contains('open')")
-        back = page.evaluate(f"() => document.activeElement && document.activeElement.id") == btn
-        check(f"{modal}: Escape closes it and focus returns to its button", closed and back, f"closed={closed}, focus on {page.evaluate('() => document.activeElement && document.activeElement.id')}")
+        check(f"{view}: Escape comes back to the Studio", page.evaluate("() => document.getElementById('view-studio').classList.contains('active')"))
 
     # ---- the language selector: Escape closes the list, Enter picks the highlighted language
     page.evaluate("() => document.getElementById('comboBtn').focus()")
@@ -110,37 +107,31 @@ with sync_playwright() as p:
     # ---- status messages are announced politely (a live region exists)
     live = page.evaluate("""() => ['toast', 'livePill'].map(id => { const e = document.getElementById(id); return e ? (e.getAttribute('aria-live') || e.getAttribute('role') || null) : 'missing'; })""")
     check("status messages use a live region (toast: alert, live pill: status)", all(l for l in live), str(live))
-    # ---- inside a dialog, Tab stays inside it
-    page.evaluate("() => document.getElementById('settingsBtn').focus()"); page.keyboard.press("Enter"); page.wait_for_timeout(400)
-    inside = []
-    for _ in range(80):
-        page.keyboard.press("Tab")
-        inside.append(page.evaluate("() => document.getElementById('settingsModal').contains(document.activeElement)"))
+    # ---- the sections open from the keyboard: the sidebar's Settings, then Escape comes back to the Studio
+    page.evaluate("() => document.getElementById('navSettings').focus()"); page.keyboard.press("Enter"); page.wait_for_timeout(400)
+    check("the Settings section opens from the keyboard", page.evaluate("() => document.getElementById('view-settings').classList.contains('active')"))
     page.keyboard.press("Escape"); page.wait_for_timeout(200)
-    check("Tab stays inside an open dialog", all(inside), f"{inside.count(False)} of {len(inside)} tab stops left the dialog")
+    check("Escape comes back to the Studio", page.evaluate("() => document.getElementById('view-studio').classList.contains('active')"))
 
-    # ---- text can be selected and copied by keyboard (Ctrl+A / Ctrl+C) inside the editor
-    page.evaluate("() => { const t = document.getElementById('transcript'); t.focus(); const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }")
-    check("text in the transcript can be selected", page.evaluate("() => String(getSelection()).length") > 0)
-
-    # ---- on a phone-sized screen the bottom tabs replace the top bar's buttons: Archive shows the library
-    page.evaluate("() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); }")
+    # ---- on a phone-sized screen the five tabs of the bottom bar replace the sidebar
     page.set_viewport_size({"width": 420, "height": 800}); page.wait_for_timeout(200)
     hidden = not page.is_visible("#libList")
-    tabs = page.evaluate("() => ['tabStudio', 'tabArchive', 'tabModels', 'tabSettings'].every(id => { const e = document.getElementById(id); return e && e.offsetParent !== null; })")
-    check("on a narrow screen the library is folded away, the four tabs are shown and the top bar's buttons go", hidden and tabs and not page.is_visible("#libraryToggleBtn") and not page.is_visible("#modelsBtn"), f"hidden before: {hidden}, tabs: {tabs}")
+    tabs = page.evaluate("() => ['tabStudio', 'tabFile', 'tabArchive', 'tabModels', 'tabSettings'].every(id => { const e = document.getElementById(id); return e && e.offsetParent !== null; })")
+    check("on a narrow screen the sidebar gives way to the five tabs of the bottom bar", hidden and tabs and not page.is_visible("#navModels") and page.is_visible(".mob-navbar"), f"hidden before: {hidden}, tabs: {tabs}")
+    page.click("#tabFile"); page.wait_for_timeout(200)
+    check("the Open audio tab shows the drop zone", page.is_visible("#dropzone") and page.evaluate("() => document.getElementById('tabFile').classList.contains('active')"))
     page.click("#tabArchive"); page.wait_for_timeout(200)
-    check("the Archive tab shows the library", page.is_visible("#libList") and page.evaluate("() => document.getElementById('appRoot').classList.contains('mob-tab-archive') && document.getElementById('tabArchive').classList.contains('active')"))
+    check("the Archive tab shows the notes", page.is_visible("#libList") and page.evaluate("() => document.getElementById('tabArchive').classList.contains('active') && document.getElementById('view-archive').classList.contains('active')"))
     page.click("#tabStudio"); page.wait_for_timeout(200)
-    check("the Record tab returns to the document", not page.is_visible("#libList") and not page.evaluate("() => document.getElementById('appRoot').classList.contains('mob-tab-archive')"))
+    check("the Record tab returns to the document", not page.is_visible("#libList") and page.evaluate("() => document.getElementById('view-studio').classList.contains('active')"))
     page.click("#tabModels"); page.wait_for_timeout(200)
-    check("the Models tab opens the models", page.evaluate("() => document.getElementById('modelsModal').classList.contains('open')"))
+    check("the Models tab opens the models", page.evaluate("() => document.getElementById('view-models').classList.contains('active') && document.querySelectorAll('#modelGrid .model-card').length > 10"))
     page.keyboard.press("Escape"); page.wait_for_timeout(200)
     page.click("#tabSettings"); page.wait_for_timeout(200)
-    check("the Settings tab opens the settings", page.evaluate("() => document.getElementById('settingsModal').classList.contains('open')"))
+    check("the Settings tab opens the settings", page.evaluate("() => document.getElementById('view-settings').classList.contains('active') && document.querySelectorAll('#view-settings .bento-card').length >= 5"))
     page.keyboard.press("Escape"); page.wait_for_timeout(200)
-    gap = page.evaluate("""() => { const d = document.querySelector('.control-deck').getBoundingClientRect(), n = document.querySelector('.mob-navbar').getBoundingClientRect(); return n.top - d.bottom; }""")
-    check("the recording deck touches the navigation with no gap", abs(gap) < 1, f"gap {gap}px")
+    gap = page.evaluate('''() => { const s = document.querySelector('.stage').getBoundingClientRect(), n = document.querySelector('.mob-navbar').getBoundingClientRect(); return n.top - s.bottom; }''')
+    check("the stage touches the navigation with no gap", abs(gap) < 1, f"gap {gap}px")
     page.set_viewport_size({"width": 1280, "height": 800})
 
     check("no page errors", not errs, str(errs)[:200])

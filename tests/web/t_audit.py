@@ -44,20 +44,20 @@ with sync_playwright() as p:
 
     # ---- 1: the editor's contentEditable value
     page.set_input_files("#audioInput", clip); page.wait_for_function("() => !talky.fileBusy", timeout=180000)
-    page.click("#editBtn")
+    page.click(".nav-item[data-view='studio']"); page.wait_for_timeout(120); page.click("#editBtn")
     ce = page.evaluate("() => [document.getElementById('transcript').contentEditable, document.getElementById('transcript').isContentEditable]")
     check("1 editor uses a contentEditable value the browser honours", ce[1] is True and ce[0] in ("true", "plaintext-only"), f"contentEditable={ce[0]!r}, editable={ce[1]}")
-    page.click("#editBtn")
+    page.click(".nav-item[data-view='studio']"); page.wait_for_timeout(120); page.click("#editBtn")
 
     # ---- 2: deleting the active note shows the next note
     page.evaluate("() => { talky.notes.active.title = 'first'; talky.notes.save(); }")
     first = page.evaluate("() => talky.notes.activeId")
-    page.click("#newNoteBtn")
+    page.click(".nav-item[data-view='archive']"); page.wait_for_timeout(150); page.click("#newNoteBtn"); page.wait_for_timeout(150)
     page.set_input_files("#audioInput", clip); page.wait_for_function("() => !talky.fileBusy", timeout=180000)
     page.evaluate("() => { talky.notes.active.title = 'second'; talky.notes.save(); }")
     second = page.evaluate("() => talky.notes.activeId")
-    page.click(f".lib-item[data-id='{first}']"); page.wait_for_timeout(300)
-    page.click(f"[data-del='{first}']"); page.wait_for_timeout(400)
+    page.click(".nav-item[data-view='archive']"); page.wait_for_timeout(150); page.click(f".lib-item[data-id='{first}']"); page.wait_for_timeout(300)
+    page.click(".nav-item[data-view='archive']"); page.wait_for_timeout(150); page.click(f"[data-del='{first}']"); page.wait_for_timeout(400)
     active = page.evaluate("() => talky.notes.activeId")
     shown = page.inner_text("#transcript")
     check("2 deleting the active note loads the next note into the editor", active == second and "fellow Americans" in shown, f"active={active == second}, text shown={'fellow Americans' in shown!r}")
@@ -65,11 +65,11 @@ with sync_playwright() as p:
 
     # ---- 3: undo of a deletion keeps the audio
     page.evaluate("() => talky.recorder")  # (recorder exists)
-    page.click("#recordBtn"); page.wait_for_timeout(2500); page.click("#recordBtn")
+    page.click(".nav-item[data-view='studio']"); page.wait_for_timeout(120); page.click("#recordBtn"); page.wait_for_timeout(2500); page.click(".nav-item[data-view='studio']"); page.wait_for_timeout(120); page.click("#recordBtn")
     page.wait_for_function("() => !talky.recording", timeout=30000)
     page.wait_for_function("() => talky.notes.active && talky.notes.active.hasAudio", timeout=30000)
     note = page.evaluate("() => talky.notes.activeId")
-    page.click(f"[data-del='{note}']"); page.wait_for_timeout(300)
+    page.click(".nav-item[data-view='archive']"); page.wait_for_timeout(150); page.click(f"[data-del='{note}']"); page.wait_for_timeout(300)
     page.click("#toastUndo"); page.wait_for_timeout(500)
     blob = page.evaluate("async id => { const b = await talky.audioStore.get(id + ':0'); return b ? b.size : 0; }", note)
     restored = page.evaluate("id => talky.notes.list.some(n => n.id === id)", note)
@@ -87,6 +87,7 @@ with sync_playwright() as p:
     boot(page)  # a fresh page for the remaining checks (the stuck state above is the finding itself)
 
     # ---- 6: keyboard in the library search (arrows + Enter)
+    page.click(".nav-item[data-view='archive']"); page.wait_for_timeout(150)
     page.evaluate("() => document.getElementById('libSearch').focus()")
     n_items = page.evaluate("() => document.querySelectorAll('.lib-item').length")
     page.keyboard.press("ArrowDown"); page.wait_for_timeout(100)
@@ -108,7 +109,7 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
 
     # ---- 9: keyboard on the empty state
-    page.click("#newNoteBtn"); page.wait_for_timeout(300)
+    page.click(".nav-item[data-view='archive']"); page.wait_for_timeout(150); page.click("#newNoteBtn"); page.wait_for_timeout(300)
     empty_focusable = page.evaluate("() => { const e = document.getElementById('emptyState'); return !e.classList.contains('hidden') && e.tabIndex >= 0; }")
     if empty_focusable:
         page.evaluate("() => document.getElementById('emptyState').focus()")

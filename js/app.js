@@ -6,6 +6,8 @@ import { Recorder, listMicrophones, wavBlob, f32FromI16, i16FromF32 } from "./re
 import { Transcript, TranscriptView, WordPlayer, plain } from "./transcript.js";
 import { I18N, t, nf, nfi, pct, getUI, setUI, nextUI, shortName, isRTL, $, esc } from "./i18n.js";
 import { Settings, Notes, AudioStore } from "./store.js";
+import { SHELL_I18N } from "./shell-i18n.js";
+for (const lang of Object.keys(SHELL_I18N)) Object.assign(I18N[lang], SHELL_I18N[lang]);  // the shell's strings join the others
 
 // ---------------------------------------------------------------- state
 const transcript = new Transcript();
@@ -97,6 +99,7 @@ function updateStats() {
   const wc = transcript.wordCount(), txt = transcript.text();
   const n0 = notes.active; if (n0 && n0.text !== txt && !recording) { n0.text = txt; }
   $("wordCount").textContent = t("words", nfi(wc), nfi(txt.length));
+  $("count").textContent = nfi(wc); $("count").classList.toggle("hidden", !wc);
   const has = !!txt.trim();
   ["copyBtn", "shareBtn", "expBtn", "clearBtn", "editBtn"].forEach(id => $(id).disabled = !has);
   $("emptyState").classList.toggle("hidden", has || recording || fileBusy || transcript.paras.some(p => p.open.length || p.tail.length));
@@ -472,23 +475,31 @@ $("playAllBtn").addEventListener("click", () => {
 /** The focus moves into a dialog when it opens and returns to the control that opened it when it closes;
  * inside an open dialog Tab stays within it. */
 const modalOpener = new Map();
-function openModal(id) {
-  const m = $(id);
-  if (!m.classList.contains("open")) modalOpener.set(id, document.activeElement);
-  m.classList.add("open");
-  const first = m.querySelector("button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), [tabindex='0']");
-  if (first) requestAnimationFrame(() => { if (m.classList.contains("open") && !m.contains(document.activeElement)) first.focus(); });
+// The models, settings and about pages are views of the stage (as in the desktop app); the old dialog
+// entry points map onto them.
+function openModal(id) { showView(id === "modelsModal" ? "models" : "settings"); }
+function closeModal() { showView("studio"); }
+// ---- the views: Studio, Open audio, Archive, Models, Settings (the sidebar on a desktop, the bar at the bottom on a phone) ----
+const VIEWS = ["studio", "file", "archive", "models", "settings"];
+let curView = "studio";
+const viewIs = name => curView === name;
+function showView(name) {
+  if (!VIEWS.includes(name)) name = "studio";
+  curView = name;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  document.querySelectorAll(".nav-item, .nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  paintStageTitle();
+  if (name === "models") renderManager();
+  if (name === "settings") renderShortcuts();
 }
-function closeModal(id) {
-  const m = $(id);
-  m.classList.remove("open");
-  const back = modalOpener.get(id);
-  modalOpener.delete(id);
-  if (back && back.isConnected && typeof back.focus === "function" && back !== document.body) back.focus();
+function paintStageTitle() {
+  $("stageTitle").textContent = t("view_" + curView + "Title");
+  $("stageSub").textContent = t("view_" + curView + "Sub");
 }
+document.querySelectorAll(".nav-item, .nav-tab").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 document.addEventListener("keydown", ev => {
   if (ev.key !== "Tab") return;
-  const m = document.querySelector(".modal-backdrop.open, .wizard-overlay.open");
+  const m = document.querySelector(".wizard-overlay.open");
   if (!m) return;
   const items = [...m.querySelectorAll("button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex='0']")].filter(el => !el.hidden && el.offsetParent !== null);
   if (!items.length) return;
@@ -512,7 +523,7 @@ function updateUI() {
   $("recordBtn").classList.toggle("is-recording", !!recording);
   $("recordBtn").classList.toggle("is-loading", !engine.ready);
   $("recLoading").classList.toggle("hidden", engine.ready);
-  $("recordBtnLabel").textContent = recordLabel();
+  $("recordBtnLabel").textContent = recordLabel(); $("recordBtn").setAttribute("aria-label", recordLabel());
   $("pauseBtn").disabled = !recording;
   $("pauseBtn").classList.toggle("is-paused", !!recording && recorder.paused);
   $("comboBtn").disabled = !engine.ready || busy;
@@ -522,6 +533,12 @@ function updateUI() {
   $("updBtn").disabled = busy;  // an update reloads the page: not while something is running
   $("editBtn").disabled = !!recording || fileBusy || !transcript.text().trim();
   $("livePill").classList.toggle("live", !!recording);
+  const pill = $("pill");
+  const paused = !!recording && recorder.paused;
+  pill.className = "status-chip" + (recording ? " rec" : busy ? " busy" : "");
+  $("pillText").textContent = paused ? t("paused") : recording ? t("pillRec") : fileBusy ? t("processing") : starting ? t("preparing") : engine.ready ? t("pillReady") : t("loadingEngine");
+  $("heroDeck").classList.toggle("is-rec", !!recording);
+  $("heroDeck").classList.toggle("is-paused", paused);
   if (focusReturn && !focusReturn.el.disabled && focusReturn.el.isConnected && document.activeElement === document.body && performance.now() - focusReturn.t < 15000) focusReturn.el.focus();
 }
 // ---- the equalizer: seven CSS bars that follow the loudness of the microphone while a recording runs.
@@ -548,7 +565,7 @@ function eqLevel(level) {
 // that the recognition threads need); any movement, a recording or a dialog wakes it again ----
 let mascotTimer = 0, mascotWakeAt = 0;
 function mascotRest() {
-  if (recording || fileBusy || starting || document.querySelector(".modal-backdrop.open, .wizard-overlay.open")) { mascotWake(); return; }
+  if (recording || fileBusy || starting || document.querySelector(".wizard-overlay.open")) { mascotWake(); return; }
   document.body.classList.add("mascot-rest");
 }
 function mascotWake() {
@@ -691,8 +708,8 @@ function dlBarShow(name, got, total) {
 }
 store.hooks.onProgress = (name, got, total) => { if (!dlBarShow.on) { dlT0 = performance.now(); dlBarShow.on = true; } dlBarShow(name, got, total); };
 $("dlCancel").addEventListener("click", () => store.cancel());
-function syncModelUI() { renderComboLabel(); if ($("comboPopover").classList.contains("open")) renderComboList(); if ($("modelsModal").classList.contains("open")) renderManager(); }
-setInterval(() => { if ($("modelsModal").classList.contains("open") && MODELS.some(m => store.get(m.file).state === "downloading")) renderManager(); }, 700);
+function syncModelUI() { renderComboLabel(); if ($("comboPopover").classList.contains("open")) renderComboList(); if (viewIs("models")) renderManager(); }
+setInterval(() => { if (viewIs("models") && MODELS.some(m => store.get(m.file).state === "downloading")) renderManager(); }, 700);
 
 // ---------------------------------------------------------------- model manager
 const stateKey = s => ({ not_downloaded: "stNotDownloaded", downloading: "stDownloading", interrupted: "stInterrupted", failed: "stFailed", verified: "stVerified", loading: "stLoading", ready: "stReady", corrupted: "stCorrupted" }[s] || "stNotDownloaded");
@@ -927,7 +944,11 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = d[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   document.querySelectorAll("[data-tip-key]").forEach(n => { if (d[n.dataset.tipKey]) { n.setAttribute("aria-label", d[n.dataset.tipKey]); n.title = d[n.dataset.tipKey]; } });
   paintFollow();
-  $("langBtn").textContent = shortName(nextUI());
+  paintStageTitle();
+  $("brandChip").textContent = "v" + (document.querySelector('meta[name="talky-version"]')?.content || "");
+  document.querySelectorAll("#uiSeg [data-ui]").forEach(b => b.classList.toggle("active", b.dataset.ui === getUI()));
+  document.querySelectorAll("#themeSeg [data-thm]").forEach(b => b.textContent = t("theme_" + b.dataset.thm));
+  document.querySelectorAll(".nav-item").forEach(b => { const l = b.querySelector("span[data-i18n]"); if (l) b.title = l.textContent; });
   wzTexts();
   $("langSearch").placeholder = t("searchLang"); $("langSearch").setAttribute("aria-label", t("searchLang"));
   $("libSearch").placeholder = t("searchLib"); $("libSearch").setAttribute("aria-label", t("searchLib"));
@@ -938,20 +959,22 @@ function applyI18n() {
   $("fontSel").value = $set("font", "");
   $("baseMode").options[0].textContent = t("baseAuto");
   $("baseMode").options[1].textContent = t("baseCustom");
-  $("recordBtnLabel").textContent = recordLabel();
+  $("recordBtnLabel").textContent = recordLabel(); $("recordBtn").setAttribute("aria-label", recordLabel());
   document.querySelectorAll(".setrow .switch input").forEach(inp => { const lbl = inp.closest(".setrow").querySelector(".lbl"); if (lbl) inp.setAttribute("aria-label", lbl.textContent.trim()); });
   document.title = isRTL() ? "تاکی Talky — گفتار به نوشتار خصوصی" : "Talky — Private Speech to Text";
   renderShortcuts(); renderComboLabel(); renderLibrary(); updateStats(); syncModelUI(); updateUI();
   if (notes.active) loadNoteIntoEditor(notes.active);
 }
-$("langBtn").addEventListener("click", () => { setUI(nextUI()); applyI18n(); });
+function cycleUI() { const order = ["fa", "en", "ru"]; setUI(order[(order.indexOf(getUI()) + 1) % order.length]); applyI18n(); }
+$("uiSeg").addEventListener("click", ev => { const b = ev.target.closest("[data-ui]"); if (b) { setUI(b.dataset.ui); applyI18n(); } });
 function applyTheme() {
   const pref = $set("theme", "auto");
   const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  $("themeBtn").classList.toggle("is-dark", dark);
+  document.querySelectorAll("#themeSeg [data-thm]").forEach(b => b.classList.toggle("active", b.dataset.thm === pref));
 }
-$("themeBtn").addEventListener("click", () => { const dark = document.documentElement.dataset.theme === "dark"; Settings.set("theme", dark ? "light" : "dark"); applyTheme(); });
+function cycleTheme() { const dark = document.documentElement.dataset.theme === "dark"; Settings.set("theme", dark ? "light" : "dark"); applyTheme(); }
+$("themeSeg").addEventListener("click", ev => { const b = ev.target.closest("[data-thm]"); if (b) { Settings.set("theme", b.dataset.thm); applyTheme(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 const FONT_FILES = { estedad: "fonts/Estedad-var.woff2", shabnam: "fonts/Shabnam-Regular.woff2" };
 function ensureFontFace(f) {
@@ -978,34 +1001,17 @@ function fsStep(dd) {
 $("fontDownBtn").addEventListener("click", () => fsStep(-1));
 $("fontUpBtn").addEventListener("click", () => fsStep(1));
 // wide screens: the library is a column the button folds away; on a phone the Archive tab shows it
-$("libraryToggleBtn").addEventListener("click", () => {
-  const closed = $("workspace").classList.toggle("library-closed");
-  $("libraryToggleBtn").classList.toggle("active", !closed);
+$("railToggle").addEventListener("click", () => {
+  const folded = $("appRoot").classList.toggle("rail-collapsed");
+  try { localStorage.setItem("talky.rail", folded ? "1" : "0"); } catch {}
 });
-// ---- the phone's four tabs: Record, Archive (with the number of notes), Models, Settings ----
-function setMobileTab(tab) {
-  $("appRoot").classList.toggle("mob-tab-archive", tab === "archive");
-  $("tabStudio").classList.toggle("active", tab !== "archive");
-  $("tabArchive").classList.toggle("active", tab === "archive");
-}
-$("tabStudio").addEventListener("click", () => setMobileTab("studio"));
-$("tabArchive").addEventListener("click", () => setMobileTab("archive"));
-$("tabModels").addEventListener("click", () => { renderManager(); openModal("modelsModal"); });
-$("tabSettings").addEventListener("click", () => openSettings());
-$("modelsBtn").addEventListener("click", () => { renderManager(); openModal("modelsModal"); });
-$("openModelsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); renderManager(); openModal("modelsModal"); });
-$("openSettingsMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openSettings(); });
-$("settingsBtn").addEventListener("click", () => openSettings());
-$("helpBtn").addEventListener("click", () => openModal("helpModal"));
-$("openHelpMenu").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openModal("helpModal"); });
-document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
-document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) closeModal(bd.id); }));
-$("menuFileBtn").addEventListener("click", () => { $("moreMenu").classList.remove("open"); $("audioInput").click(); });
-$("moreBtn").addEventListener("click", e => { e.stopPropagation(); $("moreMenu").classList.toggle("open"); });
+try { if (localStorage.getItem("talky.rail") === "1") $("appRoot").classList.add("rail-collapsed"); } catch {}
+function setMobileTab(tab) { showView(tab === "archive" ? "archive" : "studio"); }
+$("openWizardFromSettings").addEventListener("click", () => openWizard());
 $("expBtn").addEventListener("click", e => { e.stopPropagation(); $("expMenu").classList.toggle("open"); });
 document.addEventListener("click", e => {
   if (!e.target.closest("#comboWrap")) { $("comboPopover").classList.remove("open"); $("comboBtn").setAttribute("aria-expanded", "false"); }
-  if (!e.target.closest(".menu-wrap")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
+  if (!e.target.closest(".menu-wrap")) $("expMenu").classList.remove("open");
 });
 // search in the transcript: count + Enter to jump
 $("q").addEventListener("input", () => { const q = $("q").value.trim().toLowerCase(), txt = transcript.text().toLowerCase(); $("qCnt").textContent = q ? t("matches", nfi(txt.split(q).length - 1)) : ""; });
@@ -1060,20 +1066,16 @@ document.addEventListener("keydown", ev => {
   if (k === keys.search) { ev.preventDefault(); $("q").focus(); $("q").select(); return; }
   if (k === keys.pause) { if (recording) $("pauseBtn").click(); return; }
   if (k === keys.record) { if (!$("recordBtn").disabled) { ev.preventDefault(); $("recordBtn").click(); } return; }
-  if (k === "t") $("themeBtn").click();
-  else if (k === "l") $("langBtn").click();
+  if (k === "t") cycleTheme();
+  else if (k === "l") cycleUI();
   else if (ev.key === "Escape") {
-    const open = document.querySelector(".modal-backdrop.open");
-    if (open) closeModal(open.id);
+    if (viewIs("models") || viewIs("settings") || viewIs("file")) showView("studio");
     else if ($("comboPopover").classList.contains("open")) $("comboPopover").classList.remove("open");
-    else if ($("expMenu").classList.contains("open") || $("moreMenu").classList.contains("open")) { $("expMenu").classList.remove("open"); $("moreMenu").classList.remove("open"); }
+    else if ($("expMenu").classList.contains("open")) $("expMenu").classList.remove("open");
   }
 });
 // ---- settings modal ----
-function openSettings() {
-  openModal("settingsModal");
-  renderShortcuts();
-}
+function openSettings() { showView("settings"); renderShortcuts(); }
 // ---- the 3-step setup wizard (the supplied design): welcome and language, a quick microphone test, ready.
 // It opens on the first run only; Settings and the More menu offer to run it again ----
 let wzStep = 0, wzMicTesting = false, obMicPeak = 0, obMicRec = null, wzOpener = null;
@@ -1122,8 +1124,7 @@ $("wzHelloReplay").addEventListener("click", replayWzHello);
 $("wzBack").addEventListener("click", () => wzPage(Math.max(0, wzStep - 1)));
 $("wzSkip").addEventListener("click", wzFinish);
 $("wzNext").addEventListener("click", () => { if (wzStep < 2) wzPage(wzStep + 1); else wzFinish(); });
-$("openWizardFromSettings").addEventListener("click", () => { closeModal("settingsModal"); openWizard(); });
-$("menuWizardBtn").addEventListener("click", () => { $("moreMenu").classList.remove("open"); openWizard(); });
+
 // ---- the quick microphone test: the equalizer follows the loudness of the chosen input ----
 async function obMicToggle() {
   if (wzMicTesting) { await obMicRec?.stop(); return; }  // the loop below ends with it

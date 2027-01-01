@@ -35,8 +35,8 @@ with sync_playwright() as p:
     page.set_input_files("#audioInput", clip); page.wait_for_function("() => !talky.fileBusy", timeout=180000)
     page.evaluate("() => { talky.notes.active.title = 'backup me'; talky.notes.save(); }"); page.wait_for_timeout(1200)
     with page.expect_download() as dl:
-        page.click("#settingsBtn") if page.evaluate("() => !!document.getElementById('settingsBtn')") else None
-        page.evaluate("() => document.getElementById('settingsModal').classList.add('open'); document.getElementById('exportNotesBtn').click()")
+        page.click(".nav-item[data-view='settings']")
+        page.evaluate("() => document.getElementById('exportNotesBtn').click()")
     path = dl.value.path()
     data = json.load(open(path, encoding="utf-8"))
     ok_export = data.get("app") == "talky" and any(n.get("title") == "backup me" and "fellow Americans" in (n.get("text") or "") for n in data["notes"])
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     ctx2.add_init_script("try { localStorage.setItem('talky.ui', 'en'); localStorage.setItem('talky.set.onboarded', 'true'); } catch {}")
     page2 = ctx2.new_page()
     page2.goto(url); page2.wait_for_function("() => window.talky", timeout=60000)
-    page2.evaluate("() => document.getElementById('settingsModal').classList.add('open')")
+    page2.click(".nav-item[data-view='settings']")
     page2.set_input_files("#notesInput", path); page2.wait_for_timeout(600)
     back = page2.evaluate("() => talky.notes.list.some(n => n.title === 'backup me' && n.text.includes('fellow Americans'))")
     twice = page2.evaluate("() => talky.notes.list.length")
