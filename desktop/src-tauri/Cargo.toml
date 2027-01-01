@@ -2,7 +2,7 @@
 name = "talky"
 version = "1.1.0"
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.85"
 description = "Talky — private speech to text (desktop)"
 license = "Apache-2.0"
 repository = "https://github.com/Amirmpm/Talky"
@@ -34,7 +34,8 @@ sha2 = "0.10"
 flate2 = "1"
 ureq = { version = "2", default-features = false, features = ["gzip", "tls", "native-certs"] }
 # reading MP3, M4A/AAC, OGG/Opus/Vorbis, FLAC, MP4/MOV and MKV/WebM (the audio track of a video)
-symphonia = { version = "0.5", features = ["mp3", "aac", "isomp4", "ogg", "vorbis", "flac", "wav", "pcm", "mkv"] }
+symphonia = { version = "0.6", features = ["mp3", "aac", "isomp4", "ogg", "vorbis", "flac", "wav", "pcm", "mkv"] }
+symphonia-opus = "0.1"
 
 [profile.release]
 opt-level = 3

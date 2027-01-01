@@ -4,14 +4,16 @@
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
-use symphonia::core::audio::{SampleBuffer, Signal};
-use symphonia::core::codecs::{DecoderOptions, CODEC_TYPE_NULL};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use symphonia::core::codecs::audio::AudioDecoderOptions;
+use symphonia::core::codecs::registry::CodecRegistry;
+use symphonia::core::common::Tier;
 use symphonia::core::errors::Error as SymError;
-use symphonia::core::formats::FormatOptions;
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::io::{MediaSource, MediaSourceStream, MediaSourceStreamOptions};
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 use talky_core::audio::Resampler;
 
 const RATE: usize = 16000;
@@ -20,13 +22,13 @@ const RATE: usize = 16000;
 struct Counting {
     file: File,
     total: u64,
-    pos: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    pos: Arc<AtomicU64>,
 }
 
 impl Read for Counting {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         let n = self.file.read(buf)?;
-        self.pos.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
+        self.pos.fetch_add(n as u64, Ordering::Relaxed);
         Ok(n)
     }
 }
@@ -34,7 +36,7 @@ impl Read for Counting {
 impl Seek for Counting {
     fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
         let p = self.file.seek(to)?;
-        self.pos.store(p, std::sync::atomic::Ordering::Relaxed);
+        self.pos.store(p, Ordering::Relaxed);
         Ok(p)
     }
 }
@@ -67,28 +69,28 @@ pub fn decode(
 ) -> Result<(), String> {
     let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let total = file.metadata().map(|m| m.len()).unwrap_or(0);
-    let pos = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let pos = Arc::new(AtomicU64::new(0));
     let mss = MediaSourceStream::new(Box::new(Counting { file, total, pos: pos.clone() }), MediaSourceStreamOptions::default());
-    let probed = symphonia::default::get_probe()
-        .format(&Hint::new(), mss, &FormatOptions::default(), &MetadataOptions::default())
+    let mut format = symphonia::default::get_probe()
+        .probe(&Hint::new(), mss, FormatOptions::default(), MetadataOptions::default())
         .map_err(|e| format!("{} cannot be read: {e}", path.display()))?;
-    let mut format = probed.format;
-    // the audio track: one with a channel layout (a video track has none), else the first decodable one
-    let tracks = format.tracks();
-    let track = tracks
-        .iter()
-        .find(|t| t.codec_params.codec != CODEC_TYPE_NULL && t.codec_params.channel_layout.is_some())
-        .or_else(|| tracks.iter().find(|t| t.codec_params.codec != CODEC_TYPE_NULL))
-        .ok_or_else(|| format!("{} has no audio track", path.display()))?;
+    let track = format.default_track(TrackType::Audio).ok_or_else(|| format!("{} has no audio track", path.display()))?;
     let track_id = track.id;
-    let mut decoder = symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default()).map_err(|e| format!("unsupported audio encoding: {e}"))?;
+    let params = track.codec_params.as_ref().and_then(|p| p.audio()).ok_or_else(|| format!("{} has no audio track", path.display()))?.clone();
+    // every enabled codec, and Opus (OGG voice notes, WebM) on top
+    let mut codecs = CodecRegistry::new();
+    symphonia::default::register_enabled_codecs(&mut codecs);
+    codecs.register_audio_decoder_at_tier::<symphonia_opus::OpusDecoder>(Tier::Fallback);
+    let mut decoder = codecs.make_audio_decoder(&params, &AudioDecoderOptions::default()).map_err(|e| format!("unsupported audio encoding: {e}"))?;
     let mut resampler: Option<Resampler> = None;
     let mut spec = (0u32, 0u32); // (rate, channels)
     let mut out = vec![0f32; RATE * 4 + 4096];
-    let mut last = Instant::now();
+    let mut last = std::time::Instant::now();
+    let mut input: Vec<f32> = Vec::new();
     loop {
         let packet = match format.next_packet() {
-            Ok(p) => p,
+            Ok(Some(p)) => p,
+            Ok(None) => break,
             Err(SymError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
             Err(SymError::ResetRequired) => {
                 decoder.reset();
@@ -97,11 +99,11 @@ pub fn decode(
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
         if last.elapsed().as_millis() >= 120 {
-            last = Instant::now();
-            let done = pos.load(std::sync::atomic::Ordering::Relaxed);
+            last = std::time::Instant::now();
+            let done = pos.load(Ordering::Relaxed);
             progress((done * 100 / total.max(1)).min(100));
         }
-        if packet.track_id() != track_id {
+        if packet.track_id != track_id {
             continue;
         }
         let decoded = match decoder.decode(&packet) {
@@ -109,7 +111,7 @@ pub fn decode(
             Err(SymError::DecodeError(_)) => continue,
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
-        let (rate, channels) = (decoded.spec().rate, decoded.spec().channels.count() as u32);
+        let (rate, channels) = (decoded.spec().rate(), decoded.spec().channels().count() as u32);
         if rate == 0 || channels == 0 {
             continue;
         }
@@ -124,19 +126,19 @@ pub fn decode(
             }
             resampler = Some(Resampler::new(rate as f64, channels).map_err(|e| format!("cannot resample {rate} Hz: {e}"))?);
         }
-        let mut samples = SampleBuffer::<f32>::new(decoded.capacity() as u64, *decoded.spec());
-        samples.copy_interleaved_ref(decoded);
-        let input = samples.samples();
-        let frames = input.len() / channels as usize;
+        let frames = decoded.frames();
         if frames == 0 {
             continue;
         }
+        input.clear();
+        input.reserve(frames * channels as usize);
+        decoded.copy_to_vec_interleaved(&mut input);
         let rs = resampler.as_mut().ok_or("resampler missing")?;
         let need = rs.expected(frames);
         if out.len() < need {
             out.resize(need, 0.0);
         }
-        let n = rs.process(input, frames, &mut out).map_err(|e| e.to_string())?;
+        let n = rs.process(&input, frames, &mut out).map_err(|e| e.to_string())?;
         if n > 0 {
             sink(&out[..n])?;
         }
@@ -255,6 +257,39 @@ mod tests {
         assert_eq!(kind_of(Path::new("a.mp3")), "audio");
         assert_eq!(kind_of(Path::new("a.MOV")), "video");
         assert_eq!(kind_of(Path::new("a.txt")), "other");
+    }
+
+    #[test]
+    fn mp3_mp4_and_ogg_are_decoded_to_16k_mono_and_imported_as_wav() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+        for name in ["sample-2s.mp3", "sample-2s.mp4", "sample-2s.ogg"] {
+            let pcm = decode_all(&dir.join(name), &mut |_| {}).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let secs = pcm.len() as f64 / RATE as f64;
+            assert!((2.2..=2.8).contains(&secs), "{name}: {secs} s of audio");
+            assert!(pcm.iter().any(|x| x.abs() > 0.01), "{name}: silence");
+        }
+        // the Opus decode must be the same speech as the MP3 one (the loudness curve of both, 100 ms steps)
+        let curve = |name: &str| -> Vec<f32> {
+            let pcm = decode_all(&dir.join(name), &mut |_| {}).unwrap();
+            pcm.chunks(RATE / 10).map(|w| (w.iter().map(|x| x * x).sum::<f32>() / w.len() as f32).sqrt()).collect()
+        };
+        let (a, b) = (curve("sample-2s.mp3"), curve("sample-2s.ogg"));
+        let n = a.len().min(b.len()).min(20);
+        let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len() as f32;
+        let (ma, mb) = (mean(&a[..n]), mean(&b[..n]));
+        let cov: f32 = (0..n).map(|i| (a[i] - ma) * (b[i] - mb)).sum();
+        let corr = cov / ((0..n).map(|i| (a[i] - ma).powi(2)).sum::<f32>() * (0..n).map(|i| (b[i] - mb).powi(2)).sum::<f32>()).sqrt();
+        assert!(corr > 0.9, "the Opus decode does not follow the MP3 one: correlation {corr}");
+        let out = std::env::temp_dir().join(format!("talky-import-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let wav = import(&dir.join("sample-2s.mp3"), &out, &mut |_| {}).unwrap();
+        assert_eq!(wav.extension().unwrap().to_str().unwrap(), "wav");
+        let bytes = std::fs::read(&wav).unwrap();
+        assert!(bytes.len() > 44 && &bytes[12..16] == b"fmt " && &bytes[8..12] == b"WAVE");
+        let again = crate::recorder::decode_wav(&bytes).unwrap();
+        assert_eq!(again.len(), (bytes.len() - 44) / 2);
+        assert!(decode_all(&Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"), &mut |_| {}).is_err(), "a file without audio is refused");
+        let _ = std::fs::remove_dir_all(&out);
     }
 
     #[test]
