@@ -84,26 +84,24 @@ fn mirror(words: &mut Vec<serde_json::Value>, events: &serde_json::Value, reset:
     }
 }
 
-/// Applies the voice commands to the live words: the changed words go to the window as a `replace`
-/// event, and the "live" typing mode receives the command's key and the text that is new since last time.
+/// Applies the voice commands to the live words and shows the result in the window as a `replace` event;
+/// the "live" typing mode then brings the text of the user's application in line with it (a command's
+/// line break, a correction of the last words: only what differs is typed or erased, see `Live::type_new`).
 fn run_commands(app: &AppHandle, id: u64, words: &mut Vec<serde_json::Value>, commands: &Option<crate::live::Commands>, applied: &mut Vec<(f64, crate::live::Cmd)>, typer: &mut Option<crate::live::Live>, lang: &str) {
     if let Some(c) = commands {
         let found = c.apply(words);
         if !found.is_empty() {
-            let _ = app.emit("talky", Msg::events(id, serde_json::json!([{ "type": "replace", "words": words }]), false, Some(lang.to_string())));
-            if let Some(t) = typer.as_mut() {
-                for act in &found {
-                    if let crate::live::Act::Key(cmd, at) = act {
-                        applied.push((*at, *cmd));
-                        match cmd {
-                            crate::live::Cmd::Newline | crate::live::Cmd::Next => t.enter(),
-                            crate::live::Cmd::Clear => t.clear(),
-                            _ => {}
-                        }
-                    }
+            for act in &found {
+                if let crate::live::Act::Key(cmd, at) = act {
+                    applied.push((*at, *cmd));
                 }
             }
             eprintln!("talky: voice commands: {:?}", found.iter().filter_map(|a| a.cmd()).collect::<Vec<_>>());
+        }
+        // the sentence starts the final text will have, shown and typed as they are spoken
+        let capitals = crate::live::capitalize(lang, words);
+        if !found.is_empty() || capitals > 0 {
+            let _ = app.emit("talky", Msg::events(id, serde_json::json!([{ "type": "replace", "words": words }]), false, Some(lang.to_string())));
         }
     }
     if let Some(t) = typer.as_mut() {
@@ -513,6 +511,9 @@ fn run(
     if std::env::var_os("TALKY_TEST_PANIC").is_some() {
         panic!("test panic after the microphone was opened");
     }
+    // the music gives way to the recording (Windows, a setting); it plays again once the microphone is
+    // released — and whatever ends the recording earlier, the guard's end does the same
+    let music = if settings.pause_music { crate::pause_music::pause_playing() } else { None };
     let code = m.code(pack, &lang);
     let mut live = match engine.session(model_id, &code, 1) {
         Ok(s) => Live { session: s, model_id, pack, lang: lang.clone(), code },
@@ -598,6 +599,9 @@ fn run(
                                     marks.push((pcm.len(), mark.clone()));
                                     words.extend(mark.iter().cloned());
                                     let _ = app.emit("talky", Msg::events(id, serde_json::json!([{ "type": "commit", "words": mark }]), false, Some(live.lang.clone())));
+                                    if let Some(t) = typer.as_mut() {
+                                        t.type_new(&words_text(&words)); // the break and the clock are typed at once
+                                    }
                                 }
                                 pcm.extend_from_slice(&out);
                             }
@@ -670,6 +674,7 @@ fn run(
     }
     // ---- stop: release the microphone first, then finish ----
     drop(stream);
+    drop(music); // the recording is over: the music may play again
     if device_lost {
         let _ = app.emit("talky", Msg::error("the microphone was disconnected; the recording was stopped".into()));
     }

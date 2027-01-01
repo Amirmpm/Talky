@@ -1,19 +1,23 @@
 //! Live typing into the active application and voice commands. With the "live" insertion mode the words
 //! the engine commits are typed into the focused window as they arrive (a typing thread keeps the capture
-//! loop free), and when the text changes behind what was typed — a correction, the beam-4 final pass —
-//! the differing part is erased and retyped. Voice commands such as "new line" or "comma" are removed
-//! from the transcript and acted on; the user's own spoken phrases are replaced by their written form;
-//! numbers can be written as digits or as words. A command word in a place where it can only be the word
-//! itself ("three dots", "the period of…") stays a word.
+//! loop free). The text in the user's application is kept equal to the text the window shows: when that
+//! text changes behind what was typed — a correction of the last words, a command, the beam-4 final pass —
+//! the part that differs is erased with Backspace and typed again, so nothing wrong stays behind. Voice
+//! commands such as "new line" or "comma" are removed from the transcript and acted on; the user's own
+//! spoken phrases are replaced by their written form; numbers can be written as digits or as words. A
+//! command word in a place where it can only be the word itself ("three dots", "the period of…") stays a
+//! word.
 use crate::settings::Settings;
 use enigo::{Direction, Enigo, Key, Keyboard, Settings as EnigoSettings};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// What the typing thread does next.
+/// What the typing thread does next. The jobs are the keys as they are pressed, in order: a test reads
+/// them from the channel instead of a keyboard.
+#[derive(Debug, PartialEq, Eq)]
 enum Job {
     Text(String),
     Enter,
@@ -24,52 +28,28 @@ pub struct Live {
     tx: Sender<Job>,
     /// set by the typing thread when it could not type (no input library, or an error)
     failed: Arc<AtomicBool>,
-    /// the text typed so far (characters): the transcript is compared with it to type only what is new
+    /// the text typed so far: the transcript is compared with it to type only what is new
     typed: String,
+    /// the characters the user's application received (a line break counts once)
     typed_chars: usize,
 }
 
 impl Live {
     /// Starts the typing thread (the insertion mode "live").
     pub fn start() -> Live {
-        let (tx, rx) = mpsc::channel::<Job>();
-        let failed = Arc::new(AtomicBool::new(false));
-        let flag = failed.clone();
+        let (live, rx) = Live::channel();
+        let flag = live.failed.clone();
         std::thread::Builder::new()
             .name("talky-live-type".into())
-            .spawn(move || {
-                let mut input = match Enigo::new(&EnigoSettings::default()) {
-                    Ok(i) => i,
-                    Err(e) => {
-                        eprintln!("live typing is not available: {e}");
-                        flag.store(true, Ordering::SeqCst);
-                        return;
-                    }
-                };
-                while let Ok(job) = rx.recv() {
-                    let result = match job {
-                        Job::Text(t) => input.text(&t).map_err(|e| e.to_string()),
-                        Job::Enter => input.key(Key::Return, Direction::Click).map_err(|e| e.to_string()),
-                        Job::Backspace(n) => {
-                            let mut r = Ok(());
-                            for _ in 0..n.min(20_000) {
-                                r = input.key(Key::Backspace, Direction::Click).map_err(|e| e.to_string());
-                                if r.is_err() {
-                                    break;
-                                }
-                            }
-                            r
-                        }
-                    };
-                    if let Err(e) = result {
-                        eprintln!("live typing: {e}");
-                        flag.store(true, Ordering::SeqCst);
-                    }
-                    std::thread::sleep(Duration::from_millis(2));
-                }
-            })
+            .spawn(move || type_jobs(rx, flag))
             .expect("cannot start the typing thread");
-        Live { tx, failed, typed: String::new(), typed_chars: 0 }
+        live
+    }
+
+    /// The typer without its thread: the jobs pile up in the returned channel.
+    fn channel() -> (Live, Receiver<Job>) {
+        let (tx, rx) = mpsc::channel::<Job>();
+        (Live { tx, failed: Arc::new(AtomicBool::new(false)), typed: String::new(), typed_chars: 0 }, rx)
     }
 
     /// True once the typing thread could not type; the text is then inserted another way at the end.
@@ -77,9 +57,10 @@ impl Live {
         self.failed.load(Ordering::SeqCst)
     }
 
-    /// Types the part of `text` that is new. When the text changed behind the typed part (a correction,
-    /// the final pass, a language switch), what differs is erased with Backspace and typed again; line
-    /// breaks excepted: the commands send Enter themselves.
+    /// Makes the text of the user's application equal to `text`, key by key: what is new is typed; when
+    /// the text changed behind the typed part (a correction, a command, the final pass, a language
+    /// switch), what the two no longer share is erased with Backspace and typed again. A line break is
+    /// the Enter key, whichever way it got into the text.
     pub fn type_new(&mut self, text: &str) {
         if !text.starts_with(&self.typed) {
             let common = text.chars().zip(self.typed.chars()).take_while(|(a, b)| a == b).count();
@@ -87,19 +68,19 @@ impl Live {
             self.typed = self.typed.chars().take(common).collect();
             self.typed_chars = common;
             if stale > 0 {
+                eprintln!("talky: live typing: {stale} typed characters changed behind the text");
                 let _ = self.tx.send(Job::Backspace(stale));
             }
         }
-        let new = text[self.typed.len()..].to_string();
-        self.typed.push_str(&new);
         let mut chunk = String::new();
-        for c in new.chars() {
+        for c in text[self.typed.len()..].chars() {
+            self.typed.push(c);
             self.typed_chars += 1;
-            // line breaks were sent as Enter by the command that made them
             if c == '\n' {
                 if !chunk.is_empty() {
                     let _ = self.tx.send(Job::Text(std::mem::take(&mut chunk)));
                 }
+                let _ = self.tx.send(Job::Enter);
             } else {
                 chunk.push(c);
             }
@@ -108,27 +89,38 @@ impl Live {
             let _ = self.tx.send(Job::Text(chunk));
         }
     }
+}
 
-    /// The text so far was cleared: everything typed in this session is removed with Backspace.
-    pub fn clear(&mut self) {
-        let n = self.typed_chars;
-        self.typed.clear();
-        self.typed_chars = 0;
-        if n > 0 {
-            let _ = self.tx.send(Job::Backspace(n));
+/// Presses the keys of the jobs until the channel closes; the first failure marks the typer as failed.
+fn type_jobs(rx: Receiver<Job>, failed: Arc<AtomicBool>) {
+    let mut input = match Enigo::new(&EnigoSettings::default()) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("live typing is not available: {e}");
+            failed.store(true, Ordering::SeqCst);
+            return;
         }
-    }
-
-    pub fn enter(&mut self) {
-        self.typed.push('\n');
-        self.typed_chars += 1;
-        let _ = self.tx.send(Job::Enter);
-    }
-
-    pub fn text(&mut self, s: &str) {
-        self.typed.push_str(s);
-        self.typed_chars += s.chars().count();
-        let _ = self.tx.send(Job::Text(s.to_string()));
+    };
+    while let Ok(job) = rx.recv() {
+        let result = match job {
+            Job::Text(t) => input.text(&t).map_err(|e| e.to_string()),
+            Job::Enter => input.key(Key::Return, Direction::Click).map_err(|e| e.to_string()),
+            Job::Backspace(n) => {
+                let mut r = Ok(());
+                for _ in 0..n.min(20_000) {
+                    r = input.key(Key::Backspace, Direction::Click).map_err(|e| e.to_string());
+                    if r.is_err() {
+                        break;
+                    }
+                }
+                r
+            }
+        };
+        if let Err(e) = result {
+            eprintln!("live typing: {e}");
+            failed.store(true, Ordering::SeqCst);
+        }
+        std::thread::sleep(Duration::from_millis(2));
     }
 }
 
@@ -603,12 +595,14 @@ impl Commands {
 }
 
 /// Latin and Cyrillic text starts its sentences with a capital letter: the first word and the one after a
-/// sentence end. Scripts without letter case (Persian, Arabic, …) are left alone.
-pub fn capitalize(lang: &str, words: &mut Vec<Value>) {
+/// sentence end. Scripts without letter case (Persian, Arabic, …) are left alone. Returns how many words
+/// changed (none the second time: an upper-case letter is left as it is).
+pub fn capitalize(lang: &str, words: &mut Vec<Value>) -> usize {
     let base = lang.split('-').next().unwrap_or("");
     if matches!(base, "fa" | "ar" | "he" | "ur" | "ps" | "sd" | "ckb" | "ug" | "yi" | "dv" | "ku" | "ku-Sorani") {
-        return;
+        return 0;
     }
+    let mut changed = 0;
     let mut start = true;
     for w in words.iter_mut() {
         let Some(t) = w["text"].as_str().map(str::to_string) else { continue };
@@ -621,9 +615,11 @@ pub fn capitalize(lang: &str, words: &mut Vec<Value>) {
         if start && first.is_lowercase() {
             let up = first.to_uppercase().next().unwrap_or(first);
             w["text"] = Value::String(up.to_string() + chars.as_str());
+            changed += 1;
         }
         start = t.ends_with(|c: char| ".!?…".contains(c));
     }
+    changed
 }
 
 /// Writes the numbers of the text as the setting says: "digits" (twenty-three → 23) or "words" (23 →
@@ -822,15 +818,59 @@ mod tests {
 
     #[test]
     fn live_typing_types_only_what_is_new_and_erases_what_changed() {
-        let mut l = Live::start();
+        let (mut l, _rx) = Live::channel();
         l.type_new("hello");
         l.type_new("hello world");
         l.type_new("help me");
         assert_eq!(l.typed, "help me");
         assert_eq!(l.typed_chars, "help me".chars().count());
-        l.clear();
-        assert_eq!(l.typed_chars, 0);
+        l.type_new("");
+        assert_eq!(l.typed_chars, 0, "\"clear\" empties the user's text too");
         l.type_new("fresh");
         assert_eq!(l.typed, "fresh");
+    }
+
+    #[test]
+    fn live_typing_presses_the_keys_of_the_text_in_order() {
+        // a correction of the last words: the stale part is erased, the new one typed
+        let (mut l, rx) = Live::channel();
+        l.type_new("I have twenty three books");
+        l.type_new("I have 23 books");
+        assert_eq!(drain(&rx), vec![Job::Text("I have twenty three books".into()), Job::Backspace("twenty three books".chars().count()), Job::Text("23 books".into())]);
+        // a line break is Enter wherever it comes from: a command, a time mark, the user's phrase
+        let (mut l, rx) = Live::channel();
+        l.type_new("hello world\nsecond\n\n[12:30]\nthird");
+        assert_eq!(drain(&rx), vec![Job::Text("hello world".into()), Job::Enter, Job::Text("second".into()), Job::Enter, Job::Enter, Job::Text("[12:30]".into()), Job::Enter, Job::Text("third".into())]);
+        assert_eq!(l.typed_chars, "hello world\nsecond\n\n[12:30]\nthird".chars().count());
+        // an erased line break counts as one character
+        l.type_new("hello world\nsecond");
+        assert_eq!(drain(&rx), vec![Job::Backspace("\n\n[12:30]\nthird".chars().count())]);
+        assert_eq!(l.typed_chars, "hello world\nsecond".chars().count());
+        // a change in the middle: everything after it is erased and typed again
+        let (mut l, rx) = Live::channel();
+        l.type_new("one two three four");
+        l.type_new("one 2 three four five");
+        assert_eq!(drain(&rx), vec![Job::Text("one two three four".into()), Job::Backspace("two three four".chars().count()), Job::Text("2 three four five".into())]);
+        // Persian letters are characters, not bytes
+        let (mut l, rx) = Live::channel();
+        l.type_new("سلام دنیا");
+        l.type_new("سلام دنیای خوب");
+        assert_eq!(drain(&rx), vec![Job::Text("سلام دنیا".into()), Job::Text("ی خوب".into())]);
+    }
+
+    fn drain(rx: &Receiver<Job>) -> Vec<Job> {
+        let mut out = Vec::new();
+        while let Ok(j) = rx.try_recv() {
+            out.push(j);
+        }
+        out
+    }
+
+    #[test]
+    fn capitals_are_counted_once() {
+        let mut words = vec![w("hello"), w("world."), w("second")];
+        assert_eq!(capitalize("en", &mut words), 2);
+        assert_eq!(capitalize("en", &mut words), 0);
+        assert_eq!(crate::recorder::words_text(&words), "Hello world. Second");
     }
 }

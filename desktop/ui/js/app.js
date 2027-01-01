@@ -218,7 +218,7 @@ Object.assign(S.fa, {
   minLen: "حداقل طول ضبطِ ذخیره‌شده", minLenHint: "ضبط‌های کوتاه‌تر ذخیره نمی‌شوند؛ ۰ یعنی همه.", unitMin: "دقیقه", unitSec: "ثانیه",
   autoDelete: "حذف خودکار ویس‌های قدیمی", autoDeleteHint: "ویس‌های قدیمی‌تر از این مدت از پوشهٔ ویس‌ها پاک می‌شوند.", daysOff: "هرگز", daysN: "{n} روز",
   textsDir: "پوشهٔ متن‌ها", textsDirHint: "متن‌های دکمهٔ «ذخیره» و زیرنویس‌های SRT اینجا نوشته می‌شوند.",
-  insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن مستقیم در برنامهٔ فعال تایپ می‌شود (نه فقط بعد از پایان).",
+  insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن در همان برنامه‌ای که در آن کار می‌کنید تایپ می‌شود و هر اصلاحی که در متن این برنامه انجام شود در آنجا هم اعمال می‌شود؛ در پایان، متن هر دو یکسان است. اگر ضبط از این پنجره شروع شود، پنجره کنار می‌رود تا کلیدها به برنامهٔ شما برسد (نوار شناور، وضعیت ضبط را نشان می‌دهد).",
   insertChars: "کاراکتر به کاراکتر", insertCharsHint: "متن نویس‌شده را حرف‌به‌حرف با مکث کوتاه تایپ می‌کند؛ برای برنامه‌هایی که تایپ سریع را نمی‌پذیرند.",
   exportAs: "ذخیره به‌صورت…", fmtTxt: "متن ساده (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON با زمان‌بندی کلمات", fmtSrt: "زیرنویس SRT", fmtVtt: "زیرنویس VTT", copyTimed: "کپی با زمان‌بندی",
   allLangs: "همهٔ زبان‌ها",
@@ -241,6 +241,7 @@ Object.assign(S.fa, {
   font: "فونت رابط", fontHint: "فونت متن‌های برنامه", fontVazir: "وزیرمتن (پیش‌فرض)", fontEstedad: "استعداد", fontShabnam: "شبنم", fontSystem: "فونت سیستم",
   keepOff: "ذخیره نکن", keepLong: "فقط ویس‌های بیشتر از ۱ دقیقه", keepAll: "همهٔ ویس‌ها", keepAudioHint: "ویس‌های ذخیره‌شده در بخش «ویس‌ها» دیده می‌شوند.",
   sound: "صدای کوتاه هنگام شروع و پایان ضبط", soundHint: "یک بوق کوتاه که می‌فهماند ضبط شروع یا تمام شده.",
+  pauseMusic: "توقف موزیک حین ضبط", pauseMusicHint: "اگر در هر برنامه‌ای موزیک در حال پخش باشد، با شروع ضبط متوقف می‌شود و وقتی ضبط تمام شد دوباره پخش می‌شود. چیزی در حال پخش نبود، چیزی تغییر نمی‌کند (فقط ویندوز).",
   micTest: "تست میکروفون", micTestStop: "پایان تست", micTesting: "در حال گوش دادن… چند کلمه بگو",
   recDir: "مسیر پوشهٔ ویس‌ها", recDirHint: "ضبط‌ها در این پوشه ذخیره می‌شوند.",
   autostart: "اجرای تاکی با استارت‌آپ ویندوز", autostartHint: "وقتی ویندوز بالا می‌آید، تاکی هم باز می‌شود.",
@@ -278,7 +279,7 @@ Object.assign(S.en, {
   minLen: "Minimum length of a kept recording", minLenHint: "Shorter recordings are not kept; 0 keeps every one.", unitMin: "minutes", unitSec: "seconds",
   autoDelete: "Delete old recordings automatically", autoDeleteHint: "Recordings older than this are removed from the Voices folder.", daysOff: "Never", daysN: "{n} days",
   textsDir: "Texts folder", textsDirHint: "The Save button's texts and the SRT subtitles are written here.",
-  insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the active app while you speak, not only after the end.",
+  insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the app you are working in while you speak, and every correction made to the text here is made there too, so both are the same at the end. A recording started from this window hides it, so that the keys reach your app (the floating bar shows the recording).",
   insertChars: "Character by character", insertCharsHint: "Types the finished text letter by letter with a short pause, for apps that drop fast input.",
   exportAs: "Save as…", fmtTxt: "Plain text (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON with word timings", fmtSrt: "SRT subtitles", fmtVtt: "VTT subtitles", copyTimed: "Copy with time stamps",
   allLangs: "All languages",
@@ -301,6 +302,7 @@ Object.assign(S.en, {
   font: "Interface font", fontHint: "The font of the app's texts", fontVazir: "Vazirmatn (default)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "System font",
   keepOff: "Keep nothing", keepLong: "Only recordings longer than 1 minute", keepAll: "Every recording", keepAudioHint: "Kept recordings are listed under Voices.",
   sound: "A short sound when a recording starts and ends", soundHint: "A small beep that tells you the recording started or finished.",
+  pauseMusic: "Pause music while recording", pauseMusicHint: "Music playing in any app is paused when a recording starts and plays again when the recording ends. If nothing is playing, nothing changes (Windows only).",
   micTest: "Test microphone", micTestStop: "Stop test", micTesting: "Listening… say a few words",
   recDir: "Recordings folder", recDirHint: "Your recordings are stored in this folder.",
   autostart: "Start Talky with Windows", autostartHint: "Talky opens when you sign in to Windows.",
@@ -338,7 +340,7 @@ Object.assign(S.ru, {
   minLen: "Минимальная длина сохраняемой записи", minLenHint: "Более короткие записи не сохраняются; 0 — сохранять все.", unitMin: "минут", unitSec: "секунд",
   autoDelete: "Удалять старые записи автоматически", autoDeleteHint: "Записи старше этого срока удаляются из папки записей.", daysOff: "Никогда", daysN: "{n} дн.",
   textsDir: "Папка текстов", textsDirHint: "Тексты кнопки «Сохранить» и субтитры SRT записываются сюда.",
-  insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в активное приложение, пока вы говорите, а не только после окончания.",
+  insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в приложение, в котором вы работаете, пока вы говорите, и каждое исправление текста здесь повторяется там, поэтому в конце оба текста совпадают. Если запись начата из этого окна, оно скрывается, чтобы клавиши попадали в ваше приложение (плавающая панель показывает запись).",
   insertChars: "Посимвольно", insertCharsHint: "Печатает готовый текст по одному знаку с короткой паузой — для программ, которые теряют быстрый ввод.",
   exportAs: "Сохранить как…", fmtTxt: "Обычный текст (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON с временем слов", fmtSrt: "Субтитры SRT", fmtVtt: "Субтитры VTT", copyTimed: "Копировать с отметками времени",
   allLangs: "Все языки",
@@ -361,6 +363,7 @@ Object.assign(S.ru, {
   font: "Шрифт интерфейса", fontHint: "Шрифт текстов приложения", fontVazir: "Вазирматн (по умолчанию)", fontEstedad: "Estedad", fontShabnam: "Shabnam", fontSystem: "Системный шрифт",
   keepOff: "Не сохранять", keepLong: "Только записи длиннее 1 минуты", keepAll: "Все записи", keepAudioHint: "Сохранённые записи показываются в разделе «Записи».",
   sound: "Короткий звук в начале и в конце записи", soundHint: "Небольшой сигнал о том, что запись началась или закончилась.",
+  pauseMusic: "Ставить музыку на паузу во время записи", pauseMusicHint: "Музыка, играющая в любом приложении, ставится на паузу, когда начинается запись, и снова играет, когда запись заканчивается. Если ничего не играет, ничего не меняется (только Windows).",
   micTest: "Проверить микрофон", micTestStop: "Остановить", micTesting: "Слушаю… скажите несколько слов",
   recDir: "Папка записей", recDirHint: "Записи сохраняются в эту папку.",
   autostart: "Запускать Talky вместе с Windows", autostartHint: "Talky открывается при входе в Windows.",
@@ -625,7 +628,7 @@ $("recordBtn").addEventListener("click", toggleRec);
 // the shortcut strip shows the real global shortcuts and acts as them: Hold records while pressed, Toggle toggles
 $("toggleBtn").addEventListener("click", toggleRec);
 let holdOn = false;
-$("holdBtn").addEventListener("pointerdown", ev => { if (ev.button !== 0) return; ev.preventDefault(); holdOn = true; $("holdBtn").classList.add("holding"); starting = true; paintHero(); waveKick(); invoke("start_recording", { lang: null, tz: -new Date().getTimezoneOffset() }).catch(e => { holdOn = false; starting = false; $("holdBtn").classList.remove("holding"); toast(`${T.errStart}: ${e}`, true); paintHero(); }); });
+$("holdBtn").addEventListener("pointerdown", ev => { if (ev.button !== 0) return; ev.preventDefault(); holdOn = true; $("holdBtn").classList.add("holding"); starting = true; paintHero(); waveKick(); invoke("start_recording", { lang: null, tz: -new Date().getTimezoneOffset(), hold: true }).catch(e => { holdOn = false; starting = false; $("holdBtn").classList.remove("holding"); toast(`${T.errStart}: ${e}`, true); paintHero(); }); });
 const holdEnd = () => { if (!holdOn) return; holdOn = false; $("holdBtn").classList.remove("holding"); if (recording || starting) invoke("stop_recording").catch(() => {}); };
 $("holdBtn").addEventListener("pointerup", holdEnd); $("holdBtn").addEventListener("pointerleave", holdEnd); $("holdBtn").addEventListener("pointercancel", holdEnd);
 
@@ -1740,6 +1743,7 @@ const ICONS = {
   lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
   power: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',
   bell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+  music: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
   wand: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19L19 5M14 5h5v5M4 9l1 1M9 4l1 1M4 15l1 1"/></svg>',
   cloud: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.6A4.5 4.5 0 0 0 17.5 8h-1.3A7 7 0 1 0 4 15.3"/><path d="M12 12v7M9 16.5l3 3 3-3"/></svg>',
 };
@@ -1869,6 +1873,7 @@ function renderSettings() {
     sCard(T.grpMic,
       sRow("headset", "lav", T.mic, T.micHint, micBox("micPick", s.mic, "micRefresh", "micTestBtn", "micLevel", "micVerdict"), true) +
       sRow("bell", "mint", T.sound, T.soundHint, chk("sound", s.sound, "mint", T.sound)) +
+      (windows ? sRow("music", "peach", T.pauseMusic, T.pauseMusicHint, chk("pauseMusic", s.pauseMusic, "peach", T.pauseMusic), true) : "") +
       sRow("bar", "sky", T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "sky", T.flowBar)) +
       sRow("captions", "mint", T.captions, T.captionsHint, `<div class="upd-box"><label class="chk-inline"><input type="checkbox" class="ios-switch mint" data-k="captions" ${s.captions ? "checked" : ""} aria-label="${esc(T.captions)}"></label><button class="t-btn" id="captionsShowBtn" type="button">${esc(T.captionsShow)}</button></div>`, true)) +
     sCard(T.grpVoices,

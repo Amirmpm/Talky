@@ -112,6 +112,9 @@ pub struct Settings {
     /// a short sound when a recording starts and when it ends
     #[serde(default = "sound_on")]
     pub sound: bool,
+    /// Windows: music playing in any app is paused while a recording runs and plays again when it ends
+    #[serde(default)]
+    pub pause_music: bool,
     /// Windows starts Talky when the user signs in (the start entry follows this switch)
     #[serde(default)]
     pub autostart: bool,
@@ -225,6 +228,7 @@ impl Default for Settings {
             recordings_dir: String::new(),
             font: String::new(),
             sound: true,
+            pause_music: false,
             autostart: false,
             autostart_hidden: true,
             rail_collapsed: false,

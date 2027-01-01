@@ -11,6 +11,7 @@ mod downloader;
 mod library;
 mod live;
 mod numbers;
+mod pause_music;
 mod manifest;
 mod models;
 mod recorder;
@@ -233,13 +234,35 @@ pub(crate) fn start_recording_sync(app: &AppHandle, lang: Option<String>) -> Res
 }
 
 #[tauri::command]
-async fn start_recording(app: AppHandle, lang: Option<String>, tz: Option<i32>) -> Result<u64, String> {
+async fn start_recording(app: AppHandle, lang: Option<String>, tz: Option<i32>, hold: Option<bool>) -> Result<u64, String> {
     if let Some(tz) = tz {
         *app.state::<AppState>().tz_offset.lock().unwrap_or_else(|e| e.into_inner()) = tz;
     }
     // started from the window: the transcript is shown here, not typed into whatever is behind it
     app.state::<AppState>().hotkey_session.store(false, Ordering::SeqCst);
+    // (not for the Hold button: it records while it is pressed, and the window has to stay to see the release)
+    step_aside_for_live_typing(&app, !hold.unwrap_or(false));
     start_recording_sync(&app, lang)
+}
+
+/// Live typing sends its keys to the application that has the keyboard. A window of Talky's that has it
+/// (a recording started from the window, or the shortcut pressed while this window is active) would take
+/// the text itself — into its search field, onto its buttons — so it steps aside first, as it does before
+/// it inserts a finished transcript; the Flow Bar shows the recording.
+fn step_aside_for_live_typing(app: &AppHandle, from_window: bool) {
+    let state = app.state::<AppState>();
+    if state.settings.get().insert_mode != "live" {
+        return;
+    }
+    let Some(w) = app.get_webview_window("main") else { return };
+    let focused = match w.is_focused() {
+        Ok(f) => f,
+        // not known (the window system did not say): only a start from the window is sure to have it
+        Err(_) => from_window,
+    };
+    if (from_window || focused) && w.is_visible().unwrap_or(false) {
+        let _ = w.hide();
+    }
 }
 
 /// The recording thread's last message: the transcript becomes the "last transcript", the state returns to
@@ -335,6 +358,7 @@ pub(crate) fn toggle(app: &AppHandle) {
         let _ = stop_recording(app.clone());
     } else {
         state.hotkey_session.store(true, Ordering::SeqCst); // the shortcut and the tray start from outside the window
+        step_aside_for_live_typing(app, false);
         let lang = state.settings.get().lang;
         let app2 = app.clone();
         // the plain start, not the window's command (which marks a session as started from the window)

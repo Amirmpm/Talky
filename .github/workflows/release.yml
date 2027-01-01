@@ -286,7 +286,10 @@ jobs:
             downloads.json
           body_path: RELEASE_NOTES.md
       # the download page reads the site's own copy of the file first (no cross-origin permission needed,
-      # no API quota): it is stored in the repository's root, which publishes the site
+      # no API quota): it is stored in the repository's root, which publishes the site.
+      # No "[skip ci]" in that commit's message: Cloudflare Pages honours it too and would skip the very
+      # deploy that publishes the file; the CI workflows ignore a commit that touches only downloads.json
+      # through their path filters.
       - name: The site's copy of downloads.json
         env:
           GH_TOKEN: ${{ github.token }}
@@ -310,7 +313,7 @@ jobs:
           current = call(api)
           if current and base64.b64decode(current["content"]) == content:
               print("downloads.json is already up to date"); sys.exit(0)
-          body = {"message": f"downloads.json: {tag} [skip ci]", "content": base64.b64encode(content).decode(), "branch": "main"}
+          body = {"message": f"downloads.json: {tag}", "content": base64.b64encode(content).decode(), "branch": "main"}
           if current:
               body["sha"] = current["sha"]
           call(api + "?branch=main", body, "PUT")

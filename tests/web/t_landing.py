@@ -134,8 +134,10 @@ def unexpected(w):
     return [e for e in w.errors if not (cut and e.startswith("[error] Failed to load resource"))]
 
 def get(path):
-    """(status, headers, text) of a file of the test server."""
-    with urllib.request.urlopen(ORIGIN + path, timeout=30) as r:
+    """(status, headers, text) of a file of the test server. A browser's User-Agent: the hosted site answers
+    the library's default one ("Python-urllib") with 403."""
+    req = urllib.request.Request(ORIGIN + path, headers={"User-Agent": "Mozilla/5.0 talky-landing-test"})
+    with urllib.request.urlopen(req, timeout=30) as r:
         return r.status, dict((k.lower(), v) for k, v in r.headers.items()), r.read().decode("utf-8")
 
 

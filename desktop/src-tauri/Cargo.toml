@@ -48,3 +48,5 @@ strip = true
 # the in-app update installs on Windows (NSIS); on Linux the app only reports the newer version
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-updater = "2"
+# the media controls (who is playing music), for pausing the music while a recording runs
+windows = { version = "0.62", features = ["Media_Control"] }
