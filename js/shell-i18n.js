@@ -10,8 +10,8 @@ export const SHELL_I18N = {
     pillReady: "آماده", pillRec: "در حال ضبط…", paused: "توقف موقت", theme_auto: "هماهنگ با سیستم", theme_light: "روشن", theme_dark: "تیره",
     setAppearance: "ظاهر", setTheme: "تم", setUiLang: "زبان رابط", chooseFile: "انتخاب فایل", dropTitle: "فایل صوتی یا ویدیویی را همین‌جا رها کنید",
     dropSub: "صدا داخل مرورگر شما به متن تبدیل می‌شود؛ هیچ فایلی جایی فرستاده نمی‌شود.", heroSub: "برای شروع صحبت، دکمه را بزنید", pauseBtn: "توقف موقت",
-    micModeLabel: "پردازش صدای میکروفون", micModeAuto: "خودکار (خام؛ اگر میکروفون ساکت بود با پردازش مرورگر)", micModeRaw: "خام — بدون هیچ پردازش مرورگر", micModeProcessed: "با پردازش مرورگر (حذف نویز و کنترل صدا)",
-    micModeHint: "اگر صدای ضبط‌شده خش‌خش دارد، «خام» را امتحان کنید؛ اگر با «خام» صدایی ثبت نمی‌شود، «با پردازش مرورگر» را انتخاب کنید.",
+    micModeLabel: "پردازش صدای میکروفون", micModeAuto: "خودکار", micModeRaw: "خام (بدون پردازش مرورگر)", micModeProcessed: "با پردازش مرورگر",
+    micModeHint: "خودکار: ضبط خام شروع می‌شود و فقط اگر میکروفون ساکت بود پردازش مرورگر روشن می‌شود. اگر صدای ضبط‌شده خش‌خش دارد «خام» را امتحان کنید؛ اگر با «خام» صدایی ثبت نمی‌شود «با پردازش مرورگر» را انتخاب کنید.",
     footLocal: "۱۰۰٪ روی همین دستگاه", installTitle: "نصب تاکی", installHint: "تاکی را به‌صورت یک برنامه روی این دستگاه نصب کنید.",
   },
   en: {
@@ -23,8 +23,8 @@ export const SHELL_I18N = {
     pillReady: "Ready", pillRec: "Recording…", paused: "Paused", theme_auto: "System", theme_light: "Light", theme_dark: "Dark",
     setAppearance: "Appearance", setTheme: "Theme", setUiLang: "Interface language", chooseFile: "Choose a file", dropTitle: "Drop an audio or video file here",
     dropSub: "Its sound is turned into text inside your browser; no file is sent anywhere.", heroSub: "Tap the orb and start speaking", pauseBtn: "Pause",
-    micModeLabel: "Microphone audio processing", micModeAuto: "Automatic (raw; the browser's processing if the microphone stays silent)", micModeRaw: "Raw — none of the browser's processing", micModeProcessed: "With the browser's processing (noise suppression, gain control)",
-    micModeHint: "If your recordings crackle, try Raw; if Raw records silence, choose the browser's processing.",
+    micModeLabel: "Microphone audio processing", micModeAuto: "Automatic", micModeRaw: "Raw (no browser processing)", micModeProcessed: "Browser processing",
+    micModeHint: "Automatic starts raw and turns the browser's processing on only if the microphone stays silent. If recordings crackle, try Raw; if Raw records silence, choose Browser processing.",
     footLocal: "100% on this device", installTitle: "Install Talky", installHint: "Install Talky as an app on this device.",
   },
   ru: {
@@ -36,8 +36,8 @@ export const SHELL_I18N = {
     pillReady: "Готово", pillRec: "Запись…", paused: "Пауза", theme_auto: "Системная", theme_light: "Светлая", theme_dark: "Тёмная",
     setAppearance: "Внешний вид", setTheme: "Тема", setUiLang: "Язык интерфейса", chooseFile: "Выбрать файл", dropTitle: "Перетащите сюда аудио- или видеофайл",
     dropSub: "Его звук превращается в текст в вашем браузере; файл никуда не отправляется.", heroSub: "Нажмите на шар и говорите", pauseBtn: "Пауза",
-    micModeLabel: "Обработка звука микрофона", micModeAuto: "Автоматически (без обработки; обработка браузера, если микрофон молчит)", micModeRaw: "Без обработки браузера", micModeProcessed: "С обработкой браузера (шумоподавление, усиление)",
-    micModeHint: "Если записи шипят, выберите режим без обработки; если в нём тишина — обработку браузера.",
+    micModeLabel: "Обработка звука микрофона", micModeAuto: "Автоматически", micModeRaw: "Без обработки браузера", micModeProcessed: "Обработка браузера",
+    micModeHint: "Автоматически: запись без обработки, обработка браузера включается только если микрофон молчит. Если записи шипят, выберите режим без обработки; если в нём тишина — обработку браузера.",
     footLocal: "100% на этом устройстве", installTitle: "Установить Talky", installHint: "Установить Talky как приложение на этом устройстве.",
   },
 };

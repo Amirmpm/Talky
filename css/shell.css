@@ -1088,3 +1088,7 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
   .bento-grid { grid-template-columns: minmax(0, 1fr); }
   .model-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 1.0.3: the microphone processing row — a long value never leaves its card */
+.setrow .styled-select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+#micModeRow { flex-wrap: wrap; }
