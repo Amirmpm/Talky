@@ -4,7 +4,7 @@
 
 **Talky** wandelt Sprache vollständig auf Ihrem Gerät in Text um. Es basiert auf der Open-Source-Engine [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) und führt deren WebAssembly-Build im Browser aus: Kein Audio, kein Text und keine persönlichen Daten verlassen jemals Ihren Computer.
 
-**Live:** **https://talky.kanar.ir/** · Cloudflare-Pages-Spiegel: https://talky-ddm.pages.dev/
+**Downloadseite:** **https://talky.kanar.ir/** (die Desktop-App für Windows und Linux) · Releases: https://github.com/Amirmpm/Talky/releases
 
 | | |
 |---|---|
@@ -39,7 +39,7 @@ Talky verwendet exakt dieselben WebAssembly-Binärdateien und Worker-Skripte wie
 
 ## Verwendung
 
-1. https://talky.kanar.ir/ öffnen und die gesprochene Sprache wählen (oder *Automatisch erkennen* lassen). Das Sprachpaket (~35 MB) wird einmal heruntergeladen und vor dem Speichern geprüft.
+1. Den Installer für Ihr System von https://talky.kanar.ir/ herunterladen und installieren; dann die gesprochene Sprache wählen (oder *Automatisch erkennen* lassen). Das Sprachpaket (~35 MB) wird einmal heruntergeladen und vor dem Speichern geprüft.
 2. **Aufnahme starten** (oder `R`) drücken und sprechen. Erneut drücken zum Stoppen. `P` pausiert.
 3. Auf ein beliebiges Wort klicken, um diese Stelle der Aufnahme zu hören.
 4. Text in der Symbolleiste bearbeiten, kopieren, teilen oder exportieren.
