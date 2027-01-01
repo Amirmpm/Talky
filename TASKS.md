@@ -113,3 +113,16 @@
 | T98 | P1 | Accuracy evaluation (Persian first) with evidence | Numbers per condition, no invented transcripts | DONE (local) | `BENCHMARK_RESULTS.md` §5: Persian speech WER 15.0 % live / 13.5 % final pass, clean 3.7 %; final pass enabled by default |
 | T99 | P0 | Network audit (code + runtime) | Documented method and findings | DONE (Linux runtime; Windows: CI step) | `NETWORK_AUDIT.md`: 0 sockets outside a user-started download |
 | T100 | P0 | Windows installer + Windows checks in CI | Installer artifact; network-silence step | DONE (CI) | Desktop workflow run 53033084540 (dispatch): sync-check, Linux self-test, Linux installers (`.deb` 75.7 MB, `.AppImage` 154 MB) and the Windows installer (NSIS, 38.4 MB) with the Flow Bar bundled as one archive; on Windows the process tree (`talky`, `msedgewebview2`, `talky-flowbar`) opened 0 internet sockets during startup and 10 s idle. The CI AppImage binary was run end to end in the sandbox (14/14). Running the installer and recording on a Windows desktop: not performed (guide in the report) |
+
+## Phase 10 — Mission 3 (2027-01-01): the user's design, audio quality, updates, 1.0.0
+
+| # | P | Task | Exit criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| T110 | P0 | Telegram agent: every content type received, a reaction as receipt, a waiter that wakes the engineer on each message | A message is answered within minutes | DONE | `scripts/tg_agent.py` (daemon / wait / inbox / done) in the engineering workspace |
+| T111 | P0 | Desktop: the transcript goes into the focused text field of another app; the Flow Bar as a window of the app (no Python bundle); single instance; the tray menu | Verified in the Windows installer job | DONE (CI) | `bar_check.py` 16/16, `windows_check.ps1` in the Windows job (install + type into a text box) |
+| T112 | P0 | Audio: no fold-over in the web recorder; the desktop's voice band restored | Measured | DONE | `t_resample.mjs` (a 10 kHz tone lands 6 dB under the voice before, 75 dB under now); `the_passband_reaches_7_khz` in talky-core |
+| T113 | P1 | The supplied designs: pastel switches, desktop and web redesigns, the four-step wizard (web and desktop), the tray menu, the loading animation, the new logo and icons, function keys as shortcuts | Screenshots checked; suites green | DONE | `ui_check.py` 47/47, `t_onboarding.py` 13/13, `tools/make_icons.py` |
+| T114 | P1 | Microphone source selection (microphone, Stereo Mix, any input) in the web app and the desktop app; a quick microphone test in the wizard | The chosen input is used | DONE | `micPick` / `refreshMics`; `recorder::open_capture(&settings.mic)`; `desktop_mic_check` 24/24 |
+| T115 | P1 | Playback from a clicked word goes on to the end of the recording | Behaviour + test | DONE | `WordPlayer.play` in `js/transcript.js` |
+| T116 | P0 | Updates: check by hand and once a day, signed package, install on Windows, release page on Linux; release workflow writes `latest.json` | Build verified in CI; audit updated | DONE (CI build) | `update.rs`, `NETWORK_AUDIT.md` §5, `release.yml`; the first update itself can only be exercised after a second release exists |
+| T117 | P0 | Version 1.0.0; docs; release | Release published on the user's go-ahead | READY | `a52892a` |

@@ -1,6 +1,6 @@
 ## Talky {TAG}
 
-Private, on-device speech to text built on the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine. No account, no network after the models are downloaded, no audio or text ever leaves the device.
+Private, on-device speech to text built on the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine. No account; no audio or text ever leaves the device. The only network use is what you start — the model downloads — plus, in the desktop app, an optional once-a-day check for a newer version on GitHub (Settings → "Check for updates automatically").
 
 The web app needs no installation: <https://talky.kanar.ir/> (runs in the browser).
 
@@ -16,8 +16,10 @@ Verify downloads with `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
 
 **Not code-signed.** Windows SmartScreen warns on first launch (choose *More info* → *Run anyway*).
 
+**In-app updates (Windows).** With "Check for updates automatically" on, the app looks once a day for a newer release on GitHub, downloads its signed installer package, verifies the signature with the key built into the app, and installs it when you choose *Restart to update*. `Talky_<version>_x64-setup.nsis.zip` and `latest.json` in the release are these updater files (not for installing by hand). On Linux the app reports the newer version and opens the release page.
+
 ### What is verified before publishing
-Every job of the release workflow must pass: the Rust core tests on the real models, the web app checks and a headless smoke test, the Linux desktop self-test (a recording started and stopped through the global shortcut with a simulated microphone produces the expected transcript), and the installer builds for all platforms.
+Every job of the release workflow must pass: the Rust core tests on the real models, the web app checks and a headless smoke test, the Linux desktop self-test (a recording started and stopped through the global shortcut with a simulated microphone produces the expected transcript), and the installer builds for all platforms. The Windows installer is built and tested separately by the desktop workflow (installed silently on a Windows runner, started, a recording made with a simulated microphone, its transcript typed into another window's text box, and the only connection on its own being the update check to GitHub).
 
 ### Known limitations
 See [KNOWN_LIMITATIONS.md](https://github.com/Amirmpm/Talky/blob/main/docs/engineering/KNOWN_LIMITATIONS.md): one language per recording, greedy decoding for live text (optional beam-4 final pass), singing is hard for a model of this size, unsigned builds, X11-only text insertion on Linux, WAV-only file transcription in the desktop app.
