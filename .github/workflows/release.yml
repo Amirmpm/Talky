@@ -122,9 +122,10 @@ jobs:
             bundles: nsis
           # macOS: one universal disk image (Apple Silicon and Intel); the runner is Apple Silicon, the
           # Intel target is added below. Not notarised: Gatekeeper asks the user to confirm the first launch.
+          # the app bundle is requested next to the disk image only so that the macOS checks step can start it
           - name: macOS
             os: macos-latest
-            bundles: dmg
+            bundles: app,dmg
     runs-on: ${{ matrix.os }}
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
@@ -162,9 +163,11 @@ jobs:
         run: |
           cargo test --release --lib
           cd "$GITHUB_WORKSPACE"
-          app="$(ls -d desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app)"
-          bin="$(find "$app/Contents/MacOS" -maxdepth 1 -type f | head -1)"
-          echo "built: $app ($bin)"
+          out=desktop/src-tauri/target/universal-apple-darwin/release
+          app="$(ls -d "$out"/bundle/macos/*.app 2>/dev/null | head -1 || true)"
+          if [ -n "$app" ]; then bin="$(find "$app/Contents/MacOS" -maxdepth 1 -type f | head -1)"; else bin="$out/talky"; fi
+          ls -l "$bin"
+          echo "built: ${app:-the plain binary} ($bin)"
           export HOME="$RUNNER_TEMP/talky-home"; mkdir -p "$HOME"
           "$bin" > "$RUNNER_TEMP/talky.log" 2>&1 &
           pid=$!
