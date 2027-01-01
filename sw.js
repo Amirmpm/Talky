@@ -9,8 +9,18 @@ const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", 
   "./js/theme.js", "./js/app.js", "./js/engine.js", "./js/recorder.js", "./js/resampler-worklet.js", "./js/transcript.js", "./js/models.js", "./js/store.js", "./js/i18n.js",
   "./fonts/Vazirmatn-var.woff2", "./fonts/Inter-var.woff2", "./assets/logo.png", "./assets/icon-192.png"];
 
+// every file of the shell fetched afresh (past the browser's HTTP cache) into the shell's cache; a file
+// that cannot be fetched keeps its cached copy. The models' cache (talky-models-v3) is never touched here.
+async function refreshShell() {
+  const c = await caches.open(VER);
+  await Promise.all(SHELL.map(u => fetch(u, { cache: "reload" }).then(res => res && res.ok && res.type === "basic" ? c.put(u, res) : null).catch(() => null)));
+}
 self.addEventListener("install", ev => {
-  ev.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
+  ev.waitUntil(refreshShell().then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
+});
+// the page asks for a refresh when version.json names a newer build than the one it is showing
+self.addEventListener("message", ev => {
+  if (ev.data && ev.data.type === "refresh") ev.waitUntil(refreshShell().then(() => ev.source && ev.source.postMessage({ type: "refreshed" })));
 });
 self.addEventListener("activate", ev => {
   ev.waitUntil(caches.keys()
@@ -22,6 +32,7 @@ self.addEventListener("fetch", ev => {
   if (r.cache === "only-if-cached" && r.mode !== "same-origin") return;
   const url = new URL(r.url), same = url.origin === self.location.origin;
   const isModel = url.pathname.includes("/models/");
+  if (same && url.pathname.endsWith("/version.json")) { ev.respondWith(fetch(r)); return; }  // always asked of the server
   if (same && r.method === "GET" && !isModel) {
     // 1. HTML navigations: network-first so updates land immediately
     if (r.mode === "navigate") {

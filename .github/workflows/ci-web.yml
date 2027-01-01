@@ -31,6 +31,12 @@ jobs:
         run: for f in js/*.js; do node --check "$f"; done
       - name: "Microphone resampler: no fold-over above 8 kHz, the voice band kept"
         run: node tests/web/t_resample.mjs
+      - name: "The page's build stamp equals version.json's (the update notice compares the two)"
+        run: |
+          page="$(grep -o 'name="talky-build" content="[^"]*"' index.html | sed 's/.*content="//; s/"$//')"
+          file="$(python3 -c 'import json; print(json.load(open("version.json"))["build"])')"
+          echo "page: $page · version.json: $file"
+          test -n "$page" && test "$page" = "$file"
       - name: desktop copies of the shared modules are in sync
         run: node desktop/sync.js --check
       - name: Engine blocks are byte-identical to upstream (except the documented Talky additions)

@@ -506,6 +506,7 @@ function updateUI() {
   $("subLangSelect").disabled = !engine.ready || busy;
   $("filebtn").disabled = !engine.ready || busy;
   $("micSel").disabled = busy;
+  $("updBtn").disabled = busy;  // an update reloads the page: not while something is running
   $("editBtn").disabled = !!recording || fileBusy || !transcript.text().trim();
   $("livePill").classList.toggle("live", !!recording);
   if (focusReturn && !focusReturn.el.disabled && focusReturn.el.isConnected && document.activeElement === document.body && performance.now() - focusReturn.t < 15000) focusReturn.el.focus();
@@ -1192,6 +1193,44 @@ $("obStart").addEventListener("click", () => {
 store.hooks.onState = (name, st) => { if (st !== "downloading" && dlBarShow.on) { dlBarShow.on = false; dlBarShow(null); } syncModelUI(); if ($("obModal").classList.contains("open")) obRefresh(); };
 setInterval(() => { if ($("obModal").classList.contains("open")) obRefresh(); }, 1000);  // the readiness line follows the engine
 
+// ---- a newer version of the site: version.json (never cached) against this page's build stamp. When they
+// differ, a bar offers the update: the service worker then fetches every cached file afresh — only the app
+// shell's cache, never the downloaded models or the notes — and the page reloads ----
+const currentBuild = () => document.querySelector('meta[name="talky-build"]')?.content || "";
+let updCheckedAt = 0;
+async function checkWebUpdate() {
+  if (recording) return false;  // never in the middle of a recording
+  updCheckedAt = Date.now();
+  try {
+    const r = await fetch("version.json", { cache: "no-store", headers: { "Accept": "application/json" } });
+    if (!r.ok) return false;
+    const info = await r.json();
+    if (info && typeof info.build === "string" && info.build && info.build !== currentBuild()) { $("updBar").classList.add("show"); return true; }
+  } catch {}
+  return false;
+}
+async function applyWebUpdate() {
+  const b = $("updBtn"); b.disabled = true;
+  try {
+    const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+    if (reg && reg.active) {
+      // the worker answers when every file of the shell is in its cache afresh (at most 12 s)
+      await new Promise(res => {
+        const done = () => { navigator.serviceWorker.removeEventListener("message", on); clearTimeout(timer); res(); };
+        const on = ev => { if (ev.data && ev.data.type === "refreshed") done(); };
+        const timer = setTimeout(done, 12000);
+        navigator.serviceWorker.addEventListener("message", on);
+        reg.active.postMessage({ type: "refresh" });
+      });
+    }
+  } catch {}
+  location.reload();
+}
+$("updBtn").addEventListener("click", applyWebUpdate);
+setTimeout(checkWebUpdate, 15000);
+setInterval(checkWebUpdate, 10 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - updCheckedAt > 60000) checkWebUpdate(); });
+
 // ---- PWA install ----
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").classList.remove("hidden"); });
@@ -1241,4 +1280,4 @@ function preloadModel() {
   const file = MODELS[auto() ? MODEL_OF[lastLang()] : +modelSel].file;
   if (store.get(file).state === "verified") engine.ensureModel(file).catch(() => {});
 }
-window.talky = { transcript, view, engine, store, recorder, notes, player, audioStore: AudioStore, get recording() { return recording; }, get fileBusy() { return fileBusy; }, get pendingFile() { return pendingFile; }, MODEL_OF, MODELS };
+window.talky = { transcript, view, engine, store, recorder, notes, player, audioStore: AudioStore, checkWebUpdate, applyWebUpdate, currentBuild, get recording() { return recording; }, get fileBusy() { return fileBusy; }, get pendingFile() { return pendingFile; }, MODEL_OF, MODELS };

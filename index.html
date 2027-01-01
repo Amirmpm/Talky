@@ -6,7 +6,7 @@
 <title>تاکی Talky — تبدیل گفتار به نوشتار در مرورگر</title>
 <meta name="description" content="تبدیل گفتار به نوشتار ۱۰۰٪ داخل مرورگر با TinyASR — هیچ صدایی از دستگاه شما خارج نمی‌شود. Private in-browser speech-to-text.">
 <meta name="theme-color" content="#f6f7fb">
-<meta name="talky-build" content="v1.0.0">
+<meta name="talky-build" content="20270101T074654Z">
 <meta name="talky-version" content="1.0.0">
 <meta property="og:title" content="تاکی Talky — گفتار به نوشتار خصوصی در مرورگر">
 <meta property="og:description" content="۷۵ زبان، کاملاً آفلاین و خصوصی — پردازش صدا فقط روی دستگاه شما.">
@@ -53,6 +53,10 @@ html[data-font="estedad"] { }
 <div class="dlbar" id="dlBar" aria-live="polite">
   <div class="fill" id="dlBarFill"></div>
   <div class="lbl"><span id="dlBarText"></span><button id="dlCancel" type="button" data-i18n="cancel">لغو</button></div>
+</div>
+<!-- a newer version of the site: one click refreshes the cached files (the downloaded models stay) and reloads -->
+<div class="dlbar upd" id="updBar" role="status" aria-live="polite">
+  <div class="lbl"><span id="updText" data-i18n="webUpdateReady"></span><button id="updBtn" type="button" data-i18n="webUpdateBtn"></button></div>
 </div>
 
 <div class="workspace" id="workspace">
