@@ -1,0 +1,44 @@
+# Talky
+
+> Talky is private speech-to-text that runs entirely on the user's device: as a web app in the browser (https://talky.kanar.ir/) and as a desktop app for Windows, Linux and macOS. It is built on the open-source TinyASR engine (https://github.com/dkaraush/tinyasr). No audio, transcript or personal data leaves the device; there is no account, no telemetry and no third-party script. After a one-time model download Talky works offline.
+
+Talky is made for Persian speakers first (a dedicated Persian model; the interface comes in Persian, English and Russian) and recognises speech with 37 official TinyASR language packs covering more than 70 languages and scripts. The source code is on GitHub (https://github.com/Amirmpm/Talky) under the Apache License 2.0.
+
+## Capabilities
+
+- Live transcription: words appear while the user speaks; every sentence is re-decoded with its full context before it is committed.
+- Automatic language detection (tinylid) or a fixed language chosen by the user; one language per recording.
+- Word-level playback: every word keeps its start and end time, so clicking a word plays the recording from that word on.
+- File transcription: audio and video files dropped on the page (web) or opened in the desktop app.
+- Library: transcripts and (optionally) recordings stay on the device; edit, search, copy, share, export TXT / SRT / VTT / JSON, backup and restore.
+- Model manager: a language pack (about 30-38 MB) downloads only on request, is verified (file signature, size and SHA-256 where pinned) and can be removed or imported from a .tzf file.
+- Web app: installable as a PWA, light / dark / system theme, phone layout, works offline after the model download.
+- Desktop app (Tauri 2): system tray, global hold-to-record and start/stop shortcuts, a floating bar while recording, Voices (kept recordings), inserting the transcript into the app the user was working in, in-app updates.
+
+## Quick facts
+
+- Web app: https://talky.kanar.ir/ (no install, no account; the browser asks for the microphone when the user presses Record).
+- Desktop app installers: https://github.com/Amirmpm/Talky/releases (Windows .exe, Linux .deb / .AppImage, macOS .dmg; builds are not code-signed).
+- Interface languages: Persian, English, Russian.
+- Spoken languages: 37 language packs, more than 70 languages and scripts; the list is in the model manifest (https://talky.kanar.ir/js/models.js).
+- Engine: TinyASR (https://github.com/dkaraush/tinyasr), Apache-2.0; the WebAssembly binaries and engine scripts are used unmodified.
+- Network use: the web app loads its own files and downloads models from the official TinyASR sources (Hugging Face, then the GitHub Pages mirror) only when a language is requested; the desktop app connects only for a model download the user starts and for the optional once-a-day update check.
+- License: Apache License 2.0 (https://talky.kanar.ir/LICENSE).
+
+## Documentation
+
+- [README (English)](https://talky.kanar.ir/README.md): what Talky is, web and desktop, quick start, languages, FAQ, roadmap.
+- [README (Persian)](https://talky.kanar.ir/README.fa.md): the same in Persian.
+- [Architecture](https://talky.kanar.ir/docs/engineering/ARCHITECTURE.md): the web app, the TinyASR engine and the pipeline.
+- [Desktop architecture](https://talky.kanar.ir/docs/engineering/DESKTOP_ARCHITECTURE.md): the Rust core shared by the shells.
+- [Privacy and security audit](https://talky.kanar.ir/docs/engineering/SECURITY_AUDIT.md): every network request, storage write and permission use.
+- [Offline and network audit](https://talky.kanar.ir/docs/engineering/NETWORK_AUDIT.md): what the desktop app sends, and when.
+- [Known limitations](https://talky.kanar.ir/docs/engineering/KNOWN_LIMITATIONS.md): what Talky cannot do.
+- [Benchmark results](https://talky.kanar.ir/docs/engineering/BENCHMARK_RESULTS.md): measured accuracy and speed on the project's test set.
+- [Desktop README](https://talky.kanar.ir/desktop/README.md): building the desktop app.
+
+## Source code
+
+- Repository: https://github.com/Amirmpm/Talky
+- Issues: https://github.com/Amirmpm/Talky/issues
+- Releases: https://github.com/Amirmpm/Talky/releases

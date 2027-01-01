@@ -1,5 +1,7 @@
 # Talky — 私密的语音转文字
 
+> **说明：** 本译文描述的是 Talky 的较早版本。最新的产品说明请见英文版 [README.md](README.md) 和波斯语版 [README.fa.md](README.fa.md)。
+
 **Talky** 完全在您的设备上把语音转换成文字。它基于开源引擎 [TinyASR](https://github.com/dkaraush/tinyasr)（Apache-2.0），在浏览器中运行其 WebAssembly 版本：任何音频、文字和个人数据都不会离开您的电脑。
 
 **在线使用：** **https://talky.kanar.ir/** · Cloudflare Pages 镜像：https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | 单词回放 | 点击任意单词，即可听到录音中对应的时刻 |
 | 隐私 | 无账号、无遥测、无第三方脚本 |
 
-![Talky 的使用：录音、阅读实时文字、点击单词回放](docs/assets/talky-usage.gif)
+![Talky 的使用：录音、阅读实时文字、点击单词回放](docs/assets/talky-demo.gif)
 
 ## 本 README 的语言
 
@@ -89,8 +91,8 @@ Talky 是 [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr)（Apache Licen
 
 | 主界面 | 录音与实时转写 |
 |---|---|
-| ![主界面](docs/assets/02-main-interface.png) | ![录音](docs/assets/03-recording-live-transcription.png) |
+| ![主界面](docs/assets/web/studio-empty-fa.png) | ![录音](docs/assets/web/studio-live-fa.png) |
 
 | 最终文本与单词回放 | 深色主题 |
 |---|---|
-| ![单词回放](docs/assets/05-word-playback.png) | ![深色](docs/assets/08-dark-theme.png) |
+| ![单词回放](docs/assets/web/studio-word-playback-fa.png) | ![深色](docs/assets/web/studio-dark-en.png) |

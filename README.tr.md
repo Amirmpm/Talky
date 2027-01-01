@@ -1,5 +1,7 @@
 # Talky — gizli konuşmadan yazıya
 
+> **Not:** Bu çeviri Talky'nin önceki bir sürümünü anlatmaktadır. Güncel ürün açıklaması İngilizce olarak [README.md](README.md), Farsça olarak [README.fa.md](README.fa.md) dosyasındadır.
+
 **Talky**, konuşmayı tamamen cihazınızın üzerinde yazıya döker. Açık kaynak [TinyASR](https://github.com/dkaraush/tinyasr) motorunun (Apache-2.0) WebAssembly sürümünü tarayıcınızda çalıştırır: hiçbir ses, metin veya kişisel veri bilgisayarınızdan ayrılmaz.
 
 **Canlı:** **https://talky.kanar.ir/** · Cloudflare Pages aynası: https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | Sözcük düzeyinde dinleme | Herhangi bir sözcüğe tıklayın, kaydın o anını dinleyin |
 | Gizlilik | Hesap yok, telemetri yok, üçüncü taraf betik yok |
 
-![Talky kullanımı: kaydedin, canlı metni okuyun, bir sözcüğe tıklayarak dinleyin](docs/assets/talky-usage.gif)
+![Talky kullanımı: kaydedin, canlı metni okuyun, bir sözcüğe tıklayarak dinleyin](docs/assets/talky-demo.gif)
 
 ## Bu README'nin dilleri
 
@@ -89,8 +91,8 @@ Talky, [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) web demosunun (Ap
 
 | Ana arayüz | Canlı yazı ile kayıt |
 |---|---|
-| ![Ana arayüz](docs/assets/02-main-interface.png) | ![Kayıt](docs/assets/03-recording-live-transcription.png) |
+| ![Ana arayüz](docs/assets/web/studio-empty-fa.png) | ![Kayıt](docs/assets/web/studio-live-fa.png) |
 
 | Son metin ve sözcük çalma | Koyu tema |
 |---|---|
-| ![Sözcük çalma](docs/assets/05-word-playback.png) | ![Koyu](docs/assets/08-dark-theme.png) |
+| ![Sözcük çalma](docs/assets/web/studio-word-playback-fa.png) | ![Koyu](docs/assets/web/studio-dark-en.png) |

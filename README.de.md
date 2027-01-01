@@ -1,5 +1,7 @@
 # Talky — private Spracherkennung
 
+> **Hinweis:** Diese Übersetzung beschreibt eine ältere Version von Talky. Die aktuelle Produktbeschreibung finden Sie auf Englisch in [README.md](README.md) und auf Persisch in [README.fa.md](README.fa.md).
+
 **Talky** wandelt Sprache vollständig auf Ihrem Gerät in Text um. Es basiert auf der Open-Source-Engine [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) und führt deren WebAssembly-Build im Browser aus: Kein Audio, kein Text und keine persönlichen Daten verlassen jemals Ihren Computer.
 
 **Live:** **https://talky.kanar.ir/** · Cloudflare-Pages-Spiegel: https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | Wortwiedergabe | Klicken Sie auf ein Wort, um genau diese Stelle der Aufnahme zu hören |
 | Datenschutz | Kein Konto, keine Telemetrie, keine Skripte von Drittanbietern |
 
-![Talky in Verwendung: aufnehmen, Live-Text lesen, ein Wort anklicken um es zu hören](docs/assets/talky-usage.gif)
+![Talky in Verwendung: aufnehmen, Live-Text lesen, ein Wort anklicken um es zu hören](docs/assets/talky-demo.gif)
 
 ## Sprachen dieser README
 
@@ -89,8 +91,8 @@ Talky ist eine personalisierte Ausgabe der Webdemo von [dkaraush/tinyasr](https:
 
 | Hauptoberfläche | Aufnahme mit Live-Transkription |
 |---|---|
-| ![Hauptoberfläche](docs/assets/02-main-interface.png) | ![Aufnahme](docs/assets/03-recording-live-transcription.png) |
+| ![Hauptoberfläche](docs/assets/web/studio-empty-fa.png) | ![Aufnahme](docs/assets/web/studio-live-fa.png) |
 
 | Endtext und Wortwiedergabe | Dunkles Design |
 |---|---|
-| ![Wortwiedergabe](docs/assets/05-word-playback.png) | ![Dunkel](docs/assets/08-dark-theme.png) |
+| ![Wortwiedergabe](docs/assets/web/studio-word-playback-fa.png) | ![Dunkel](docs/assets/web/studio-dark-en.png) |

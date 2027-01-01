@@ -1,5 +1,7 @@
 # توكي — تحويل الكلام إلى نص خاص
 
+> **ملاحظة:** هذه الترجمة تصف إصدارًا أقدم من Talky. أحدث وصف للمنتج بالإنجليزية في [README.md](README.md) وبالفارسية في [README.fa.md](README.fa.md).
+
 **توكي (Talky)** يحوّل الكلام إلى نص بالكامل على جهازك. بُني على محرك [TinyASR](https://github.com/dkaraush/tinyasr) مفتوح المصدر (Apache-2.0) ويشغّل نسخة WebAssembly منه داخل متصفحك: لا يغادر صوتك ولا نصوصك ولا بياناتك الشخصية جهازك أبداً.
 
 **النسخة الحية:** **https://talky.kanar.ir/** · مرآة على Cloudflare Pages: https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | الاستماع كلمةً كلمة | انقر أي كلمة لتسمع تلك اللحظة من التسجيل |
 | الخصوصية | بلا حساب، بلا قياس عن بُعد، بلا سكربتات من طرف ثالث |
 
-![استخدام توكي: التسجيل، النص المباشر، النقر على كلمة لسماعها](docs/assets/talky-usage.gif)
+![استخدام توكي: التسجيل، النص المباشر، النقر على كلمة لسماعها](docs/assets/talky-demo.gif)
 
 ## لغات هذا الملف
 
@@ -89,8 +91,8 @@ docs/engineering/     البنية، نتائج الاختبارات، القي�
 
 | الواجهة الرئيسية | التسجيل مع النص المباشر |
 |---|---|
-| ![الواجهة الرئيسية](docs/assets/02-main-interface.png) | ![التسجيل](docs/assets/03-recording-live-transcription.png) |
+| ![الواجهة الرئيسية](docs/assets/web/studio-empty-fa.png) | ![التسجيل](docs/assets/web/studio-live-fa.png) |
 
 | النص النهائي والاستماع كلمةً كلمة | السمة الداكنة |
 |---|---|
-| ![الاستماع كلمةً كلمة](docs/assets/05-word-playback.png) | ![الداكنة](docs/assets/08-dark-theme.png) |
+| ![الاستماع كلمةً كلمة](docs/assets/web/studio-word-playback-fa.png) | ![الداكنة](docs/assets/web/studio-dark-en.png) |

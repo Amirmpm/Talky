@@ -1,5 +1,7 @@
 # Talky — reconnaissance vocale privée
 
+> **Remarque :** cette traduction décrit une version antérieure de Talky. La description actuelle du produit est en anglais dans [README.md](README.md) et en persan dans [README.fa.md](README.fa.md).
+
 **Talky** transforme la parole en texte entièrement sur votre appareil. Il repose sur le moteur open source [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) dont il exécute la version WebAssembly dans votre navigateur : aucun son, aucun texte ni aucune donnée personnelle ne quitte jamais votre ordinateur.
 
 **Démo en ligne :** **https://talky.kanar.ir/** · miroir Cloudflare Pages : https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | Lecture par mot | Cliquez sur un mot pour écouter cet instant de l'enregistrement |
 | Confidentialité | Pas de compte, pas de télémétrie, pas de script tiers |
 
-![Utilisation de Talky : enregistrer, lire la transcription en direct, cliquer un mot pour l'écouter](docs/assets/talky-usage.gif)
+![Utilisation de Talky : enregistrer, lire la transcription en direct, cliquer un mot pour l'écouter](docs/assets/talky-demo.gif)
 
 ## Langues de ce README
 
@@ -89,8 +91,8 @@ Talky est une édition personnalisée de la démo web de [dkaraush/tinyasr](http
 
 | Interface principale | Enregistrement avec transcription en direct |
 |---|---|
-| ![Interface principale](docs/assets/02-main-interface.png) | ![Enregistrement](docs/assets/03-recording-live-transcription.png) |
+| ![Interface principale](docs/assets/web/studio-empty-fa.png) | ![Enregistrement](docs/assets/web/studio-live-fa.png) |
 
 | Texte final et lecture par mot | Thème sombre |
 |---|---|
-| ![Lecture par mot](docs/assets/05-word-playback.png) | ![Sombre](docs/assets/08-dark-theme.png) |
+| ![Lecture par mot](docs/assets/web/studio-word-playback-fa.png) | ![Sombre](docs/assets/web/studio-dark-en.png) |

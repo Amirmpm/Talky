@@ -1,5 +1,7 @@
 # Talky — приватное распознавание речи
 
+> **Примечание:** этот перевод описывает более раннюю версию Talky. Актуальное описание продукта — на английском в [README.md](README.md) и на персидском в [README.fa.md](README.fa.md).
+
 **Talky** превращает речь в текст полностью на вашем устройстве. Приложение построено на открытом движке [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) и работает в браузере: никакие аудио, тексты и личные данные не покидают ваш компьютер.
 
 **Демо:** **https://talky.kanar.ir/** · зеркало на Cloudflare Pages: https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | Прослушивание по словам | Нажмите на любое слово, чтобы услышать этот момент записи |
 | Приватность | Без аккаунта, без телеметрии, без сторонних скриптов |
 
-![Работа с Talky: запись, живой текст, клик по слову для прослушивания](docs/assets/talky-usage.gif)
+![Работа с Talky: запись, живой текст, клик по слову для прослушивания](docs/assets/talky-demo.gif)
 
 ## Языки этого README
 
@@ -89,8 +91,8 @@ Talky — персонализированная редакция веб-дем�
 
 | Основной интерфейс | Запись с живым текстом |
 |---|---|
-| ![Основной интерфейс](docs/assets/02-main-interface.png) | ![Запись](docs/assets/03-recording-live-transcription.png) |
+| ![Основной интерфейс](docs/assets/web/studio-empty-fa.png) | ![Запись](docs/assets/web/studio-live-fa.png) |
 
 | Готовый текст и прослушивание по словам | Тёмная тема |
 |---|---|
-| ![Прослушивание по словам](docs/assets/05-word-playback.png) | ![Тёмная тема](docs/assets/08-dark-theme.png) |
+| ![Прослушивание по словам](docs/assets/web/studio-word-playback-fa.png) | ![Тёмная тема](docs/assets/web/studio-dark-en.png) |

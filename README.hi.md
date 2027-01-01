@@ -1,5 +1,7 @@
 # टॉकी — निजी स्पीच-टू-टेक्स्ट
 
+> **नोट:** यह अनुवाद Talky के पुराने संस्करण का वर्णन करता है। उत्पाद का वर्तमान विवरण अंग्रेज़ी में [README.md](README.md) और फ़ारसी में [README.fa.md](README.fa.md) में है।
+
 **टॉकी (Talky)** आपकी आवाज़ को पूरी तरह आपके ही डिवाइस पर टेक्स्ट में बदलता है। यह ओपन-सोर्स इंजन [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) पर बना है और उसका WebAssembly बिल्ड आपके ब्राउज़र में चलाता है: आपका कोई ऑडियो, टेक्स्ट या निजी डेटा कभी आपके कंप्यूटर से बाहर नहीं जाता।
 
 **लाइव:** **https://talky.kanar.ir/** · Cloudflare Pages मिरर: https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | शब्द-स्तर प्लेबैक | किसी भी शब्द पर क्लिक करें और रिकॉर्डिंग का वही क्षण सुनें |
 | गोपनीयता | कोई खाता नहीं, कोई टेलीमेट्री नहीं, कोई तृतीय-पक्ष स्क्रिप्ट नहीं |
 
-![टॉकी का उपयोग: रिकॉर्ड करें, लाइव टेक्स्ट पढ़ें, शब्द पर क्लिक करके सुनें](docs/assets/talky-usage.gif)
+![टॉकी का उपयोग: रिकॉर्ड करें, लाइव टेक्स्ट पढ़ें, शब्द पर क्लिक करके सुनें](docs/assets/talky-demo.gif)
 
 ## इस README की भाषाएँ
 
@@ -89,8 +91,8 @@ docs/engineering/     आर्किटेक्चर, परीक्षण �
 
 | मुख्य इंटरफ़ेस | लाइव ट्रांसक्रिप्शन के साथ रिकॉर्डिंग |
 |---|---|
-| ![मुख्य इंटरफ़ेस](docs/assets/02-main-interface.png) | ![रिकॉर्डिंग](docs/assets/03-recording-live-transcription.png) |
+| ![मुख्य इंटरफ़ेस](docs/assets/web/studio-empty-fa.png) | ![रिकॉर्डिंग](docs/assets/web/studio-live-fa.png) |
 
 | अंतिम टेक्स्ट और शब्द-प्लेबैक | डार्क थीम |
 |---|---|
-| ![शब्द-प्लेबैक](docs/assets/05-word-playback.png) | ![डार्क](docs/assets/08-dark-theme.png) |
+| ![शब्द-प्लेबैक](docs/assets/web/studio-word-playback-fa.png) | ![डार्क](docs/assets/web/studio-dark-en.png) |

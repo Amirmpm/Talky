@@ -1,5 +1,7 @@
 # Talky — voz a texto privada
 
+> **Nota:** Esta traducción describe una versión anterior de Talky. La descripción actual del producto está en inglés en [README.md](README.md) y en persa en [README.fa.md](README.fa.md).
+
 **Talky** convierte la voz en texto totalmente en su dispositivo. Está construido sobre el motor de código abierto [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) y ejecuta su versión WebAssembly dentro del navegador: ningún audio, texto ni dato personal sale nunca de su ordenador.
 
 **Demo en vivo:** **https://talky.kanar.ir/** · espejo en Cloudflare Pages: https://talky-ddm.pages.dev/
@@ -12,7 +14,7 @@
 | Reproducción por palabra | Pulse cualquier palabra para escuchar ese momento de la grabación |
 | Privacidad | Sin cuenta, sin telemetría, sin scripts de terceros |
 
-![Uso de Talky: grabar, leer el texto en vivo, pulsar una palabra para escucharla](docs/assets/talky-usage.gif)
+![Uso de Talky: grabar, leer el texto en vivo, pulsar una palabra para escucharla](docs/assets/talky-demo.gif)
 
 ## Idiomas de este README
 
@@ -89,8 +91,8 @@ Talky es una edición personalizada de la demo web de [dkaraush/tinyasr](https:/
 
 | Interfaz principal | Grabando con transcripción en vivo |
 |---|---|
-| ![Interfaz principal](docs/assets/02-main-interface.png) | ![Grabación](docs/assets/03-recording-live-transcription.png) |
+| ![Interfaz principal](docs/assets/web/studio-empty-fa.png) | ![Grabación](docs/assets/web/studio-live-fa.png) |
 
 | Texto final y reproducción por palabra | Tema oscuro |
 |---|---|
-| ![Reproducción por palabra](docs/assets/05-word-playback.png) | ![Oscuro](docs/assets/08-dark-theme.png) |
+| ![Reproducción por palabra](docs/assets/web/studio-word-playback-fa.png) | ![Oscuro](docs/assets/web/studio-dark-en.png) |

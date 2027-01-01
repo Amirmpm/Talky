@@ -1,0 +1,5 @@
+# Talky — https://talky.kanar.ir/
+User-agent: *
+Allow:
+
+Sitemap: https://talky.kanar.ir/sitemap.xml
