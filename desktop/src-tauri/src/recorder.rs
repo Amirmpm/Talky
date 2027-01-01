@@ -792,6 +792,7 @@ fn run(
             }
         } else {
             t.type_new(&words_text(&final_words));
+            t.wait(); // every key is typed before the recording is over and the window may return
         }
     }
     let _ = app.emit("talky", Msg::events(id, serde_json::Value::Array(fin), false, Some(live.lang.clone())));

@@ -22,10 +22,14 @@ enum Job {
     Text(String),
     Enter,
     Backspace(usize),
+    /// answered through `ack`: everything sent before it has been typed
+    Marker,
 }
 
 pub struct Live {
     tx: Sender<Job>,
+    /// the typing thread's answer to a marker
+    ack: Receiver<()>,
     /// set by the typing thread when it could not type (no input library, or an error)
     failed: Arc<AtomicBool>,
     /// the text typed so far: the transcript is compared with it to type only what is new
@@ -37,19 +41,29 @@ pub struct Live {
 impl Live {
     /// Starts the typing thread (the insertion mode "live").
     pub fn start() -> Live {
-        let (live, rx) = Live::channel();
+        let (live, (rx, ack)) = Live::channel();
         let flag = live.failed.clone();
         std::thread::Builder::new()
             .name("talky-live-type".into())
-            .spawn(move || type_jobs(rx, flag))
+            .spawn(move || type_jobs(rx, ack, flag))
             .expect("cannot start the typing thread");
         live
     }
 
+    /// Waits until everything sent before has been typed. Called before a recording is declared over:
+    /// the window may then come back to the front, and a key that arrived after that would land in
+    /// Talky itself (a space on the focused record button starts another recording).
+    pub fn wait(&mut self) {
+        if self.tx.send(Job::Marker).is_ok() {
+            let _ = self.ack.recv_timeout(Duration::from_secs(30));
+        }
+    }
+
     /// The typer without its thread: the jobs pile up in the returned channel.
-    fn channel() -> (Live, Receiver<Job>) {
+    fn channel() -> (Live, (Receiver<Job>, Sender<()>)) {
         let (tx, rx) = mpsc::channel::<Job>();
-        (Live { tx, failed: Arc::new(AtomicBool::new(false)), typed: String::new(), typed_chars: 0 }, rx)
+        let (ack, answers) = mpsc::channel::<()>();
+        (Live { tx, ack: answers, failed: Arc::new(AtomicBool::new(false)), typed: String::new(), typed_chars: 0 }, (rx, ack))
     }
 
     /// True once the typing thread could not type; the text is then inserted another way at the end.
@@ -92,7 +106,7 @@ impl Live {
 }
 
 /// Presses the keys of the jobs until the channel closes; the first failure marks the typer as failed.
-fn type_jobs(rx: Receiver<Job>, failed: Arc<AtomicBool>) {
+fn type_jobs(rx: Receiver<Job>, ack: Sender<()>, failed: Arc<AtomicBool>) {
     let mut input = match Enigo::new(&EnigoSettings::default()) {
         Ok(i) => i,
         Err(e) => {
@@ -102,6 +116,7 @@ fn type_jobs(rx: Receiver<Job>, failed: Arc<AtomicBool>) {
         }
     };
     while let Ok(job) = rx.recv() {
+        let marker = matches!(job, Job::Marker);
         let result = match job {
             Job::Text(t) => input.text(&t).map_err(|e| e.to_string()),
             Job::Enter => input.key(Key::Return, Direction::Click).map_err(|e| e.to_string()),
@@ -115,10 +130,14 @@ fn type_jobs(rx: Receiver<Job>, failed: Arc<AtomicBool>) {
                 }
                 r
             }
+            Job::Marker => Ok(()),
         };
         if let Err(e) = result {
             eprintln!("live typing: {e}");
             failed.store(true, Ordering::SeqCst);
+        }
+        if marker {
+            let _ = ack.send(());
         }
         std::thread::sleep(Duration::from_millis(2));
     }
@@ -816,7 +835,7 @@ mod tests {
 
     #[test]
     fn live_typing_types_only_what_is_new_and_erases_what_changed() {
-        let (mut l, _rx) = Live::channel();
+        let (mut l, (_rx, _ack)) = Live::channel();
         l.type_new("hello");
         l.type_new("hello world");
         l.type_new("help me");
@@ -831,12 +850,12 @@ mod tests {
     #[test]
     fn live_typing_presses_the_keys_of_the_text_in_order() {
         // a correction of the last words: the stale part is erased, the new one typed
-        let (mut l, rx) = Live::channel();
+        let (mut l, (rx, _ack)) = Live::channel();
         l.type_new("I have twenty three books");
         l.type_new("I have 23 books");
         assert_eq!(drain(&rx), vec![Job::Text("I have twenty three books".into()), Job::Backspace("twenty three books".chars().count()), Job::Text("23 books".into())]);
         // a line break is Enter wherever it comes from: a command, a time mark, the user's phrase
-        let (mut l, rx) = Live::channel();
+        let (mut l, (rx, _ack)) = Live::channel();
         l.type_new("hello world\nsecond\n\n[12:30]\nthird");
         assert_eq!(drain(&rx), vec![Job::Text("hello world".into()), Job::Enter, Job::Text("second".into()), Job::Enter, Job::Enter, Job::Text("[12:30]".into()), Job::Enter, Job::Text("third".into())]);
         assert_eq!(l.typed_chars, "hello world\nsecond\n\n[12:30]\nthird".chars().count());
@@ -845,12 +864,12 @@ mod tests {
         assert_eq!(drain(&rx), vec![Job::Backspace("\n\n[12:30]\nthird".chars().count())]);
         assert_eq!(l.typed_chars, "hello world\nsecond".chars().count());
         // a change in the middle: everything after it is erased and typed again
-        let (mut l, rx) = Live::channel();
+        let (mut l, (rx, _ack)) = Live::channel();
         l.type_new("one two three four");
         l.type_new("one 2 three four five");
         assert_eq!(drain(&rx), vec![Job::Text("one two three four".into()), Job::Backspace("two three four".chars().count()), Job::Text("2 three four five".into())]);
         // Persian letters are characters, not bytes
-        let (mut l, rx) = Live::channel();
+        let (mut l, (rx, _ack)) = Live::channel();
         l.type_new("سلام دنیا");
         l.type_new("سلام دنیای خوب");
         assert_eq!(drain(&rx), vec![Job::Text("سلام دنیا".into()), Job::Text("ی خوب".into())]);
