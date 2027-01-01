@@ -44,4 +44,3 @@ strip = true
 # the in-app update installs on Windows (NSIS); on Linux the app only reports the newer version
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-updater = "2"
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }

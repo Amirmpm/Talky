@@ -23,6 +23,7 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern IntPtr GetDesktopWindow();
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   public static List<IntPtr> Windows() { var l = new List<IntPtr>(); EnumWindows((h, p) => { l.Add(h); return true; }, IntPtr.Zero); return l; }
@@ -130,8 +131,10 @@ while (((Get-Date) - $sessionT0).TotalSeconds -lt 45) {
 Check "the Flow Bar window appears" ($barStates.Count -gt 0) (($barStates.Keys | Sort-Object) -join ", ")
 Check "the bar shows the Persian recording title (UTF-8 through the whole chain)" ($barStates.ContainsKey("recording") -and $barStates["recording"].Contains([string][char]0x062F + [char]0x0631 + " " + [char]0x062D + [char]0x0627 + [char]0x0644)) $barStates["recording"]
 Check "the bar screenshot was taken" $barShot
-$noActivate = 0x08000000; $toolWindow = 0x80; $transparent = 0x20
-Check "the bar is no-activate, click-through and off the taskbar (WS_EX_NOACTIVATE|TOOLWINDOW|TRANSPARENT)" (($barStyle -band $noActivate) -ne 0 -and ($barStyle -band $toolWindow) -ne 0 -and ($barStyle -band $transparent) -ne 0) ("ex-style 0x{0:X}" -f $barStyle)
+# no-activate and click-through come from the window's extended styles; "no taskbar button" is done through the
+# taskbar's own interface when the window is shown (it leaves no trace in the styles): the screen shot shows it
+$noActivate = 0x08000000; $transparent = 0x20; $topmost = 0x8
+Check "the bar is no-activate, click-through and always on top (WS_EX_NOACTIVATE|TRANSPARENT|TOPMOST)" (($barStyle -band $noActivate) -ne 0 -and ($barStyle -band $transparent) -ne 0 -and ($barStyle -band $topmost) -ne 0) ("ex-style 0x{0:X}" -f $barStyle)
 Check "the bar did not take the keyboard focus" ($focusStayed -eq $true) "foreground during recording: $([Win]::Title([Win]::GetForegroundWindow()))"
 # the final pass and the typing take a moment on the runner: wait for the text rather than sleep
 $typed = ""
@@ -143,7 +146,10 @@ while (((Get-Date) - $typedT0).TotalSeconds -lt 30) {
   }
   Start-Sleep -Milliseconds 250
 }
-Check "the transcript was typed into the foreground text box" ($typed -match "country" -or $typed.Length -gt 40) ("typed: '" + $typed.Trim() + "'")
+$screen = New-Object Win+RECT
+[Win]::GetWindowRect([Win]::GetDesktopWindow(), [ref]$screen) | Out-Null
+Shot (Join-Path $OutDir "screen-after-typing.png") $screen | Out-Null
+Check "the transcript was typed into the foreground text box" ($typed -match "country" -or $typed.Length -gt 40) ("typed: '" + $typed.Trim() + "' | foreground now: " + [Win]::Title([Win]::GetForegroundWindow()) + " | app log: " + ((Get-Content $err -ErrorAction SilentlyContinue | Select-String "talky: typing") -join " | ") + ")")
 if ($main -ne [IntPtr]::Zero) {
   $r = New-Object Win+RECT
   [Win]::GetWindowRect($main, [ref]$r) | Out-Null

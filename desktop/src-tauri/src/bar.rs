@@ -140,10 +140,6 @@ impl Bar {
         match built {
             Ok(w) => {
                 let _ = w.set_size(PhysicalSize::new(WIDTH as u32, HEIGHT as u32));
-                #[cfg(windows)]
-                if let Ok(h) = w.hwnd() {
-                    tool_window(h.0 as isize);  // no taskbar button, whatever the taskbar's timing at creation
-                }
                 let _ = w.set_focusable(false); // the keyboard focus stays where the user is typing
                 // and so do the clicks (tao's X11 backend panics on this call: on Linux the bar takes a
                 // click on itself, which does nothing — it has no controls)
@@ -387,17 +383,5 @@ mod tests {
         assert_eq!(linger("done"), Some(Duration::from_millis(1350)));
         assert_eq!(linger("warning"), Some(Duration::from_millis(4000)));
         assert_eq!(linger("recording"), None);
-    }
-}
-
-/// Windows: the extended style WS_EX_TOOLWINDOW (a window without a taskbar button).
-#[cfg(windows)]
-fn tool_window(hwnd: isize) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_TOOLWINDOW};
-    let h = hwnd as windows_sys::Win32::Foundation::HWND;
-    unsafe {
-        let style = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        SetWindowLongPtrW(h, GWL_EXSTYLE, style | WS_EX_TOOLWINDOW as isize);
-        let _ = SetWindowPos(h, std::ptr::null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
     }
 }

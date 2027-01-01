@@ -324,7 +324,9 @@ pub(crate) fn insert_last(app: &AppHandle) {
             let _ = w.hide();
         }
         let mode = app2.state::<AppState>().settings.get().insert_mode;
+        eprintln!("talky: typing {} characters into the focused app ({mode})", text.chars().count());
         if let Err(e) = text::insert(&text, &mode) {
+            eprintln!("talky: typing failed: {e}");
             let _ = app2.emit("talky", Msg::error(e));
         }
     });
