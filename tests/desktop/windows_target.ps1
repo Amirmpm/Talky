@@ -11,8 +11,10 @@ $box.Multiline = $true; $box.Width = 660; $box.Height = 200; $box.Font = "Consol
 $form.Controls.Add($box)
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 200
-$timer.Add_Click({
-    try { [System.IO.File]::WriteAllText($TextFile, $box.Text, (New-Object System.Text.UTF8Encoding $false)) } catch {}
+$script:box = $box; $script:TextFile = $TextFile
+# the Timer's event is Tick (its handler runs in another scope: the variables are read from the script's)
+$timer.Add_Tick({
+    try { [System.IO.File]::WriteAllText($script:TextFile, $script:box.Text, (New-Object System.Text.UTF8Encoding $false)) } catch {}
 })
 $form.Add_Shown({ $box.Focus() | Out-Null; $form.Add_Activated({ $box.Focus() | Out-Null }) })
 $form.TopMost = $false
@@ -20,6 +22,6 @@ $timer.Start()
 $form.Add_Load({ $form.Activate() | Out-Null })
 $kill = New-Object System.Windows.Forms.Timer
 $kill.Interval = $Seconds * 1000
-$kill.Add_Click({ $form.Close() })
+$kill.Add_Tick({ $form.Close() })
 $kill.Start()
 [System.Windows.Forms.Application]::Run($form)
