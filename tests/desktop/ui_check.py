@@ -114,11 +114,11 @@ def fixture():
     m = json.load(open(os.path.join(ROOT, "desktop", "models.json"), encoding="utf-8"))
     return {
         "settings": {"lang": "auto", "ui": "fa", "finalPass": False, "holdKey": "Ctrl+Alt+Space", "toggleKey": "Ctrl+Alt+R", "insertMode": "paste",
-                     "closeToTray": True, "autoInsert": False, "keepAudio": True, "threads": 0, "theme": "system", "lastLang": "en", "flowBar": True, "onboarded": False},
+                     "closeToTray": True, "autoInsert": False, "keepAudio": True, "threads": 0, "theme": "system", "lastLang": "en", "flowBar": True, "onboarded": False, "updatesAuto": True},
         "packs": [{"file": p["file"], "fa": p["fa"], "en": p["en"], "langs": p["langs"], "mb": p["mb"], "stored": False, "bytes": 0, "pinned": True, "ok": False, "problem": None} for p in m["models"]],
         "aux": [{"name": k, "mb": v, "stored": False, "bytes": 0, "sha256": None, "pinned": True, "ok": False, "problem": None} for k, v in m["aux"].items()],
         "recording": False, "starting": False, "last": {"text": "", "lang": "en", "wav": None, "dur": 0},
-        "version": "3.0.0", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings",
+        "version": "1.0.0", "platform": "linux", "engineVersion": 1, "dataDir": "/tmp/Talky", "modelsDir": "/tmp/Talky/models", "recordingsDir": "/tmp/Talky/recordings",
         "modelSrc": [m["src"]["hf"], m["src"]["gh"]],
         "langs": sorted([{"code": c, "name": n} for c, n in m["names"].items()], key=lambda l: l["name"].lower()),
         "downloads": [],
@@ -301,6 +301,26 @@ with sync_playwright() as p:
     page.locator("[data-pack='en-ru-uk.tzf'] [data-cancel]").click()
     page.wait_for_function("() => document.querySelector(\"[data-pack='en-ru-uk.tzf'] [data-dl]\")", timeout=5000)
     check("Cancel returns the pack to 'not installed'", True)
+    # ---- updates: the settings row, a check by hand, and the update messages driving the notice bar
+    page.click("[data-close='modelsModal']"); page.wait_for_timeout(200)  # leave the model manager first
+    page.click("#settingsBtn"); page.wait_for_timeout(200)
+    row = page.evaluate("() => { const i = document.querySelector(\"#settingsBody input[data-k='updatesAuto']\"); return [!!i, i && i.checked, !!document.getElementById('updNow'), document.getElementById('updStatus').textContent]; }")
+    check("settings offer the automatic update check (on) and a check by hand", row[0] and row[1] and row[2], f"{row}")
+    page.click("#updNow"); page.wait_for_timeout(100)
+    check("'Check now' asks the backend", page.evaluate("() => window.__mock.calls.filter(c => c[0] === 'update_check').length") == 1)
+    emit(page, "update", state="checking"); page.wait_for_timeout(50)
+    check("the result line says checking", page.inner_text("#updStatus").strip() != "", page.inner_text("#updStatus"))
+    emit(page, "update", state="downloading", text="1.1.0", bytes=500, total=1000); page.wait_for_timeout(50)
+    check("the download's progress shows in settings", "50%" in page.inner_text("#updStatus"), page.inner_text("#updStatus"))
+    shot(page, "update-downloading")
+    emit(page, "update", state="ready", text="1.1.0"); page.wait_for_timeout(100)
+    check("a downloaded update is offered in the notice bar", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "1.1.0" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
+    shot(page, "update-ready")
+    page.click("[data-close='settingsModal']"); page.wait_for_timeout(200)  # the notice bar is behind the settings
+    page.click("#noticeBtn"); page.wait_for_timeout(100)
+    check("the notice installs the update (on Linux it opens the release page)", page.evaluate("() => ['update_install', 'update_open'].filter(c => window.__mock.calls.some(x => x[0] === c)).length") == 1)
+    emit(page, "update", state="none"); page.wait_for_timeout(50)
+    check("'no update' closes the offer", not page.evaluate("() => document.getElementById('notice').classList.contains('show')"))
     check("no page errors in the second session", not errors, str(errors)[:200])
     ctx.close()
     browser.close()

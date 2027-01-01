@@ -29,7 +29,9 @@ Honest list of limitations of the current product. Updated as limitations are fi
 ## Desktop app
 - The Flow Bar needs a display session (X11 or Wayland on Linux; always available on Windows). On Linux the bar's window is not click-through (a click on it does nothing) and a toolkit may make it taller than the pill, which is why the pill is anchored to its bottom edge.
 - Device loss during a recording (unplugged microphone) is handled in code (`DeviceNotAvailable` ends the recording with a message and releases the stream) but could only be reviewed, not exercised, in the test environment, which has no audio hardware.
-- Builds are not code-signed: Windows SmartScreen and macOS Gatekeeper warn on first launch.
+- Builds are not code-signed: Windows SmartScreen and macOS Gatekeeper warn on first launch. The updater package for Windows is signed (a key of the release workflow, verified by the app before installing), which protects the in-app update, not the first download of the installer.
+- In-app updates install on Windows only (NSIS). On Linux the app reports a newer version and opens its release page; the package is then installed with the system's package manager.
+- The update check needs the release to be published (not a draft): GitHub serves `releases/latest/download/latest.json` for the latest published release only.
 - The Linux packages (`.deb`, `.AppImage`) are built on Ubuntu 24.04 and need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40, …); they do not run on Ubuntu 22.04 or Debian 12. The first publication of v3.0.0 came from a 26.04 runner (glibc 2.43) and was replaced by the packages built on 24.04.
 - Text insertion sends synthetic key presses: X11 only on Linux (Wayland is unsupported by the input library — use Copy instead), and the paste goes to whichever window has focus after Talky hides. Copied *files* in the clipboard cannot be preserved (text and images are).
 - No pause/resume inside a recording on desktop (stop and start a new one); file transcription reads WAV only.

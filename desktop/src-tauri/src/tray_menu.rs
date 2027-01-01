@@ -137,6 +137,11 @@ pub fn tray_action(app: AppHandle, action: String, value: Option<serde_json::Val
             hide(&app);
             let _ = crate::open_recordings_cmd(&app);
         }
+        "update_check" => {
+            hide(&app);
+            crate::show_window(app.clone());  // the window reports the result
+            crate::update::check_from_tray(&app);
+        }
         "quit" => app.exit(0),
         _ => {}
     }

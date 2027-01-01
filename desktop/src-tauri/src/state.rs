@@ -44,6 +44,8 @@ pub struct AppState {
     pub insert_planned: AtomicBool,
     /// the running first-run microphone test (its stop flag)
     pub mic_test: Mutex<Option<Arc<AtomicBool>>>,
+    /// the newer release found by the last update check (and its downloaded installer on Windows)
+    pub update: crate::update::UpdateState,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -89,6 +91,7 @@ pub fn new_state() -> AppState {
         hotkey_session: AtomicBool::new(false),
         insert_planned: AtomicBool::new(false),
         mic_test: Mutex::new(None),
+        update: crate::update::UpdateState::default(),
     }
 }
 
@@ -188,6 +191,11 @@ impl Msg {
     /// cancelled, `text` the error of a failed one.
     pub fn download_state(file: &str, state: &str, error: &str) -> Msg {
         Msg { file: Some(file.to_string()), state: Some(state.to_string()), text: (!error.is_empty()).then(|| error.to_string()), ..Msg::base("download-state") }
+    }
+    /// The update of the app: `state` is checking | none | found | downloading | ready | error, `text` the
+    /// version found (or the error), `bytes` and `total` the download's progress.
+    pub fn update(state: &str, text: &str, bytes: Option<u64>, total: Option<u64>) -> Msg {
+        Msg { state: Some(state.to_string()), text: (!text.is_empty()).then(|| text.to_string()), bytes, total, ..Msg::base("update") }
     }
     /// The stored models changed (a download finished, a file was removed): refresh the state.
     pub fn models_changed() -> Msg {

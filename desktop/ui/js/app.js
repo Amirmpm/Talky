@@ -24,7 +24,7 @@ const S = {
     checking: "در حال بررسی…", unverified: "بدون هش مرجع", corrupted: "ناسالم", auxTitle: "فایل‌های کمکی (تشخیص زبان، نقطه‌گذاری، VAD)", purge: "حذف همهٔ مدل‌ها",
     source: "منبع: Hugging Face، سپس GitHub Pages (رسمی TinyASR)", settingsTitle: "تنظیمات", settingsSub: "همه‌چیز فقط روی همین دستگاه ذخیره می‌شود.",
     langLabel: "زبان گفتار", langAuto: "تشخیص خودکار (tinylid)", langHint: "در هر ضبط یک زبان تشخیص داده می‌شود.",
-    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد",
+    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه",
     finalPass: "پردازش نهایی با دقت بالاتر (beam 4)", finalPassHint: "کمی کندتر؛ متن نهایی را با زمینهٔ کامل دوباره رمزگشایی می‌کند.",
     holdKey: "میان‌بر «نگه‌دار برای ضبط»", holdKeyHint: "سراسری، در همهٔ برنامه‌ها؛ رها کردن کلید ضبط را پایان می‌دهد.",
     toggleKey: "میان‌بر «شروع/توقف»", toggleKeyHint: "سراسری؛ هر بار زدن، ضبط را شروع یا متوقف می‌کند.",
@@ -68,7 +68,7 @@ const S = {
     checking: "Checking…", unverified: "No reference hash", corrupted: "Damaged", auxTitle: "Auxiliary files (language ID, punctuation, VAD)", purge: "Remove all models",
     source: "Sources: Hugging Face, then GitHub Pages (official TinyASR)", settingsTitle: "Settings", settingsSub: "Everything is stored on this device only.",
     langLabel: "Spoken language", langAuto: "Auto-detect (tinylid)", langHint: "One language is recognised per recording.",
-    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found",
+    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version",
     finalPass: "Higher-accuracy final pass (beam 4)", finalPassHint: "Slightly slower; re-decodes the final text with full context.",
     holdKey: "Hold-to-record shortcut", holdKeyHint: "Global, in every app; releasing the key ends the recording.",
     toggleKey: "Start/stop toggle shortcut", toggleKeyHint: "Global; each press starts or stops a recording.",
@@ -112,7 +112,7 @@ const S = {
     checking: "Проверка…", unverified: "Нет эталонного хеша", corrupted: "Повреждён", auxTitle: "Вспомогательные файлы (определение языка, пунктуация, VAD)", purge: "Удалить все модели",
     source: "Источники: Hugging Face, затем GitHub Pages (официальный TinyASR)", settingsTitle: "Настройки", settingsSub: "Всё хранится только на этом устройстве.",
     langLabel: "Язык речи", langAuto: "Автоопределение (tinylid)", langHint: "На каждую запись распознаётся один язык.",
-    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден",
+    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия",
     finalPass: "Более точная финальная обработка (beam 4)", finalPassHint: "Немного медленнее; повторно распознаёт итоговый текст с полным контекстом.",
     holdKey: "Горячая клавиша «удерживать для записи»", holdKeyHint: "Глобальная, в любом приложении; отпускание клавиши завершает запись.",
     toggleKey: "Горячая клавиша «старт/стоп»", toggleKeyHint: "Глобальная; каждое нажатие начинает или останавливает запись.",
@@ -357,6 +357,7 @@ function onMsg(m) {
       $("metaDur").textContent = t("sec", { t: m.dur.toFixed(1) });
       break;
     }
+    case "update": onUpdate(m); break;
     case "need-model": onNeedModel(m); break;
     case "models": scheduleRefresh(); break;
     case "error": toast(String(m.text), true); setPill("err", String(m.text)); if (starting) { starting = false; updateRecordBtn(); } break;
@@ -655,6 +656,7 @@ function renderSettings() {
     row(T.flowBar, T.flowBarHint, chk("flowBar", s.flowBar, "lavender"), "lavender") +
     row(T.keepAudio, "", chk("keepAudio", s.keepAudio, "peach"), "peach") +
     row(T.closeToTray, T.trayHint, chk("closeToTray", s.closeToTray, "mint"), "mint") +
+    row(T.updAuto, T.updAutoHint, `<div class="upd-box">${chk("updatesAuto", s.updatesAuto, "sky")}<button class="mini" id="updNow" type="button">${esc(T.updNow)}</button><small id="updStatus" role="status" aria-live="polite"></small></div>`, "sky") +
     row(T.theme, "", sel("theme", s.theme, [["system", T.system], ["light", T.light], ["dark", T.dark]])) +
     row(T.threads, "", sel("threads", String(s.threads), [["0", T.auto], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]));
   body.querySelectorAll("input[data-k]").forEach(el => el.addEventListener("change", () => save({ [el.dataset.k]: el.checked })));
@@ -664,6 +666,33 @@ function renderSettings() {
   body.querySelectorAll("button[data-cap]").forEach(b => b.addEventListener("click", () => capture(b.dataset.cap, b)));
   const refresh = body.querySelector("#micRefresh");
   if (refresh) refresh.addEventListener("click", refreshMics);
+  const now = body.querySelector("#updNow");
+  if (now) now.addEventListener("click", updCheckNow);
+  paintUpdStatus();
+}
+// ---- updates: a check by hand and its result (the automatic check shows the same notice bar) ----
+let updStatus = { state: "", text: "" };
+async function updCheckNow() {
+  const b = $("updNow"); if (b) b.disabled = true;
+  try { await invoke("update_check"); } catch {}  // the result arrives as an `update` message
+  if (b) b.disabled = false;
+}
+function paintUpdStatus() {
+  const el = $("updStatus"); if (!el) return;
+  const t = (k, v) => T[k].replace("{v}", v || "");
+  el.className = updStatus.state === "error" ? "err" : updStatus.state === "ready" || updStatus.state === "found" ? "ok" : "";
+  el.textContent = updStatus.state === "checking" ? T.updChecking : updStatus.state === "none" ? T.updNone : updStatus.state === "downloading" ? `${T.updDownloading} ${updStatus.total ? Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`
+    : updStatus.state === "found" ? t("updFound", updStatus.text) : updStatus.state === "ready" ? t("updReady", updStatus.text) : updStatus.state === "error" ? `${T.updErr}` : "";
+}
+function onUpdate(m) {
+  updStatus = { state: m.state || "", text: m.text || "", bytes: m.bytes || 0, total: m.total || 0 };
+  paintUpdStatus();
+  const t = (k, v) => T[k].replace("{v}", v || "");
+  const act = fn => { const a = () => fn().catch(e => toast(`${e}`, true)); a.isUpdate = true; return a; };
+  if (m.state === "ready") showNotice(t("updReady", m.text), T.updInstall, act(() => invoke("update_install")));
+  else if (m.state === "found" && st?.platform !== "windows") showNotice(t("updFound", m.text), T.updGet, act(() => invoke("update_open")));
+  else if (m.state === "none") { if (noticeAction?.isUpdate) hideNotice(); toast(T.updNone); }
+  else if (m.state === "error") toast(`${T.updErr}: ${m.text}`, true);
 }
 // The pastel dot before a switched setting is coloured while the switch is on (as the switch's own colour).
 function paintDots() {

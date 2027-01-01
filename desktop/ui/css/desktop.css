@@ -679,3 +679,9 @@ html[dir="rtl"] #settingsBody input[type="checkbox"]:active:checked::before {
 .mic-pick select { min-width: 180px; max-width: 260px; }
 .mic-pick .mini { min-width: 34px; padding: 0 8px; font-size: 15px; line-height: 1; }
 .mic-none { color: var(--err); font-size: 11px; }
+
+/* Settings → Updates: the switch, "check now" and the result line */
+.upd-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.upd-box small { flex-basis: 100%; text-align: end; color: var(--text-2, #6b7280); min-height: 1em; }
+.upd-box small.ok { color: var(--ok, #16a34a); }
+.upd-box small.err { color: var(--err, #dc2626); }

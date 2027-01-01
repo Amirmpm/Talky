@@ -288,7 +288,7 @@ pub fn input_devices() -> Vec<String> {
 /// is set or ten seconds have passed. No recognition, no recording is kept.
 pub fn mic_test(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
     let mic = app.state::<AppState>().settings.get().mic;
-    let mut capture = match open_capture(&mic) {
+    let capture = match open_capture(&mic) {
         Ok(c) => c,
         Err(e) => {
             let _ = app.emit("talky", Msg::error(e));

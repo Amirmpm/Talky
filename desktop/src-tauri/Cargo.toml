@@ -1,6 +1,6 @@
 [package]
 name = "talky"
-version = "3.0.0"
+version = "1.0.0"
 edition = "2021"
 rust-version = "1.77"
 description = "Talky — private speech to text (desktop)"
@@ -20,6 +20,7 @@ tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 talky-core = { path = "../../core/talky-core" }
@@ -39,3 +40,7 @@ codegen-units = 4
 panic = "unwind"
 debug = false
 strip = true
+
+# the in-app update installs on Windows (NSIS); on Linux the app only reports the newer version
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-updater = "2"

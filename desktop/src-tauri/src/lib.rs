@@ -17,6 +17,7 @@ use state::{AppState, Last, Msg, RecState};
 use state::new_state;
 mod text;
 mod tray_menu;
+mod update;
 
 use serde::Serialize;
 use std::str::FromStr;
@@ -562,18 +563,22 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let shortcut_plugin = tauri_plugin_global_shortcut::Builder::new().build();
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // a second launch does not start a second copy: it brings the running one to the front
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_window(app.clone());
         }))
         .plugin(shortcut_plugin)
         .plugin(tauri_plugin_dialog::init())
-        .manage(new_state())
+        .manage(new_state());
+    // the in-app installation of an update (Windows: the NSIS installer package); Linux only reports
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    let app = builder
         .invoke_handler(tauri::generate_handler![
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
             pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, mic_test_start, mic_test_stop, tray_menu::tray_action,
-            show_window, quit, open_recordings
+            show_window, quit, open_recordings, update::update_check, update::update_download, update::update_install, update::update_open
         ])
         .setup(move |app| {
             eprintln!("talky: setup");
@@ -583,6 +588,7 @@ pub fn run() {
             }
             register_shortcuts(&handle, &handle.state::<AppState>().settings.get())?;
             bar::start(&handle);
+            update::start(&handle);  // the automatic update check, once a day
             eprintln!("talky: ready");
             // TALKY_TEST_TRAY=1 (build tests): open the tray menu once, as a right-click on the tray icon would
             if std::env::var("TALKY_TEST_TRAY").as_deref() == Ok("1") {

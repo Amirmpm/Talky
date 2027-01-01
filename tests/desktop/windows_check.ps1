@@ -146,6 +146,28 @@ if ($target) {
   Shot (Join-Path $OutDir "target.png") $r | Out-Null
 }
 
+# ---- the automatic update check: about 15 s after the start the app asks GitHub for the latest release;
+# it must be the only connection the app makes on its own (the addresses GitHub's servers resolve to) ----
+$github = @{}
+foreach ($h in "github.com", "api.github.com", "objects.githubusercontent.com") {
+  foreach ($type in "A", "AAAA") {
+    try { (Resolve-DnsName $h -Type $type -ErrorAction Stop | Where-Object { $_.IPAddress }).IPAddress | ForEach-Object { $github["$_"] = $true } } catch {}
+  }
+}
+$updateT0 = Get-Date
+$after = @{}
+$logged = $false
+while (((Get-Date) - $updateT0).TotalSeconds -lt 45) {
+  Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
+  if ((Test-Path $err) -and (Select-String -Path $err -Pattern "talky: (automatic update check|no update|update found|update check failed)" -Quiet)) { $logged = $true; break }
+  Start-Sleep -Milliseconds 500
+}
+Start-Sleep -Seconds 3
+Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
+$foreign = @($after.Values | Sort-Object -Unique | Where-Object { -not $github.ContainsKey($_) })
+$updaterLog = (Get-Content $err -ErrorAction SilentlyContinue | Select-String "talky: (automatic update check|no update|update found|update check failed)") -join " | "
+Check "the automatic update check asks GitHub, and nothing else is contacted" ($logged -and $foreign.Count -eq 0) ("connections: " + (($after.Keys | Sort-Object) -join "; ") + " | other addresses: " + ($foreign -join ", ") + " | " + $updaterLog)
+
 Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $targetProc.Id -Force -ErrorAction SilentlyContinue
 $lines = @("Talky on Windows: $($script:results.Count) checks, $(@($script:results | Where-Object { $_.StartsWith("PASS") }).Count) passed", "") + $script:results + @("", "stderr (last lines):") + @(Get-Content $err -ErrorAction SilentlyContinue | Select-Object -Last 15)

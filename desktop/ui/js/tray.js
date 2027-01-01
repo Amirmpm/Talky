@@ -4,9 +4,9 @@
 (() => {
   "use strict";
   const S = {
-    fa: { open: "باز کردن تاکی", record: "شروع ضبط صدا", stop: "توقف ضبط", starting: "در حال آماده‌سازی…", flow: "نوار شناور", flowSub: "هنگام ضبط نمایش داده می‌شود", lang: "زبان", file: "پیاده‌سازی فایل صوتی…", folder: "پوشهٔ ضبط‌ها", quit: "خروج کامل از تاکی", ready: "آماده", rec: "در حال ضبط", local: "۱۰۰٪ محلی" },
-    en: { open: "Open Talky", record: "Start recording", stop: "Stop recording", starting: "Getting ready…", flow: "Floating bar", flowSub: "Shown while recording", lang: "Language", file: "Transcribe an audio file…", folder: "Recordings folder", quit: "Quit Talky", ready: "Ready", rec: "Recording", local: "100% local" },
-    ru: { open: "Открыть Talky", record: "Начать запись", stop: "Остановить запись", starting: "Подготовка…", flow: "Плавающая панель", flowSub: "Показывается при записи", lang: "Язык", file: "Распознать аудиофайл…", folder: "Папка записей", quit: "Выйти из Talky", ready: "Готов", rec: "Запись", local: "100% локально" },
+    fa: { open: "باز کردن تاکی", record: "شروع ضبط صدا", stop: "توقف ضبط", starting: "در حال آماده‌سازی…", flow: "نوار شناور", flowSub: "هنگام ضبط نمایش داده می‌شود", lang: "زبان", file: "پیاده‌سازی فایل صوتی…", folder: "پوشهٔ ضبط‌ها", quit: "خروج کامل از تاکی", ready: "آماده", rec: "در حال ضبط", local: "۱۰۰٪ محلی", update: "بررسی به‌روزرسانی…" },
+    en: { open: "Open Talky", record: "Start recording", stop: "Stop recording", starting: "Getting ready…", flow: "Floating bar", flowSub: "Shown while recording", lang: "Language", file: "Transcribe an audio file…", folder: "Recordings folder", quit: "Quit Talky", ready: "Ready", rec: "Recording", local: "100% local", update: "Check for updates…" },
+    ru: { open: "Открыть Talky", record: "Начать запись", stop: "Остановить запись", starting: "Подготовка…", flow: "Плавающая панель", flowSub: "Показывается при записи", lang: "Язык", file: "Распознать аудиофайл…", folder: "Папка записей", quit: "Выйти из Talky", ready: "Готов", rec: "Запись", local: "100% локально", update: "Проверить обновления…" },
   };
   const $ = id => document.getElementById(id);
   let state = { recording: false, starting: false, flowBar: true, ui: "fa", version: "", toggleKey: "", theme: "system" };
@@ -28,7 +28,7 @@
     $("swFlow").checked = !!state.flowBar;
     $("tLang").textContent = t.lang;
     document.querySelectorAll("#langSeg .lang-pill").forEach(b => b.classList.toggle("active", b.dataset.lang === state.ui));
-    $("tFile").textContent = t.file; $("tFolder").textContent = t.folder; $("tQuit").textContent = t.quit;
+    $("tFile").textContent = t.file; $("tFolder").textContent = t.folder; $("tUpdate").textContent = t.update; $("tQuit").textContent = t.quit;
     document.title = `talky-tray:${state.ui}:${state.recording ? "rec" : "idle"}`;
   }
   // "Ctrl+Alt+R" → "Ctrl + Alt + R" (the window's notation)

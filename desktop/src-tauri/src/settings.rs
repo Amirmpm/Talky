@@ -39,6 +39,16 @@ pub struct Settings {
     /// settings layout version; 0 = written before this field existed (migrated on load)
     #[serde(default = "legacy_schema")]
     pub schema: u32,
+    /// look for a newer version on GitHub once a day (a check by hand works with this off)
+    #[serde(default = "updates_on")]
+    pub updates_auto: bool,
+    /// when the update check last ran (unix seconds)
+    #[serde(default)]
+    pub update_checked_at: u64,
+}
+
+fn updates_on() -> bool {
+    true
 }
 
 /// A file without `schema` predates it (the container default would otherwise fill in the current version).
@@ -66,6 +76,8 @@ impl Default for Settings {
             flow_bar: true,
             onboarded: false,
             schema: 1,
+            updates_auto: true,
+            update_checked_at: 0,
         }
     }
 }
