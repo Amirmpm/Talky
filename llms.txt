@@ -1,41 +1,46 @@
 # Talky
 
-> Talky is private speech-to-text that runs entirely on the user's device: as a web app in the browser (https://talky.kanar.ir/) and as a desktop app for Windows, Linux and macOS. It is built on the open-source TinyASR engine (https://github.com/dkaraush/tinyasr). No audio, transcript or personal data leaves the device; there is no account, no telemetry and no third-party script. After a one-time model download Talky works offline.
+> Talky is private speech-to-text that runs entirely on the user's device, as a desktop app for Windows and Linux (macOS and mobile versions are not released yet). It is built on the open-source TinyASR engine (https://github.com/dkaraush/tinyasr). No audio, transcript or personal data leaves the device; there is no account, no telemetry and no third-party script. After a one-time model download Talky works offline.
 
 Talky is made for Persian speakers first (a dedicated Persian model; the interface comes in Persian, English and Russian) and recognises speech with 37 official TinyASR language packs covering more than 70 languages and scripts. The source code is on GitHub (https://github.com/Amirmpm/Talky) under the Apache License 2.0.
+
+## Download page
+
+https://talky.kanar.ir/ is the download page of the desktop app. It detects the visitor's operating system and offers the matching installer; every platform is listed, and the ones that are not released yet (macOS, Android, iOS) are marked "coming soon". The page is available in Persian, English and Russian, in a light and a dark theme, and loads nothing from a third-party server. The installer links, the version and the release date come from the newest GitHub release.
 
 ## Capabilities
 
 - Live transcription: words appear while the user speaks; every sentence is re-decoded with its full context before it is committed.
 - Automatic language detection (tinylid) or a fixed language chosen by the user; one language per recording.
 - Word-level playback: every word keeps its start and end time, so clicking a word plays the recording from that word on.
-- File transcription: audio and video files dropped on the page (web) or opened in the desktop app.
-- Library: transcripts and (optionally) recordings stay on the device; edit, search, copy, share, export TXT / SRT / VTT / JSON, backup and restore.
-- Model manager: a language pack (about 30-38 MB) downloads only on request, is verified (file signature, size and SHA-256 where pinned) and can be removed or imported from a .tzf file.
-- Web app: installable as a PWA, light / dark / system theme, phone layout, works offline after the model download.
-- Desktop app (Tauri 2): system tray, global hold-to-record and start/stop shortcuts, a floating bar while recording, Voices (kept recordings), inserting the transcript into the app the user was working in, in-app updates.
+- Global shortcuts from any application: hold Ctrl+Alt+Space to record while pressed, Ctrl+Alt+R to start and stop (both can be changed).
+- The transcript of a recording started from a shortcut is typed into the application the user was working in (can be turned off).
+- A small floating bar at the bottom of the screen shows the state of a recording without taking the keyboard focus.
+- Audio files and the sound track of video files are transcribed offline inside the app.
+- Model manager: a language pack (about 30-38 MB) downloads only on request, with pause and resume, is verified (file signature, size and SHA-256 where pinned) and can be removed later.
+- System tray, light / dark / system theme, a three-step first-run wizard (welcome, interface language, microphone test), in-app updates (optional, Windows).
 
 ## Quick facts
 
-- Web app: https://talky.kanar.ir/ (no install, no account; the browser asks for the microphone when the user presses Record).
-- Desktop app installers: https://github.com/Amirmpm/Talky/releases (Windows .exe, Linux .deb / .AppImage, macOS .dmg; builds are not code-signed).
+- Download page: https://talky.kanar.ir/
+- Desktop app installers: https://github.com/Amirmpm/Talky/releases (Windows .exe for Windows 10/11 x64; Linux .deb and .AppImage needing glibc 2.39 or newer — Ubuntu 24.04, Debian 13, Fedora 40 or later; builds are not code-signed).
 - Interface languages: Persian, English, Russian.
-- Spoken languages: 37 language packs, more than 70 languages and scripts; the list is in the model manifest (https://talky.kanar.ir/js/models.js).
-- Engine: TinyASR (https://github.com/dkaraush/tinyasr), Apache-2.0; the WebAssembly binaries and engine scripts are used unmodified.
-- Network use: the web app loads its own files and downloads models from the official TinyASR sources (Hugging Face, then the GitHub Pages mirror) only when a language is requested; the desktop app connects only for a model download the user starts and for the optional once-a-day update check.
+- Spoken languages: 37 language packs, more than 70 languages and scripts; the list is in the model manifest of the source code (https://github.com/Amirmpm/Talky/blob/main/app/js/models.js).
+- Engine: TinyASR (https://github.com/dkaraush/tinyasr), Apache-2.0, run as native code through a Rust core.
+- Network use: only a model download the user starts and the optional once-a-day update check on GitHub (can be turned off).
 - License: Apache License 2.0 (https://talky.kanar.ir/LICENSE).
 
 ## Documentation
 
-- [README (English)](https://talky.kanar.ir/README.md): what Talky is, web and desktop, quick start, languages, FAQ, roadmap.
+- [README (English)](https://talky.kanar.ir/README.md): what Talky is, quick start, languages, FAQ, roadmap.
 - [README (Persian)](https://talky.kanar.ir/README.fa.md): the same in Persian.
-- [Architecture](https://talky.kanar.ir/docs/engineering/ARCHITECTURE.md): the web app, the TinyASR engine and the pipeline.
-- [Desktop architecture](https://talky.kanar.ir/docs/engineering/DESKTOP_ARCHITECTURE.md): the Rust core shared by the shells.
+- [Desktop README](https://talky.kanar.ir/desktop/README.md): building the desktop app.
+- [Desktop architecture](https://talky.kanar.ir/docs/engineering/DESKTOP_ARCHITECTURE.md): the Rust core and the shells.
+- [Architecture](https://talky.kanar.ir/docs/engineering/ARCHITECTURE.md): the TinyASR engine and the pipeline.
 - [Privacy and security audit](https://talky.kanar.ir/docs/engineering/SECURITY_AUDIT.md): every network request, storage write and permission use.
 - [Offline and network audit](https://talky.kanar.ir/docs/engineering/NETWORK_AUDIT.md): what the desktop app sends, and when.
 - [Known limitations](https://talky.kanar.ir/docs/engineering/KNOWN_LIMITATIONS.md): what Talky cannot do.
 - [Benchmark results](https://talky.kanar.ir/docs/engineering/BENCHMARK_RESULTS.md): measured accuracy and speed on the project's test set.
-- [Desktop README](https://talky.kanar.ir/desktop/README.md): building the desktop app.
 
 ## Source code
 

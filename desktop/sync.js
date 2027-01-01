@@ -2,7 +2,7 @@
 // Keep the desktop app's copies of the shared web modules and the model manifest in sync.
 //   node desktop/sync.js          regenerate desktop/models.json and desktop/ui/shared/*
 //   node desktop/sync.js --check  exit 1 if anything is out of date (CI)
-// The web app (js/models.js, js/transcript.js, js/i18n.js, css/app.css) is the single source of truth.
+// The web app (app/js/models.js, app/js/transcript.js, app/js/i18n.js, app/css/app.css) is the single source of truth.
 const fs = require("fs"), path = require("path");
 const root = path.resolve(__dirname, "..");
 const check = process.argv.includes("--check");
@@ -15,7 +15,7 @@ function write(rel, data) {
   fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); console.log("updated " + rel);
 }
 // ---- model manifest from js/models.js (evaluated as data, never executed in the app) ----
-const src = fs.readFileSync(path.join(root, "js/models.js"), "utf8");
+const src = fs.readFileSync(path.join(root, "app/js/models.js"), "utf8");
 const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
 const val = (a, b, name) => new Function("return " + cut(a, b).replace(name, "").replace(/;\s*$/, ""))();
 const MODELS = val("export const MODELS = [", "// auxiliary files", "export const MODELS = ");
@@ -29,6 +29,6 @@ const NAMES = val("export const NAMES = {", "// tinylid language", "export const
 if (!Array.isArray(MODELS) || MODELS.length < 30 || !Object.keys(MODEL_OF).length) throw new Error("manifest parse failed");
 write("desktop/models.json", JSON.stringify({ models: MODELS, aux: AUX, known_sha256: KNOWN, model_of: MODEL_OF, src: SRC, codes: CODES, names: NAMES }, null, 1) + "\n");
 // ---- shared UI modules (byte-identical copies) ----
-for (const [from, to] of [["js/transcript.js", "desktop/ui/shared/transcript.js"], ["js/i18n.js", "desktop/ui/shared/i18n.js"], ["css/app.css", "desktop/ui/shared/app.css"], ["desktop/src-tauri/icons/icon.png", "desktop/ui/icons/icon.png"]])
+for (const [from, to] of [["app/js/transcript.js", "desktop/ui/shared/transcript.js"], ["app/js/i18n.js", "desktop/ui/shared/i18n.js"], ["app/css/app.css", "desktop/ui/shared/app.css"], ["desktop/src-tauri/icons/icon.png", "desktop/ui/icons/icon.png"]])
   write(to, fs.readFileSync(path.join(root, from)));
 if (stale) { console.error(`\n${stale} file(s) out of date: run \`node desktop/sync.js\` and commit.`); process.exit(1); }

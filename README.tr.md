@@ -4,7 +4,7 @@
 
 **Talky**, konuşmayı tamamen cihazınızın üzerinde yazıya döker. Açık kaynak [TinyASR](https://github.com/dkaraush/tinyasr) motorunun (Apache-2.0) WebAssembly sürümünü tarayıcınızda çalıştırır: hiçbir ses, metin veya kişisel veri bilgisayarınızdan ayrılmaz.
 
-**Canlı:** **https://talky.kanar.ir/** · Cloudflare Pages aynası: https://talky-ddm.pages.dev/
+**İndirme sayfası:** **https://talky.kanar.ir/** (Windows ve Linux için masaüstü uygulaması) · Sürümler: https://github.com/Amirmpm/Talky/releases
 
 | | |
 |---|---|
@@ -39,7 +39,7 @@ Talky, resmî TinyASR web demosuyla birebir aynı WebAssembly ikililerini ve wor
 
 ## Kullanım
 
-1. https://talky.kanar.ir/ adresini açın ve konuşulan dili seçin (veya *Otomatik algıla*'yı bırakın). Dil paketi (~35 MB) bir kez indirilir ve saklanmadan önce doğrulanır.
+1. Sisteminize uygun yükleyiciyi https://talky.kanar.ir/ adresinden indirip kurun, ardından konuşulan dili seçin (veya *Otomatik algıla*'yı bırakın). Dil paketi (~35 MB) bir kez indirilir ve saklanmadan önce doğrulanır.
 2. **Kaydı başlat**'a (veya `R`) basın ve konuşun. Durdurmak için yeniden basın. `P` duraklatır.
 3. Kaydın o bölümünü dinlemek için metindeki herhangi bir sözcüğe tıklayın.
 4. Araç çubuğundan metni düzenleyin, kopyalayın, paylaşın veya dışa aktarın.

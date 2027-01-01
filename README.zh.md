@@ -4,7 +4,7 @@
 
 **Talky** 完全在您的设备上把语音转换成文字。它基于开源引擎 [TinyASR](https://github.com/dkaraush/tinyasr)（Apache-2.0），在浏览器中运行其 WebAssembly 版本：任何音频、文字和个人数据都不会离开您的电脑。
 
-**在线使用：** **https://talky.kanar.ir/** · Cloudflare Pages 镜像：https://talky-ddm.pages.dev/
+**下载页：** **https://talky.kanar.ir/**（Windows 和 Linux 的桌面版）· 发布：https://github.com/Amirmpm/Talky/releases
 
 | | |
 |---|---|
@@ -39,7 +39,7 @@ Talky 使用的 WebAssembly 二进制文件和 worker 脚本与官方 TinyASR �
 
 ## 使用方法
 
-1. 打开 https://talky.kanar.ir/，选择口语语言（或保留*自动检测*）。语言包（约 35 MB）只下载一次，并在保存前校验。
+1. 从 https://talky.kanar.ir/ 下载适合您系统的安装程序并安装，然后选择口语语言（或保留*自动检测*）。语言包（约 35 MB）只下载一次，并在保存前校验。
 2. 点击**开始录音**（或按 `R`）并开始说话。再次点击即可停止。`P` 暂停。
 3. 点击转写文本中的任意单词，即可听到录音中对应的片段。
 4. 在工具栏中编辑、复制、分享或导出文本。

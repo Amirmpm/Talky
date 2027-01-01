@@ -1,15 +1,17 @@
 name: Web CI
-# Web app checks that need no secrets: the engine-parity diff against upstream and a syntax check of the app modules.
+# Checks that need no secrets: the download page at the root (headless Chromium against the local test server),
+# the browser app under app/ (a syntax check of its modules, the microphone resampler, the build stamp, the
+# shared copies of the desktop UI) and the engine-parity diff against upstream.
 on:
   push:
     branches: [main]
-    paths: ["js/**", "css/**", "index.html", "tests/**", ".github/workflows/ci-web.yml"]
+    paths: ["app/**", "assets/**", "index.html", "sw.js", "_headers", "serve.py", "desktop/sync.js", "tests/web/**", ".github/workflows/ci-web.yml"]
   workflow_dispatch:
 jobs:
   web:
     # the repository variable CI_RUNNER_LINUX switches to a self-hosted runner when GitHub-hosted jobs are queued
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LINUX || '"ubuntu-24.04"') }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: "Checkout (manual: the repository uses the SHA-256 object format, which actions/checkout cannot fetch)"
         env:
@@ -27,24 +29,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax check of app modules
-        run: for f in js/*.js; do node --check "$f"; done
+      - name: Syntax check of the app modules and the service workers
+        run: |
+          for f in app/js/*.js sw.js app/sw.js; do node --check "$f"; done
       - name: "Microphone resampler: no fold-over above 8 kHz, the voice band kept"
         run: node tests/web/t_resample.mjs
       - name: "The page's build stamp equals version.json's (the update notice compares the two)"
         run: |
-          page="$(grep -o 'name="talky-build" content="[^"]*"' index.html | sed 's/.*content="//; s/"$//')"
-          file="$(python3 -c 'import json; print(json.load(open("version.json"))["build"])')"
+          page="$(grep -o 'name="talky-build" content="[^"]*"' app/index.html | sed 's/.*content="//; s/"$//')"
+          file="$(python3 -c 'import json; print(json.load(open("app/version.json"))["build"])')"
           echo "page: $page · version.json: $file"
           test -n "$page" && test "$page" = "$file"
       - name: desktop copies of the shared modules are in sync
         run: node desktop/sync.js --check
+      - name: "Download page: headless Chromium against the local server (OS detection, release links, fallbacks, service-worker cleanup, Content-Security-Policy)"
+        run: |
+          python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
+          python3 serve.py 8766 &
+          sleep 2
+          python3 tests/web/t_landing.py http://127.0.0.1:8766/
       - name: Engine blocks are byte-identical to upstream (except the documented Talky additions)
         run: |
           python3 - <<'PY'
           import re, urllib.request, sys, difflib
           up = urllib.request.urlopen("https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f2/web/index.html", timeout=60).read().decode("utf-8")  # the pinned revision
-          src = open("index.html", encoding="utf-8").read()
+          src = open("app/index.html", encoding="utf-8").read()
           def blocks(s):
               return {m.group(1): m.group(2) for m in re.finditer(r'<script id="([a-z-]+)" type="text/plain">\n(.*?)</script>', s, re.S)}
           a, b = blocks(src), blocks(up)
