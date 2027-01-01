@@ -28,9 +28,9 @@ const S = {
     checking: "در حال بررسی…", unverified: "بدون هش مرجع", corrupted: "ناسالم", auxTitle: "فایل‌های کمکی (تشخیص زبان، نقطه‌گذاری، VAD)", purge: "حذف همهٔ مدل‌ها",
     source: "منبع: Hugging Face، سپس GitHub Pages (رسمی TinyASR)", settingsTitle: "تنظیمات", settingsSub: "همه‌چیز فقط روی همین دستگاه ذخیره می‌شود.",
     studioTitle: "استودیو صدا", studioSub: "تمام پردازش‌ها به‌صورت کاملاً محلی روی دستگاه شما انجام می‌شود.",
-    fileTitle: "پیاده‌سازی فایل", fileSub: "تبدیل فایل صوتی دستگاه شما به متن تعاملی، کاملاً آفلاین.",
+    fileTitle: "پیاده‌سازی فایل", fileSub: "تبدیل فایل صوتی یا ویدیویی دستگاه شما به متن تعاملی، کاملاً آفلاین.",
     langLabel: "زبان گفتار", langAuto: "تشخیص خودکار (tinylid)", langHint: "در هر ضبط یک زبان تشخیص داده می‌شود.",
-    confirmYes: "تأیید", undo: "واگرد", followOn: "اسکرول خودکار روشن است", followOff: "اسکرول خودکار خاموش است",
+    confirmYes: "تأیید", undo: "واگرد", openFailed: "باز کردن پوشه ممکن نشد", replace: "جایگزینی", studioReplaced: "متن در استودیو جایگزین شد", confirmReplaceStudio: "استودیو همین حالا یک متن دارد ({n} کلمه). با این متن جایگزین شود؟", followOn: "اسکرول خودکار روشن است", followOff: "اسکرول خودکار خاموش است",
     mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updManual: "بررسی دستی به‌روزرسانی", updManualHint: "همین حالا از GitHub پرسیده می‌شود نسخهٔ جدیدتری هست یا نه", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updUpdateNow: "همین حالا به‌روزرسانی کن", updCheckAgain: "دوباره بررسی کن", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه", updNoRelease: "نسخهٔ جدیدی پیدا نشد",
     finalPass: "دقت بالاتر (beam 4)", finalPassHint: "کمی کندتر؛ متن نهایی را با زمینهٔ کامل دوباره رمزگشایی می‌کند.",
     holdKey: "میان‌بر «نگه‌دار برای ضبط»", holdKeyHint: "سراسری، در همهٔ برنامه‌ها؛ رها کردن کلید ضبط را پایان می‌دهد.",
@@ -47,7 +47,7 @@ const S = {
     metaReady: "آماده دریافت متن", metaWords: "{n} · برای پخش روی کلمه بزنید", hold: "نگه‌داشتن", toggle: "شروع/توقف", off: "خاموش",
     folder: "پوشه", footLocal: "۱۰۰٪ محلی", footHint: "۱۰۰٪ لوکال — هیچ صدا یا متنی ارسال نمی‌شود",
     minimize: "کوچک‌کردن", maximize: "بزرگ‌کردن", restore: "بازگرداندن", closeWin: "بستن",
-    dropTitle: "فایل WAV را اینجا رها کنید یا برای انتخاب کلیک کنید", dropSub: "فایل‌های صوتی این دستگاه، کاملاً آفلاین پردازش می‌شوند",
+    dropTitle: "فایل صوتی یا ویدیویی را اینجا رها کنید یا برای انتخاب کلیک کنید", dropSub: "فایل‌های صوتی و ویدیویی این دستگاه، کاملاً آفلاین پردازش می‌شوند",
     notWav: "فقط فایل WAV پذیرفته می‌شود", installed: "نصب‌شده", available: "قابل دریافت", nLangs: "{n} زبان",
     verLine: "Talky {v} · {platform} · موتور {e}",
     play: "پخش", pausePlay: "توقف موقت", langCount: "{n} زبان",
@@ -86,9 +86,9 @@ const S = {
     checking: "Checking…", unverified: "No reference hash", corrupted: "Damaged", auxTitle: "Auxiliary files (language ID, punctuation, VAD)", purge: "Remove all models",
     source: "Sources: Hugging Face, then GitHub Pages (official TinyASR)", settingsTitle: "Settings", settingsSub: "All preferences stay safely on this device.",
     studioTitle: "Voice Studio", studioSub: "Everything runs locally on your device.",
-    fileTitle: "Transcribe File", fileSub: "Convert a WAV file from this device into clickable text, 100% offline.",
+    fileTitle: "Transcribe File", fileSub: "Turn an audio or video file from this device into clickable text, 100% offline.",
     langLabel: "Spoken language", langAuto: "Auto-detect (tinylid)", langHint: "One language is recognised per recording.",
-    confirmYes: "Confirm", undo: "Undo", followOn: "Auto-scroll is on", followOff: "Auto-scroll is off",
+    confirmYes: "Confirm", undo: "Undo", openFailed: "The folder could not be opened", replace: "Replace", studioReplaced: "The Studio now shows this text", confirmReplaceStudio: "The Studio already has a text ({n} words). Replace it with this one?", followOn: "Auto-scroll is on", followOff: "Auto-scroll is off",
     mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updManual: "Check for updates now", updManualHint: "GitHub is asked right away whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updUpdateNow: "Update now", updCheckAgain: "Check again", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version", updNoRelease: "No new version was found",
     finalPass: "Higher-accuracy (beam 4)", finalPassHint: "Slightly slower; re-decodes the final text with full context.",
     holdKey: "Hold-to-record", holdKeyHint: "Global shortcut in every app; releasing the key ends the recording.",
@@ -105,7 +105,7 @@ const S = {
     metaReady: "Ready for transcript", metaWords: "{n} · click a word to play", hold: "Hold", toggle: "Toggle", off: "Off",
     folder: "Folder", footLocal: "100% local", footHint: "100% local — no audio or text ever leaves this device",
     minimize: "Minimize", maximize: "Maximize", restore: "Restore", closeWin: "Close",
-    dropTitle: "Drop a WAV file here, or click to choose one", dropSub: "Audio files from this device, decoded 100% offline",
+    dropTitle: "Drop an audio or video file here, or click to choose one", dropSub: "Audio and video files from this device, decoded 100% offline",
     notWav: "Only WAV files can be transcribed", installed: "Installed", available: "Available", nLangs: "{n} languages",
     verLine: "Talky {v} · {platform} · engine {e}",
     play: "Play", pausePlay: "Pause",
@@ -144,9 +144,9 @@ const S = {
     checking: "Проверка…", unverified: "Нет эталонного хеша", corrupted: "Повреждён", auxTitle: "Вспомогательные файлы (определение языка, пунктуация, VAD)", purge: "Удалить все модели",
     source: "Источники: Hugging Face, затем GitHub Pages (официальный TinyASR)", settingsTitle: "Настройки", settingsSub: "Все настройки хранятся только на этом устройстве.",
     studioTitle: "Голосовая студия", studioSub: "Всё обрабатывается локально на вашем устройстве.",
-    fileTitle: "Распознавание файла", fileSub: "Превратите WAV-файл с этого устройства в интерактивный текст — полностью офлайн.",
+    fileTitle: "Распознавание файла", fileSub: "Превратите аудио- или видеофайл с этого устройства в интерактивный текст — полностью офлайн.",
     langLabel: "Язык речи", langAuto: "Автоопределение (tinylid)", langHint: "На каждую запись распознаётся один язык.",
-    confirmYes: "Подтвердить", undo: "Отменить", followOn: "Автопрокрутка включена", followOff: "Автопрокрутка выключена",
+    confirmYes: "Подтвердить", undo: "Отменить", openFailed: "Не удалось открыть папку", replace: "Заменить", studioReplaced: "В студии теперь этот текст", confirmReplaceStudio: "В студии уже есть текст ({n} слов). Заменить его этим?", followOn: "Автопрокрутка включена", followOff: "Автопрокрутка выключена",
     mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updManual: "Проверить обновления сейчас", updManualHint: "GitHub сразу спрашивается, есть ли более новая версия", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updUpdateNow: "Обновить сейчас", updCheckAgain: "Проверить ещё раз", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия", updNoRelease: "Новая версия не найдена",
     finalPass: "Выше точность (beam 4)", finalPassHint: "Чуть медленнее; повторно распознаёт итоговый текст с полным контекстом.",
     holdKey: "Удерживать для записи", holdKeyHint: "Глобальная горячая клавиша в любом приложении; отпускание клавиши завершает запись.",
@@ -163,7 +163,7 @@ const S = {
     metaReady: "Готово к распознаванию", metaWords: "{n} · нажмите на слово для воспроизведения", hold: "Удерживать", toggle: "Старт/стоп", off: "Выкл.",
     folder: "Папка", footLocal: "100% локально", footHint: "100% локально — ни звук, ни текст не покидают это устройство",
     minimize: "Свернуть", maximize: "Развернуть", restore: "Восстановить", closeWin: "Закрыть",
-    dropTitle: "Перетащите сюда WAV-файл или нажмите, чтобы выбрать", dropSub: "Аудиофайлы с этого устройства обрабатываются на 100% офлайн",
+    dropTitle: "Перетащите сюда аудио- или видеофайл или нажмите, чтобы выбрать", dropSub: "Аудио- и видеофайлы с этого устройства обрабатываются на 100% офлайн",
     notWav: "Распознаются только WAV-файлы", installed: "Установлено", available: "Доступно", nLangs: "Языков: {n}",
     verLine: "Talky {v} · {platform} · движок {e}",
     play: "Воспроизвести", pausePlay: "Пауза",
@@ -218,7 +218,7 @@ Object.assign(S.fa, {
   minLen: "حداقل طول ضبطِ ذخیره‌شده", minLenHint: "ضبط‌های کوتاه‌تر ذخیره نمی‌شوند؛ ۰ یعنی همه.", unitMin: "دقیقه", unitSec: "ثانیه",
   autoDelete: "حذف خودکار ویس‌های قدیمی", autoDeleteHint: "ویس‌های قدیمی‌تر از این مدت از پوشهٔ ویس‌ها پاک می‌شوند.", daysOff: "هرگز", daysN: "{n} روز",
   textsDir: "پوشهٔ متن‌ها", textsDirHint: "متن‌های دکمهٔ «ذخیره» و زیرنویس‌های SRT اینجا نوشته می‌شوند.",
-  insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن در همان برنامه‌ای که در آن کار می‌کنید تایپ می‌شود و هر اصلاحی که در متن این برنامه انجام شود در آنجا هم اعمال می‌شود؛ در پایان، متن هر دو یکسان است. اگر ضبط از این پنجره شروع شود، پنجره کنار می‌رود تا کلیدها به برنامهٔ شما برسد (نوار شناور، وضعیت ضبط را نشان می‌دهد).",
+  insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن در همان برنامه‌ای که در آن کار می‌کنید تایپ می‌شود و هر اصلاحی که در متن این برنامه انجام شود در آنجا هم اعمال می‌شود؛ در پایان، متن هر دو یکسان است. اگر ضبط از این پنجره شروع شود، پنجره تا پایان ضبط کنار می‌رود تا کلیدها به برنامهٔ شما برسد (نوار شناور، وضعیت ضبط را نشان می‌دهد) و بعد از پایان ضبط برمی‌گردد.",
   insertChars: "کاراکتر به کاراکتر", insertCharsHint: "متن نویس‌شده را حرف‌به‌حرف با مکث کوتاه تایپ می‌کند؛ برای برنامه‌هایی که تایپ سریع را نمی‌پذیرند.",
   exportAs: "ذخیره به‌صورت…", fmtTxt: "متن ساده (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON با زمان‌بندی کلمات", fmtSrt: "زیرنویس SRT", fmtVtt: "زیرنویس VTT", copyTimed: "کپی با زمان‌بندی",
   allLangs: "همهٔ زبان‌ها",
@@ -279,7 +279,7 @@ Object.assign(S.en, {
   minLen: "Minimum length of a kept recording", minLenHint: "Shorter recordings are not kept; 0 keeps every one.", unitMin: "minutes", unitSec: "seconds",
   autoDelete: "Delete old recordings automatically", autoDeleteHint: "Recordings older than this are removed from the Voices folder.", daysOff: "Never", daysN: "{n} days",
   textsDir: "Texts folder", textsDirHint: "The Save button's texts and the SRT subtitles are written here.",
-  insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the app you are working in while you speak, and every correction made to the text here is made there too, so both are the same at the end. A recording started from this window hides it, so that the keys reach your app (the floating bar shows the recording).",
+  insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the app you are working in while you speak, and every correction made to the text here is made there too, so both are the same at the end. A recording started from this window hides it while you speak, so that the keys reach your app (the floating bar shows the recording), and brings it back when the recording ends.",
   insertChars: "Character by character", insertCharsHint: "Types the finished text letter by letter with a short pause, for apps that drop fast input.",
   exportAs: "Save as…", fmtTxt: "Plain text (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON with word timings", fmtSrt: "SRT subtitles", fmtVtt: "VTT subtitles", copyTimed: "Copy with time stamps",
   allLangs: "All languages",
@@ -340,7 +340,7 @@ Object.assign(S.ru, {
   minLen: "Минимальная длина сохраняемой записи", minLenHint: "Более короткие записи не сохраняются; 0 — сохранять все.", unitMin: "минут", unitSec: "секунд",
   autoDelete: "Удалять старые записи автоматически", autoDeleteHint: "Записи старше этого срока удаляются из папки записей.", daysOff: "Никогда", daysN: "{n} дн.",
   textsDir: "Папка текстов", textsDirHint: "Тексты кнопки «Сохранить» и субтитры SRT записываются сюда.",
-  insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в приложение, в котором вы работаете, пока вы говорите, и каждое исправление текста здесь повторяется там, поэтому в конце оба текста совпадают. Если запись начата из этого окна, оно скрывается, чтобы клавиши попадали в ваше приложение (плавающая панель показывает запись).",
+  insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в приложение, в котором вы работаете, пока вы говорите, и каждое исправление текста здесь повторяется там, поэтому в конце оба текста совпадают. Если запись начата из этого окна, оно скрывается, пока вы говорите, чтобы клавиши попадали в ваше приложение (плавающая панель показывает запись), и возвращается после окончания записи.",
   insertChars: "Посимвольно", insertCharsHint: "Печатает готовый текст по одному знаку с короткой паузой — для программ, которые теряют быстрый ввод.",
   exportAs: "Сохранить как…", fmtTxt: "Обычный текст (TXT)", fmtMd: "Markdown", fmtDocx: "Word (DOCX)", fmtJson: "JSON с временем слов", fmtSrt: "Субтитры SRT", fmtVtt: "Субтитры VTT", copyTimed: "Копировать с отметками времени",
   allLangs: "Все языки",
@@ -415,10 +415,10 @@ window.addEventListener("error", ev => toast(String(ev.message || ev.error || "e
 window.addEventListener("unhandledrejection", ev => toast(String(ev.reason?.message || ev.reason || "error"), true));
 // a question with two answers, in the app's own look: `await askConfirm(text)` is true on Confirm
 let confirmDone = null;
-function askConfirm(text) {
+function askConfirm(text, yesLabel = T.confirmYes) {
   return new Promise(resolve => {
     const dlg = $("confirmDlg"), yes = $("confirmYes"), no = $("confirmNo");
-    $("confirmText").textContent = text; yes.textContent = T.confirmYes; no.textContent = T.cancel;
+    $("confirmText").textContent = text; yes.textContent = yesLabel; no.textContent = T.cancel;
     dlg.classList.add("open"); dlg.setAttribute("aria-hidden", "false");
     confirmDone = ok => { confirmDone = null; dlg.classList.remove("open"); dlg.setAttribute("aria-hidden", "true"); resolve(ok); };
     no.focus();
@@ -1115,21 +1115,61 @@ function parseCueTime(s) {
   return Math.round(sec * 1000) / 1000;
 }
 /** Groups timed words into cues of at most `maxChars` characters and `maxSecs` seconds (a pause starts a new cue). */
+/** The words as subtitle lines. A sentence that ended with its full stop ends a line; inside a sentence
+ *  the line grows up to the limits (characters, seconds, a pause of 1.2 s), and the last piece of such a
+ *  sentence never keeps fewer than three words (it joins the piece before it); a short sentence of one or
+ *  two words shares the line with the next one when that stays within the limits; a line-break mark ends
+ *  a line. Text without any full stop keeps the plain limits. */
 function buildCues(words, maxChars = 42, maxSecs = 6) {
-  const cues = []; let cur = null;
+  const cue = g => {
+    let text = "";
+    for (const w of g) text += (text && !w.join ? " " : "") + (w.text || "");
+    return { start: +g[0].start || 0, end: Math.max(...g.map(w => +w.end || 0)), text, n: g.length };
+  };
+  const joinable = (c, w) => {
+    const start = +w.start || 0, end = +w.end || 0;
+    return c.text.length + 1 + (w.text || "").length <= maxChars && end - c.start <= maxSecs && start - c.end <= 1.2;
+  };
+  const add = (c, w) => { c.text += (w.join ? "" : " ") + (w.text || ""); c.end = Math.max(c.end, +w.end || 0); c.n++; };
+  // the pieces of one sentence under the limits (`complete`: the sentence ended with its full stop)
+  const pack = (g, complete) => {
+    const pieces = []; let cur = null;
+    for (const w of g) {
+      if (cur && joinable(cur, w)) add(cur, w);
+      else { if (cur) pieces.push(cur); cur = { start: +w.start || 0, end: +w.end || 0, text: w.text || "", n: 1 }; }
+    }
+    if (cur) pieces.push(cur);
+    if (complete && pieces.length > 1 && pieces[pieces.length - 1].n < 3) { // an orphan of one or two words joins the piece before
+      const last = pieces.pop();
+      add(pieces[pieces.length - 1], { text: last.text, end: last.end });
+      pieces[pieces.length - 1].n += last.n - 1;
+    }
+    return pieces;
+  };
+  // a sentence of one or two words waits for the next one: they share a line when it stays within the limits
+  const cues = []; let group = [], broke = false, pending = null, complete = false;
+  const flush = () => {
+    if (pending) {
+      const both = group.length ? cue([...pending, ...group]) : null;
+      if (!broke && both && both.text.length <= maxChars && both.end - both.start <= maxSecs && (+group[0].start || 0) - (+pending[pending.length - 1].end || 0) <= 1.2) group = [...pending, ...group];
+      else cues.push(cue(pending));
+      pending = null;
+    }
+    if (group.length) {
+      if (!broke && complete && group.length <= 2) pending = group;
+      else for (const piece of pack(group, complete)) cues.push(piece);
+    }
+    if (pending && (broke || !complete)) { cues.push(cue(pending)); pending = null; }
+    broke = false; complete = false; group = [];
+  };
   for (const w of words || []) {
     const text = w.text || "";
-    if (text === "\n" || text === "\n\n") { if (cur) { cues.push(cur); cur = null; } continue; }
-    const start = +w.start || 0, end = +w.end || start;
+    if (text === "\n" || text === "\n\n") { broke = true; flush(); continue; }
     if (!text.trim()) continue;
-    if (cur && cur.text.length + 1 + text.length <= maxChars && end - cur.start <= maxSecs && start - cur.end <= 1.2) {
-      cur.text += (w.join ? "" : " ") + text; cur.end = Math.max(cur.end, end); cur.n++;
-    } else {
-      if (cur) cues.push(cur);
-      cur = { start, end, text, n: 1 };
-    }
+    group.push(w);
+    if (/[.!?…]$/.test(text.trim()) && !w.join) { complete = true; flush(); }
   }
-  if (cur) cues.push(cur);
+  flush();
   return cues;
 }
 const srtOf = cues => cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join("\n");
@@ -1648,7 +1688,7 @@ $("voiceDelBtn").addEventListener("click", async () => {
   if (!voiceSel.size || !(await askConfirm(t("confirmDelVoices", { n: fmt(voiceSel.size) })))) return;
   try { await invoke("delete_recordings", { paths: [...voiceSel] }); voiceSel = new Set(); await refreshVoices(); } catch (e) { toast(String(e), true); }
 });
-$("voiceOpenBtn").addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
+$("voiceOpenBtn").addEventListener("click", () => invoke("open_recordings").catch(e => toast(`${T.openFailed}: ${e}`, true)));
 $("voicePlayBtn").addEventListener("click", () => { if (voiceNow) playVoice(voiceNow); });
 $("voiceTxtBtn").addEventListener("click", async () => { if (voiceNow) { const p = voiceNow; await transcribeFile(p); showView("studio"); } });
 // ---- the Texts view: the texts Save wrote and the SRT subtitles: search, star, label, open, load, delete ----
@@ -1682,7 +1722,7 @@ function paintTexts() {
 $("textList").addEventListener("click", async ev => {
   const sel = ev.target.closest("[data-tsel]"); if (sel) { sel.checked ? textSel.add(sel.dataset.tsel) : textSel.delete(sel.dataset.tsel); paintTexts(); return; }
   const star = ev.target.closest("[data-tstar]"); if (star) { const t = texts.find(x => x.path === star.dataset.tstar); if (!t) return; t.star = !t.star; try { await invoke("lib_set", { path: t.path, patch: { star: t.star } }); } catch (e) { toast(String(e), true); } paintTexts(); return; }
-  const open = ev.target.closest("[data-topen]"); if (open) { invoke("open_text", { path: open.dataset.topen }).catch(e => toast(String(e), true)); return; }
+  const open = ev.target.closest("[data-topen]"); if (open) { invoke("open_text", { path: open.dataset.topen }).catch(e => toast(`${T.openFailed}: ${e}`, true)); return; }
   const load = ev.target.closest("[data-tload]"); if (load) { await loadTextIntoStudio(load.dataset.tload); }
 });
 $("textList").addEventListener("change", ev => {
@@ -1700,15 +1740,24 @@ $("textDelBtn").addEventListener("click", async () => {
   if (!textSel.size || !(await askConfirm(t("confirmDelTexts", { n: fmt(textSel.size) })))) return;
   try { await invoke("delete_texts", { paths: [...textSel] }); textSel = new Set(); await refreshTexts(); } catch (e) { toast(String(e), true); }
 });
-$("textOpenBtn").addEventListener("click", () => invoke("open_texts").catch(e => toast(String(e), true)));
+$("textOpenBtn").addEventListener("click", () => invoke("open_texts").catch(e => toast(`${T.openFailed}: ${e}`, true)));
 /** A saved text comes back into the Studio as one paragraph of plain text (editable like any other). */
 async function loadTextIntoStudio(path) {
   try {
     const text = await invoke("read_text", { path });
     if (!text.trim()) { toast(T.nothing, true); return; }
+    // the text takes the Studio's place; a transcript already there is asked about first and can come back (Undo)
+    if (hasText() && !(await askConfirm(t("confirmReplaceStudio", { n: wordsLabel(transcript.wordCount()) }), T.replace))) return;
+    const prevParas = transcript.paras, prevRecId = recId, prevMeta = lastMeta;
+    const replaced = hasText();
+    transcript.clear();
     transcript.newParagraph({ lang: lastMeta.lang || "", modelFile: null, audio: null, durSec: 0, edited: true, text });
-    view.rebuild(); updateCount(); updateEmpty(); lastMeta = { lang: lastMeta.lang || "", dur: 0 }; paintMeta();
+    view.rebuild(); recId = 0; player.stop(); updateCount(); updateEmpty(); lastMeta = { lang: lastMeta.lang || "", dur: 0 }; paintMeta();
     showView("studio"); followText(); setPill("", () => T.idle);
+    if (replaced) toast(T.studioReplaced, false, () => {
+      transcript.paras = prevParas; recId = prevRecId; lastMeta = prevMeta;
+      view.rebuild(); updateCount(); updateEmpty(); paintMeta(); followText();
+    });
   } catch (e) { toast(String(e), true); }
 }
 // a short sound (Web Audio, nothing is loaded) when a recording starts and ends
@@ -1951,7 +2000,7 @@ function renderSettings() {
     save({ voiceCmdPhrases: phrases });
   }));
   body.querySelector("#cmdResetBtn")?.addEventListener("click", () => save({ voiceCmdPhrases: {} }));
-  body.querySelector("#txtOpenBtn")?.addEventListener("click", () => invoke("open_texts").catch(e => toast(String(e), true)));
+  body.querySelector("#txtOpenBtn")?.addEventListener("click", () => invoke("open_texts").catch(e => toast(`${T.openFailed}: ${e}`, true)));
   body.querySelector("#captionsShowBtn")?.addEventListener("click", async () => { try { await invoke("captions_toggle"); } catch (e) { toast(String(e), true); } });
   const askPin = (title, current) => askText(title, current ? T.pinCurrent : T.pinNew, "", true);
   body.querySelector("#pinSetBtn")?.addEventListener("click", async () => {
@@ -1985,7 +2034,7 @@ function renderSettings() {
   const now = body.querySelector("#updNow");
   if (now) now.addEventListener("click", () => { const a = updAction(); if (a.run) a.run().catch(e => toast(String(e), true)); });
   body.querySelector("#openWizardBtn")?.addEventListener("click", openWizard);
-  body.querySelector("#recOpenBtn")?.addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
+  body.querySelector("#recOpenBtn")?.addEventListener("click", () => invoke("open_recordings").catch(e => toast(`${T.openFailed}: ${e}`, true)));
   body.querySelector("#recChangeBtn")?.addEventListener("click", async () => {
     try {
       const dir = await dialog.open({ directory: true, multiple: false, defaultPath: st.recordingsDir || undefined });
@@ -2188,7 +2237,14 @@ async function exportAs(fmt) {
       content = JSON.stringify({ created: d.toISOString(), text, paragraphs: transcript.paras.map(p => ({ lang: p.lang || "", text: transcript.paraText(p).trim(), words: (p.words || []).filter(w => w.text && w.text.trim()).map(w => ({ text: w.text, start: +w.start || 0, end: +w.end || 0 })) })).filter(p => p.text) }, null, 1);
     } else if (fmt === "srt") { ext = "srt"; content = srtOf(timedCues()); }
     else if (fmt === "vtt") { ext = "vtt"; content = vttOf(timedCues()); }
-    else if (fmt === "md") { ext = "md"; }
+    else if (fmt === "md") {
+      // a document: its first sentence as the title, then the paragraphs
+      ext = "md";
+      const paras = transcript.paras.map(p => transcript.paraText(p).trim()).filter(Boolean);
+      const sentence = (paras[0] || "").match(/^.*?[.!?…](?:\s|$)/);
+      const title = ((sentence ? sentence[0] : paras[0] || "").trim().slice(0, 80)) || "Talky";
+      content = `# ${title}\n\n${paras.join("\n\n")}\n`;
+    }
     await saveText(content, ext, null, lang);
     toast(T.savedIn, false, () => showView("texts"), T.showTexts);
   } catch (e) { toast(String(e), true); }

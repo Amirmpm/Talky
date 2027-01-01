@@ -65,6 +65,9 @@ pub struct AppState {
     pub next_id: AtomicU64,
     /// the running session was started from outside the window (a global shortcut or the tray), so the
     /// user is working in another app and the transcript belongs there
+    /// the main window hid itself for a live-typing recording that began inside it: it comes back when
+    /// the recording ends
+    pub stepped_aside: AtomicBool,
     pub hotkey_session: AtomicBool,
     /// the transcript of the session that just ended is being typed into the user's app
     pub insert_planned: AtomicBool,
@@ -121,6 +124,7 @@ pub fn new_state() -> AppState {
         last: Mutex::new(Last { lang: "en".into(), ..Default::default() }),
         next_id: AtomicU64::new(1),
         hotkey_session: AtomicBool::new(false),
+        stepped_aside: AtomicBool::new(false),
         insert_planned: AtomicBool::new(false),
         mic_test: Mutex::new(None),
         update: crate::update::UpdateState::default(),

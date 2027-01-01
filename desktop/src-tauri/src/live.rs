@@ -185,6 +185,9 @@ impl Cmd {
 
 }
 
+/// The signs a recogniser writes at the end of a word: one that was said replaces them.
+const SIGN_CHARS: [char; 9] = ['.', ',', '!', '?', ':', ';', '،', '…', '؛'];
+
 /// The phrases of the session's language (English for any other), with the user's replacements.
 pub struct Commands {
     lang: String,
@@ -417,15 +420,18 @@ impl Commands {
                 words.splice(i..i + k, [mark(if cmd == Cmd::Newline { "\n" } else { "\n\n" })]);
             }
             _ => {
-                // the sign goes on the word before the command (not on a line break)
+                // the sign goes on the word before the command (not on a line break); a sign the
+                // recogniser already wrote there gives way to the one that was said
                 let sign = cmd.sign(lang).unwrap_or(".");
                 words.drain(i..i + k);
-                let attach = if i > 0 { words.get_mut(i - 1) } else { None }
-                    .filter(|w| !is_mark(text_of(w)) && !text_of(w).ends_with(sign) && text_of(w) != sign);
-                match attach {
+                let last = if i > 0 { words.get_mut(i - 1) } else { None };
+                match last.filter(|w| !is_mark(text_of(w))) {
                     Some(last) => {
                         let t = text_of(last).to_string();
-                        last["text"] = Value::String(format!("{t}{sign}"));
+                        let bare = t.trim_end_matches(|c: char| SIGN_CHARS.contains(&c));
+                        if bare.len() == t.len() || !bare.is_empty() {
+                            last["text"] = Value::String(format!("{bare}{sign}"));
+                        }
                     }
                     None => {
                         let already = i > 0 && words.get(i - 1).map(|w| text_of(w).ends_with(sign) || text_of(w) == sign).unwrap_or(false);
@@ -481,7 +487,7 @@ impl Commands {
             let command = self.command_at(words, &texts, cut).filter(|(k, _)| cut + k == n);
             let custom = self.custom_at(&texts, cut).filter(|(k, _)| cut + k == n);
             match (command, custom) {
-                (Some((k, cmd)), Some((ck, written))) if ck > k => {
+                (Some((k, _cmd)), Some((ck, written))) if ck > k => {
                     let now = words[cut]["end"].as_f64().unwrap_or(0.0);
                     let repl = Self::written_words(&written, now);
                     let act = Act::Said(written);
@@ -525,25 +531,6 @@ impl Commands {
         words.splice(i..i + k, repl);
     }
 
-    /// Joins the last word to the one before it when it is a sign ("سلام" + "؟" → "سلام؟").
-    fn join_last(words: &mut Vec<Value>) {
-        if words.len() < 2 {
-            return;
-        }
-        let last = words.pop().unwrap();
-        let sign = text_of(&last).to_string();
-        if let Some(prev) = words.last_mut() {
-            let t = text_of(prev).to_string();
-            if !is_mark(&t) {
-                prev["text"] = Value::String(format!("{t}{sign}"));
-            } else {
-                words.push(last);
-            }
-        } else {
-            words.push(last);
-        }
-    }
-
     /// The whole text at the end of a recording: commands and phrases anywhere (the same position rules),
     /// numbers as the setting says. Returns the commands, in order.
     pub fn apply_all(&self, numbers: &str, applied: &[(f64, Cmd)], words: &mut Vec<Value>) -> Vec<Cmd> {
@@ -561,7 +548,7 @@ impl Commands {
             });
             let custom = self.custom_at(&texts, i);
             match (command, custom) {
-                (Some((k, cmd)), Some((ck, written))) if ck > k => {
+                (Some((k, _cmd)), Some((ck, written))) if ck > k => {
                     let now = words[i]["end"].as_f64().unwrap_or(0.0);
                     let repl = Self::written_words(&written, now);
                     let inserted = repl.len();
@@ -759,6 +746,16 @@ mod tests {
         let mut words = vec![w("Hello,"), w("world,"), w("comma")];
         e.apply_all("", &[], &mut words);
         assert_eq!(crate::recorder::words_text(&words), "Hello, world,");
+        // the sign that was said replaces the one the recogniser guessed
+        let mut words = vec![w("Second"), w("line"), w("here,"), w("period")];
+        e.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Second line here.");
+        let mut words = vec![w("done..."), w("period"), w("Go"), w("on")];
+        e.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "done. Go on");
+        let mut words = vec![w("Really"), w("done."), w("question"), w("mark")];
+        e.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "Really done?");
     }
 
     #[test]

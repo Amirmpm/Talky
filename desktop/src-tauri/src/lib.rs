@@ -245,10 +245,12 @@ async fn start_recording(app: AppHandle, lang: Option<String>, tz: Option<i32>, 
     start_recording_sync(&app, lang)
 }
 
+
 /// Live typing sends its keys to the application that has the keyboard. A window of Talky's that has it
 /// (a recording started from the window, or the shortcut pressed while this window is active) would take
 /// the text itself — into its search field, onto its buttons — so it steps aside first, as it does before
-/// it inserts a finished transcript; the Flow Bar shows the recording.
+/// it inserts a finished transcript; the Flow Bar shows the recording, and the window comes back when the
+/// recording ends (`stepped_aside`).
 fn step_aside_for_live_typing(app: &AppHandle, from_window: bool) {
     let state = app.state::<AppState>();
     if state.settings.get().insert_mode != "live" {
@@ -262,11 +264,10 @@ fn step_aside_for_live_typing(app: &AppHandle, from_window: bool) {
     };
     if (from_window || focused) && w.is_visible().unwrap_or(false) {
         let _ = w.hide();
+        state.stepped_aside.store(true, Ordering::SeqCst);
     }
 }
 
-/// The recording thread's last message: the transcript becomes the "last transcript", the state returns to
-/// idle and the optional auto-insert runs.
 pub(crate) fn finish(app: &AppHandle, msg: Msg) {
     {
         // decided before the messages go out, so the Flow Bar can say whether the text will be inserted
@@ -430,6 +431,10 @@ fn on_stopped(app: &AppHandle, msg: &Msg) {
     update_tray(app);
     if planned {
         insert_last(app);
+    }
+    // the window that stepped aside for a live-typing recording comes back with the transcript
+    if state.stepped_aside.swap(false, Ordering::SeqCst) {
+        show_window(app.clone());
     }
 }
 
@@ -842,6 +847,7 @@ fn save_text(path: String, text: String) -> Result<(), String> {
 
 #[tauri::command]
 fn show_window(app: AppHandle) {
+    app.state::<AppState>().stepped_aside.store(false, Ordering::SeqCst); // shown by hand: nothing left to bring back
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
@@ -962,6 +968,33 @@ pub(crate) const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,ms
 // ---------------------------------------------------------------------------------------------
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Every command the window can call is registered: a command that is defined but left out of
+/// `generate_handler!` answers "Command … not found" only in the real app (the UI test mocks them all).
+#[cfg(test)]
+mod registration {
+    #[test]
+    fn every_command_of_lib_rs_is_registered() {
+        let src = include_str!("lib.rs");
+        // the needles are joined here so that this test's own source is not mistaken for the code it reads
+        let (attribute, handler) = (format!("#[tauri::{}]", "command"), ["tauri::generate_", "handler!["].concat());
+        let mut defined = Vec::new();
+        let mut rest = src;
+        while let Some(i) = rest.find(&attribute) {
+            let after = &rest[i + attribute.len()..];
+            let j = after.find("fn ").expect("a command attribute is followed by a function");
+            let name: String = after[j + 3..].chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            defined.push(name);
+            rest = after;
+        }
+        let list = src.split(&handler).nth(1).expect("the handler list").split(']').next().unwrap();
+        let registered: Vec<&str> = list.split(',').map(|t| t.trim().rsplit("::").next().unwrap().trim()).filter(|t| !t.is_empty()).collect();
+        for name in &defined {
+            assert!(registered.contains(&name.as_str()), "command {name} is defined but not registered");
+        }
+        assert!(defined.len() >= 30, "{} commands found", defined.len());
+    }
+}
+
 pub fn run() {
     let shortcut_plugin = tauri_plugin_global_shortcut::Builder::new().build();
     let builder = tauri::Builder::default()
@@ -980,7 +1013,7 @@ pub fn run() {
             get_state, set_settings, start_recording, stop_recording, transcribe_file, download_model,
             pause_download, cancel_download, insert_text, delete_model, delete_all_models, read_wav, save_text, mic_devices, mic_test_start, mic_test_stop, tray_menu::tray_action,
             list_recordings, delete_recordings, import_file, decode_file,
-            lib_set, list_texts, save_text_into, read_text, delete_texts, open_texts, open_text, test_drop_paths,
+            lib_set, list_texts, save_text_into, save_docx, read_text, delete_texts, open_texts, open_text, test_drop_paths,
             captions_geometry, captions_lang, captions_remember, captions_close, captions_toggle,
             lock_state, unlock, lock_now, set_pin, remove_pin, usage_stats,
             show_window, quit, open_recordings, update::update_check, update::update_download, update::update_install, update::update_open
