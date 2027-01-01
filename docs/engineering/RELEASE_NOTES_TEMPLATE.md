@@ -2,7 +2,7 @@
 
 Private, on-device speech to text built on the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine. No account; no audio or text ever leaves the device. The only network use is what you start — the model downloads — plus, in the desktop app, an optional once-a-day check for a newer version on GitHub (Settings → "Check for updates automatically").
 
-The web app needs no installation: <https://talky.kanar.ir/> (runs in the browser).
+Download page: <https://talky.kanar.ir/> — it offers the installer for the visitor's system; the files are in this release.
 
 ### Installers
 | Platform | File |
