@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 UI = os.path.join(ROOT, "desktop", "ui")
-PORT = 8768
+PORT = int(os.environ.get("UI_CHECK_PORT", "8768"))  # UI_CHECK_PORT=<n>: another checkout's run of this test may hold the default
 results = []
 
 
@@ -34,9 +34,113 @@ def shot(page, name):
 
 
 def badge_inside(page):
-    """the word and recordings counters lie inside their sidebar row (the shared sheet's absolute badge pulled them over the brand)"""
-    return page.evaluate("""() => ['count', 'voiceCount'].every(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect();
-      return r.width > 0 && r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1; })""")
+    """the word and recordings counters lie inside their sidebar row (the shared sheet's absolute badge pulled them over the brand); a counter with nothing to count is hidden"""
+    return page.evaluate("""() => { const shown = ['count', 'voiceCount'].map(id => document.getElementById(id)).filter(e => !e.classList.contains('hidden'));
+      return shown.length >= 1 && shown.every(e => { const r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect();
+        return r.width > 0 && r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1; }); }""")
+
+
+def ink_pixels(png):
+    """The spots where a PNG screenshot (8-bit grey, RGB or RGBA, not interlaced) differs from the colour of
+    its top-left corner: what the wizard's calligraphy drew on its card. [(x, y)] in pixels of the image.
+    Plain Python (zlib and the PNG filters), so that the test needs no image library."""
+    import struct, zlib
+    pos, idat, w, h, ct = 8, b"", 0, 0, 0
+    while pos < len(png):
+        ln, kind = struct.unpack(">I4s", png[pos:pos + 8]); data = png[pos + 8:pos + 8 + ln]
+        if kind == b"IHDR": w, h, _depth, ct = struct.unpack(">IIBB", data[:10])
+        elif kind == b"IDAT": idat += data
+        pos += 12 + ln
+    bpp = {0: 1, 2: 3, 4: 2, 6: 4}[ct]
+    ch = bpp - 1 if ct in (4, 6) else bpp  # the colour without the alpha
+    raw = zlib.decompress(idat); stride = w * bpp; prev = bytearray(stride); i = 0; px = []
+    for _ in range(h):
+        f = raw[i]; line = bytearray(raw[i + 1:i + 1 + stride]); i += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0; b = prev[x]; c = prev[x - bpp] if x >= bpp else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + ((a + b) >> 1)) & 255
+            elif f == 4:
+                p = a + b - c; pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        px.extend(tuple(line[k:k + ch]) for k in range(0, stride, bpp)); prev = line
+    bg = px[0]
+    spots = [(n % w, n // w) for n, p in enumerate(px) if sum(abs(p[c] - bg[c]) for c in range(ch)) > 60]
+    return spots, w, h
+
+
+def boxes_hit(a, b):
+    """whether two [left, top, right, bottom] boxes overlap"""
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def box_inside(a, b):
+    return a[0] >= b[0] - 0.6 and a[1] >= b[1] - 0.6 and a[2] <= b[2] + 0.6 and a[3] <= b[3] + 0.6
+
+
+RAIL_GEOMETRY = """() => { const r = el => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+  const items = [...document.querySelectorAll('.nav-stack .nav-item')];
+  const active = document.querySelector('.nav-item.active'), mark = getComputedStyle(active, '::before');
+  return { rtl: document.documentElement.dir === 'rtl',
+    items: items.map(it => ({ box: r(it), glyph: r(it.querySelector('svg')), title: it.title, label: it.getAttribute('aria-label'), view: it.dataset.view })),
+    toggle: r(document.getElementById('railToggle')), gaps: items.slice(1).map((it, i) => Math.round((r(it)[1] - r(items[i])[3]) * 10) / 10),
+    badges: ['count', 'voiceCount', 'textCount'].map(id => { const e = document.getElementById(id); return { id, shown: !e.classList.contains('hidden'), box: r(e), text: e.textContent, glyph: r(e.parentElement.querySelector('svg')) }; }),
+    sidebar: r(document.getElementById('sidebar')), mark: [mark.content, mark.width, mark.backgroundColor, mark.left, mark.right],
+    activeBg: getComputedStyle(active).backgroundColor, idleBg: getComputedStyle(document.querySelector('.nav-item:not(.active)')).backgroundColor }; }"""
+
+# what the sidebar's icons are called (the tooltips of the folded rail)
+SECTION_NAMES = {"en": {"studio": "Studio", "file": "Open audio", "voices": "Voices", "texts": "Texts", "subs": "Subtitles", "models": "Models", "settings": "Settings"},
+                 "fa": {"studio": "استودیو", "file": "باز کردن صوت", "voices": "ویس‌ها", "texts": "متن‌ها", "subs": "زیرنویس", "models": "مدل‌ها", "settings": "تنظیمات"}}
+
+MIC_ROW = """([prefix, ids]) => { const r = el => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height, cy: b.top + b.height / 2 }; };
+  const g = id => document.getElementById(id), boxEl = document.querySelector(ids.box), pick = document.querySelector(prefix + ' .psel[data-psel="' + ids.pick + '"]'), btn = pick.querySelector(':scope > button'), lbl = btn.querySelector('.psel-lbl') || btn, refresh = g(ids.refresh);
+  return { rtl: document.documentElement.dir === 'rtl', pick: r(pick), trunc: lbl.scrollWidth > lbl.clientWidth + 1, title: btn.title, text: lbl.textContent, refresh: refresh ? r(refresh) : null, refreshIcon: !!refresh?.querySelector('svg'), refreshText: refresh ? refresh.textContent.trim() : '?',
+    test: r(g(ids.test)), meter: r(g(ids.meter)), meterOn: g(ids.meter).classList.contains('on'), verdict: g('micVerdict') ? [g('micVerdict').textContent, g('micVerdict').className] : null,
+    box: boxEl ? r(boxEl) : null, pad: boxEl ? ['paddingLeft', 'paddingRight'].map(k => parseFloat(getComputedStyle(boxEl)[k]) || 0) : [0, 0] }; }"""
+SETTINGS_MIC = ["#settingsBody", {"pick": "micPick", "refresh": "micRefresh", "test": "micTestBtn", "meter": "micLevel", "box": "#settingsBody .mic-box"}]
+WIZARD_MIC = ["#wizardOverlay", {"pick": "wzMicPick", "refresh": "wzMicRefresh", "test": "obMicTest", "meter": "obMicEq", "box": "#wizardOverlay .wz-mic-box"}]
+
+
+def mic_row_checks(page, where, scope):
+    """report 114: the picker on its own full-width line with the refresh action as an icon button at its end, then the test button and the level meter on one line"""
+    g = page.evaluate(MIC_ROW, scope)
+    p, rf, t, m, box = g["pick"], g["refresh"], g["test"], g["meter"], g["box"] or {"l": 0, "t": 0, "r": 0, "b": 0, "w": 0, "h": 0}
+    box["l"] += g["pad"][0]; box["r"] -= g["pad"][1]  # the box's inner edges (the wizard's has a padding)
+    check(f"{where}: the input picker has a line of its own and fills it", g["box"] is not None and p["w"] >= box["w"] * 0.8, f"picker {p['w']:.0f}px of {box['w']:.0f}px")
+    after = (lambda a, b: a["l"] >= b["r"] - 0.6) if not g["rtl"] else (lambda a, b: a["r"] <= b["l"] + 0.6)  # "after" in the reading direction
+    edge = (lambda e: e["r"] >= box["r"] - 0.6) if not g["rtl"] else (lambda e: e["l"] <= box["l"] + 0.6)
+    check(f"{where}: the refresh action is an icon button at the picker's end, on the same line",
+          bool(rf) and abs(rf["cy"] - p["cy"]) < 1 and after(rf, p) and edge(rf) and g["refreshIcon"] and not g["refreshText"],
+          f"rtl {g['rtl']}, picker centre y {p['cy']:.0f}, refresh y {rf and round(rf['cy'])}, picker box {[round(p['l']), round(p['r'])]}, refresh box {rf and [round(rf['l']), round(rf['r'])]}, icon {g['refreshIcon']} text {g['refreshText']!r}")
+    check(f"{where}: the test button and the level meter share one line under the picker, the meter after the button", abs(m["cy"] - t["cy"]) < 1.5 and t["t"] >= p["b"] - 0.6 and after(m, t) and m["w"] >= 50,
+          f"test y {t['cy']:.0f} meter y {m['cy']:.0f}, meter {m['w']:.0f}px wide, test box {[round(t['l']), round(t['r'])]} meter box {[round(m['l']), round(m['r'])]}")
+    return g
+
+
+POP_STATE = """sel => { const pop = document.querySelector(sel), b = pop.getBoundingClientRect(), trigger = pop._trigger || pop.previousElementSibling, t = trigger.getBoundingClientRect(), c = getComputedStyle(pop);
+  const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), dir = document.documentElement.dir;
+  return { open: pop.classList.contains('open'), pos: c.position, layer: pop.matches(':popover-open'), root: pop.parentElement === document.body,
+    inside: b.width > 0 && b.height > 0 && b.left >= -0.6 && b.top >= -0.6 && b.right <= innerWidth + 0.6 && b.bottom <= innerHeight + 0.6, top: hit === pop || pop.contains(hit),
+    below: b.top >= t.bottom - 0.6, above: b.bottom <= t.top + 0.6, flush: dir === 'rtl' ? Math.abs(b.left - t.left) < 1.5 || b.left < 8.6 : Math.abs(b.right - t.right) < 1.5 || b.right > innerWidth - 8.6,
+    expanded: trigger.getAttribute('aria-expanded') }; }"""
+
+
+def list_open_well(page, sel, name, beside=True):
+    """report 109: an open list lies inside the window, is drawn on top, flush with its trigger's end edge — and,
+    unless the window is too short for it anywhere (`beside`), under its trigger or above it (never cut)"""
+    s = page.evaluate(POP_STATE, sel)
+    check(name, s["open"] and s["pos"] == "fixed" and s["inside"] and s["top"] and s["flush"] and s["expanded"] == "true" and (s["layer"] or s["root"]) and (not beside or s["below"] or s["above"]), f"{s}")
+    return s
+
+
+def shot_clip(page, name, selector, pad=6):
+    """UI_CHECK_SHOTS=<dir>: a close-up of one element (for looking at a design)"""
+    if os.environ.get("UI_CHECK_SHOTS"):
+        page.wait_for_timeout(450)
+        b = page.locator(selector).bounding_box()
+        os.makedirs(os.environ["UI_CHECK_SHOTS"], exist_ok=True)
+        page.screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], f"{name}.png"), clip={"x": max(0, b["x"] - pad), "y": max(0, b["y"] - pad), "width": b["width"] + 2 * pad, "height": b["height"] + 2 * pad})
 
 
 def check(name, ok, info=""):
@@ -62,7 +166,7 @@ window.__TAURI__ = {
     switch (cmd) {
       case "get_state": return JSON.parse(JSON.stringify(s));
       case "set_settings": Object.assign(s.settings, args.patch); return JSON.parse(JSON.stringify(s.settings));
-      case "mic_devices": return ["Fake Microphone", "Stereo Mix (Realtek High Definition Audio)"];
+      case "mic_devices": return JSON.parse(JSON.stringify(m.mics || ["Microphone Array (Realtek(R) Audio)", "Stereo Mix (Realtek High Definition Audio)"]));
       case "mic_test_start": setTimeout(() => emit("mic-level", { level: 0.5 }), 100); setTimeout(() => emit("mic-level", { level: -1 }), 600); return null;
       case "mic_test_stop": return null;
       case "list_recordings": { let r = JSON.parse(JSON.stringify(m.recordings || [])); if (args.q) r = r.filter(v => (v.name + " " + (v.label || "")).toLowerCase().includes(args.q.toLowerCase())); return r; }
@@ -165,8 +269,10 @@ def fixture():
     }
 
 
-def open_window(browser, state, ui=None):
-    ctx = browser.new_context(viewport={"width": 1100, "height": 760})
+def open_window(browser, state, ui=None, reduced_motion=None, init=""):
+    ctx = browser.new_context(viewport={"width": 1100, "height": 760}, **({"reduced_motion": reduced_motion} if reduced_motion else {}))
+    if init:
+        ctx.add_init_script(init)  # a change of the engine itself (for example: no Popover API)
     ctx.add_init_script(MOCK + "\nwindow.__mock.state = JSON.parse(" + json.dumps(json.dumps(state, ensure_ascii=False)) + ");\nwindow.__mock.recordings = " + json.dumps([
         {"name": "1735736400000.wav", "path": "/tmp/Talky/recordings/1735736400000.wav", "bytes": 960044, "secs": 30.0, "modified": 1735736400000, "star": False, "label": ""},
         {"name": "1735736700000.wav", "path": "/tmp/Talky/recordings/1735736700000.wav", "bytes": 1920044, "secs": 60.0, "modified": 1735736700000, "star": False, "label": ""}]) + ";\nwindow.__mock.texts = " + json.dumps([
@@ -224,7 +330,7 @@ with sync_playwright() as p:
     shot(page, "wizard-2")
     page.click("#obMicTest")
     page.wait_for_timeout(150)
-    check("the microphone test starts: the equalizer follows the loudness", page.inner_text("#obMicTest") == "Stop test" and page.evaluate("() => document.getElementById('obMicEq').classList.contains('active')"))
+    check("the microphone test starts: the level meter follows the loudness", page.inner_text("#obMicTest") == "Stop test" and page.evaluate("() => document.getElementById('obMicEq').classList.contains('on') && document.querySelector('#obMicEq span').style.getPropertyValue('--lv') !== ''"))
     page.wait_for_function("() => document.getElementById('obMicSub').textContent.includes('✓')", timeout=5000)
     check("the test reports that the voice is received", page.evaluate("() => document.getElementById('obMicSub').classList.contains('ok')"), page.inner_text("#obMicSub"))
     page.click("#wzBack"); page.wait_for_timeout(100)
@@ -261,7 +367,10 @@ with sync_playwright() as p:
     # ---- the rail folds down to the icons of its sections and comes back
     page.click("#railToggle"); page.wait_for_timeout(250)
     check("the rail button folds the rail down to its icons and saves it", page.evaluate("() => document.getElementById('shell').classList.contains('rail-collapsed') && window.__mock.state.settings.railCollapsed === true && document.getElementById('navModelsLbl').offsetParent === null && document.getElementById('navModels').offsetParent !== null"))
-    check("folded, the counters sit on the icons' corner (inside their own row)", badge_inside(page))
+    # the folded rail's whole design (counters, tooltips, the active mark, in both directions) is checked
+    # further below with counts to show; here the counters must at least stay inside the rail
+    check("folded, the counters stay inside the rail (nothing spills out of the window)", page.evaluate("""() => [...document.querySelectorAll('.nav-badge:not(.hidden)')].every(e => { const r = e.getBoundingClientRect(), s = document.getElementById('sidebar').getBoundingClientRect();
+      return r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1; })""") and page.evaluate("() => [...document.querySelectorAll('.nav-badge.hidden')].every(e => e.getBoundingClientRect().width === 0)"))
     shot(page, "rail-folded")
     page.click("#railToggle"); page.wait_for_timeout(250)
     check("and unfolds it again", not page.evaluate("() => document.getElementById('shell').classList.contains('rail-collapsed')") and page.evaluate("() => document.getElementById('navModelsLbl').offsetParent !== null"))
@@ -626,7 +735,7 @@ with sync_playwright() as p:
     emit(page, "update", state="checking"); page.wait_for_timeout(50)
     check("the result line says checking", page.inner_text("#updStatus").strip() != "", page.inner_text("#updStatus"))
     emit(page, "update", state="none"); page.wait_for_timeout(100)
-    check("'no update' is said as: the latest version is installed", page.inner_text("#updStatus").strip() == "The latest version is installed" and "latest version" in page.inner_text("#toast"), f"{page.inner_text('#updStatus')!r} / {page.inner_text('#toast')!r}")
+    check("'no update' is said as: You have the latest version", page.inner_text("#updStatus").strip() == "You have the latest version" and "latest version" in page.inner_text("#toast"), f"{page.inner_text('#updStatus')!r} / {page.inner_text('#toast')!r}")
     emit(page, "update", state="found", text="1.1.0"); page.wait_for_timeout(100)
     check("a found release shows the notice bar", page.evaluate("() => document.getElementById('notice').classList.contains('show')") and "1.1.0" in page.inner_text("#noticeText"), page.inner_text("#noticeText"))
     shot(page, "update-found")
@@ -653,6 +762,240 @@ with sync_playwright() as p:
     emit(page, "update", state="ready", text="1.1.0"); page.wait_for_timeout(150)
     check("the downloaded installer is installed without asking (silent install and restart)", page.evaluate("() => window.__mock.upd") == ["download", "install"] and "being installed" in page.inner_text("#toast"), page.inner_text("#toast"))
     check("no page errors in the Windows session", not errors, str(errors)[:200])
+    ctx.close()
+
+    # ---- the owner's five reports (109, 112, 113, 114, 119): their checks, and screenshots in fa and en,
+    #      light and dark (UI_CHECK_SHOTS=<dir>) ----
+
+    def rail_checks(page, lang, label=None):
+        """report 119: the folded rail (in the interface language `lang`, shown as `label` in the check's name)"""
+        g = page.evaluate(RAIL_GEOMETRY); name = label or lang
+        boxes = [i["box"] for i in g["items"]]; names = SECTION_NAMES[lang]; tog = g["toggle"]
+        sq = all(abs(b[2] - b[0] - 42) < 0.6 and abs(b[3] - b[1] - 42) < 0.6 for b in boxes)
+        even = all(abs(x - g["gaps"][0]) < 0.6 and x >= 4 for x in g["gaps"])
+        column = all(abs(b[0] - boxes[0][0]) < 0.6 for b in boxes)
+        check(f"folded ({name}), the rail is one even column of square icon buttons, the header's button among them",
+              sq and even and column and abs(tog[2] - tog[0] - 42) < 0.6 and abs(tog[3] - tog[1] - 42) < 0.6 and abs(tog[0] - boxes[0][0]) < 0.6,
+              f"sizes {[round(b[2] - b[0]) for b in boxes]}, gaps {g['gaps']}, toggle {round(tog[2] - tog[0])}x{round(tog[3] - tog[1])}")
+        shown = [b for b in g["badges"] if b["shown"]]
+        check(f"folded ({name}), each count is a small bubble at its button's corner: inside the rail, never over the glyph",
+              len(shown) == 3 and [b["text"] for b in shown] == ["152", "2", "2"] and all(box_inside(b["box"], g["sidebar"]) and not boxes_hit(b["box"], b["glyph"]) and b["box"][2] - b["box"][0] >= 14 for b in shown),
+              f"{[(b['id'], b['text'], [round(v) for v in b['box']], [round(v) for v in b['glyph']]) for b in shown]}")
+        check(f"folded ({name}), every icon names its section on hover and to screen readers, in the interface language", all(i["title"] == i["label"] == names[i["view"]] for i in g["items"]), f"{[(i['view'], i['title'], i['label']) for i in g['items'] if not i['title'] == i['label'] == names[i['view']]]}")
+        mark = g["mark"]; side = mark[4] == "-7px" and mark[3] != "-7px" if g["rtl"] else mark[3] == "-7px" and mark[4] != "-7px"
+        check(f"folded ({name}), the active section is marked: a lavender bar at the start edge and a background of its own",
+              mark[0] != "none" and mark[1] == "3px" and mark[2].startswith("rgb(") and side and g["activeBg"] != g["idleBg"], f"mark {mark}, active {g['activeBg']} / other {g['idleBg']}")
+
+    state = fixture(); state["settings"]["onboarded"] = True; state["settings"]["ui"] = "en"
+    ctx, page, errors = open_window(browser, state, ui="en")
+    page.click("#railToggle"); page.wait_for_timeout(300)
+    g = page.evaluate(RAIL_GEOMETRY)
+    check("folded, a section with nothing to count shows no bubble at all (never an empty one or a zero)", not g["badges"][0]["shown"] and g["badges"][0]["box"][2] == 0 and g["badges"][0]["box"][3] == 0 and page.evaluate("() => [...document.querySelectorAll('.nav-badge.hidden')].every(e => getComputedStyle(e).display === 'none')"), f"{g['badges'][0]}")
+    emit(page, "events", id=3, reset=False, lang="en", events=[{"type": "commit", "words": [{"text": "word", "start": 0, "end": 0.2}] * 152}])
+    page.wait_for_timeout(200)
+    rail_checks(page, "en")
+    shot(page, "rail-folded-en-light")
+    page.emulate_media(color_scheme="dark"); page.wait_for_timeout(150)
+    rail_checks(page, "en", "en-dark")
+    shot(page, "rail-folded-en-dark")
+    page.emulate_media(color_scheme="light"); page.wait_for_timeout(150)
+    page.click("#navSettings"); page.wait_for_timeout(200)
+    page.locator("#settingsBody .psel[data-psel='ui'] > button").click(); page.wait_for_timeout(80)
+    page.locator("#settingsBody .psel[data-psel='ui'] [data-v='fa']").click()
+    page.wait_for_function("() => document.documentElement.lang === 'fa'"); page.wait_for_timeout(250)
+    rail_checks(page, "fa")
+    shot(page, "rail-folded-fa-light")
+    page.emulate_media(color_scheme="dark"); page.wait_for_timeout(150)
+    rail_checks(page, "fa", "fa-dark")
+    shot(page, "rail-folded-fa-dark")
+    page.emulate_media(color_scheme="light"); page.wait_for_timeout(150)
+    page.click("#railToggle"); page.wait_for_timeout(300)
+    shot(page, "rail-open-fa")
+
+    # 114 — the microphone row of Settings: its two lines, the long name, the refresh, the verdict
+    mic_row_checks(page, "Settings (fa)", SETTINGS_MIC)
+    shot_clip(page, "mic-row-fa-light", "#settingsBody .s-row:has(.mic-box)", pad=14)
+    page.emulate_media(color_scheme="dark"); page.wait_for_timeout(150)
+    shot_clip(page, "mic-row-fa-dark", "#settingsBody .s-row:has(.mic-box)", pad=14)
+    page.emulate_media(color_scheme="light"); page.wait_for_timeout(150)
+    page.locator("#settingsBody .psel[data-psel='ui'] > button").click(); page.wait_for_timeout(80)
+    page.locator("#settingsBody .psel[data-psel='ui'] [data-v='en']").click()
+    page.wait_for_function("() => document.documentElement.lang === 'en'"); page.wait_for_timeout(250)
+    g = mic_row_checks(page, "Settings (en)", SETTINGS_MIC)
+    check("the microphone row shows the system default by default, in full", g["text"] == "System default" and not g["trunc"] and g["title"] == "System default", f"{g['text']!r} trunc {g['trunc']} title {g['title']!r}")
+    shot_clip(page, "mic-row-en-light", "#settingsBody .s-row:has(.mic-box)", pad=14)
+    page.locator("#settingsBody .psel[data-psel='micPick'] > button").click(); page.wait_for_timeout(120)
+    check("a long device name is offered in full in its list", page.locator("#settingsBody .popover.open [data-v='Microphone Array (Realtek(R) Audio)']").inner_text() == "Microphone Array (Realtek(R) Audio)")
+    page.locator("#settingsBody .popover.open [data-v='Microphone Array (Realtek(R) Audio)']").click(); page.wait_for_timeout(300)
+    g = page.evaluate(MIC_ROW, SETTINGS_MIC)
+    check("the chosen long name is the picker's name and its tooltip (it fits a wide card, so nothing is cut)", page.evaluate("() => window.__mock.state.settings.mic") == "Microphone Array (Realtek(R) Audio)" and g["text"] == "Microphone Array (Realtek(R) Audio)" and g["title"] == "Microphone Array (Realtek(R) Audio)" and not g["trunc"], f"text {g['text']!r}, title {g['title']!r}")
+    page.set_viewport_size({"width": 880, "height": 760}); page.wait_for_timeout(200)
+    g = page.evaluate(MIC_ROW, SETTINGS_MIC)
+    check("in a narrow card the long name is shortened with an ellipsis, and named in full in the tooltip", g["trunc"] and g["title"] == "Microphone Array (Realtek(R) Audio)" and g["text"] == "Microphone Array (Realtek(R) Audio)" and page.evaluate("() => getComputedStyle(document.querySelector('#micPick .psel-lbl')).textOverflow") == "ellipsis" and page.evaluate("() => document.querySelector('#micPick .psel-lbl').getBoundingClientRect().right") <= page.evaluate("() => document.querySelector('#micPick > button').getBoundingClientRect().right"), f"trunc {g['trunc']}, title {g['title']!r}")
+    shot_clip(page, "mic-row-en-light-narrow-card", "#settingsBody .s-row:has(.mic-box)", pad=14)
+    page.set_viewport_size({"width": 1100, "height": 760}); page.wait_for_timeout(200)
+    shot_clip(page, "mic-row-en-light-long-name", "#settingsBody .s-row:has(.mic-box)", pad=14)
+    page.emulate_media(color_scheme="dark"); page.wait_for_timeout(150)
+    shot_clip(page, "mic-row-en-dark-long-name", "#settingsBody .s-row:has(.mic-box)", pad=14)
+    page.emulate_media(color_scheme="light"); page.wait_for_timeout(150)
+    n_mics = len(calls(page, "mic_devices"))
+    page.click("#micRefresh"); page.wait_for_timeout(250)
+    check("the refresh button asks the backend for the input devices again and rebuilds the picker", len(calls(page, "mic_devices")) == n_mics + 1 and page.locator("#settingsBody .psel[data-psel='micPick'] [data-v]").count() == 3 and page.locator("#micPick.psel-wide").count() == 1)
+    page.click("#micTestBtn"); page.wait_for_timeout(150)
+    verdict = page.evaluate("() => [document.getElementById('micVerdict').textContent, document.getElementById('micVerdict').className]")
+    check("the microphone test says in words that it is listening", verdict[0] == "Listening… say a few words" and verdict[1] == "mic-verdict" and page.evaluate("() => document.getElementById('micLevel').classList.contains('on')"), f"{verdict}")
+    page.wait_for_function("() => document.getElementById('micVerdict').classList.contains('ok') || document.getElementById('micVerdict').classList.contains('bad')", timeout=5000)
+    verdict = page.evaluate("""() => { const v = document.getElementById('micVerdict'), m = document.getElementById('micLevel'), probe = document.createElement('span'); probe.style.color = 'var(--mint-deep)'; document.body.appendChild(probe);
+      const mint = getComputedStyle(probe).color, back = v.textContent; probe.remove(); return [back, v.className, getComputedStyle(v).color, mint, m.className, getComputedStyle(m.querySelector('span')).backgroundColor]; }""")
+    check("and ends with its verdict in mint words beside a mint meter", verdict[0] == "Your voice is received ✓" and verdict[1] == "mic-verdict ok" and verdict[2] == verdict[3] and verdict[4] == "mic-level good", f"{verdict}")
+    shot_clip(page, "mic-row-en-light-verdict", "#settingsBody .s-row:has(.mic-box)", pad=14)
+
+    # 112 — the result of an update check: 'checking' neutral, the latest version in mint, a real error in peach
+    def upd_line():
+        return page.evaluate("""() => { const el = document.getElementById('updStatus'), probe = document.createElement('span'); document.body.appendChild(probe);
+          const tone = v => { probe.style.color = v; return getComputedStyle(probe).color; }; const r = [el.textContent, el.className, getComputedStyle(el).color, tone('var(--mint-deep)'), tone('var(--err)'), tone('var(--text-2)')]; probe.remove(); return r; }""")
+    def upd_toast():
+        return page.evaluate("() => [document.getElementById('toast').classList.contains('show'), document.getElementById('toast').classList.contains('err'), document.getElementById('toastText').textContent]")
+    page.evaluate("() => { document.getElementById('updNow').scrollIntoView({ block: 'center' }); }"); page.wait_for_timeout(100)
+    page.click("#updNow"); page.wait_for_timeout(100)
+    emit(page, "update", state="checking"); page.wait_for_timeout(100)
+    u = upd_line()
+    check("while the check runs, the line is neutral: Checking… (neither mint nor peach)", u[0] == "Checking…" and u[1] == "" and u[2] == u[5] and u[2] != u[3] and u[2] != u[4], f"{u}")
+    shot_clip(page, "update-checking", "#settingsBody .s-row:has(#updNow)", pad=14)
+    emit(page, "update", state="none"); page.wait_for_timeout(100)
+    u, tc = upd_line(), upd_toast()
+    check("'no update' (a check by hand or the daily one) is said in mint: You have the latest version", u[0] == "You have the latest version" and u[1] == "ok" and u[2] == u[3] and tc[0] and not tc[1] and tc[2] == "You have the latest version", f"{u} toast {tc}")
+    shot_clip(page, "update-latest", "#settingsBody .s-row:has(#updNow)", pad=14)
+    emit(page, "update", state="error", text="HTTP status client error (404 Not Found) for url (https://github.com/Amirmpm/Talky/releases/latest/download/latest.json)"); page.wait_for_timeout(100)
+    u, tc = upd_line(), upd_toast()
+    check("a missing release manifest (404) is the latest version too: mint, You have the latest version, no error notice", u[0] == "You have the latest version" and u[1] == "ok" and u[2] == u[3] and tc[0] and not tc[1] and tc[2] == "You have the latest version", f"{u} toast {tc}")
+    emit(page, "update", state="error", text="error sending request for url (https://github.com/Amirmpm/Talky/releases/latest/download/latest.json): error trying to connect: dns error: failed to lookup address information: Name or service not known"); page.wait_for_timeout(100)
+    u, tc = upd_line(), upd_toast()
+    check("a failed request stays an error: peach, The update check failed, and an error notice with the detail", u[0] == "The update check failed" and u[1] == "err" and u[2] == u[4] and tc[0] and tc[1] and u[2] != u[3], f"{u} toast {tc}")
+    shot_clip(page, "update-error", "#settingsBody .s-row:has(#updNow)", pad=14)
+    # 109 — every list above everything, inside the window, wherever its picker is
+    pick = "#settingsBody .psel[data-psel='autoDel']"
+    page.evaluate("sel => document.querySelector(sel + ' > button').scrollIntoView({ block: 'end' })", pick); page.wait_for_timeout(100)
+    page.locator(pick + " > button").click(); page.wait_for_timeout(150)
+    s = list_open_well(page, pick + " .popover", "a list beside the window's bottom edge turns upwards and lies whole inside the window, above the cards")
+    check("that list really had no room below its picker", s["above"] and not s["below"])
+    shot(page, "list-turned-up")
+    page.keyboard.press("Escape"); page.wait_for_timeout(100)
+    check("Escape closes the list, and the keyboard focus returns to its picker", not page.evaluate("sel => document.querySelector(sel + ' .popover').classList.contains('open')", pick) and page.evaluate("sel => document.activeElement === document.querySelector(sel + ' > button')", pick) and page.get_attribute(pick + " > button", "aria-expanded") == "false")
+    def list_is_open():
+        return page.evaluate("sel => document.querySelector(sel + ' .popover').classList.contains('open')", pick)
+    page.locator(pick + " > button").click(); page.wait_for_timeout(150); was = list_is_open()
+    page.evaluate("() => document.querySelector('.stage').scrollBy(0, 24)"); page.wait_for_timeout(200)
+    check("scrolling the page behind a list closes it (it would no longer sit under its picker)", was and not list_is_open())
+    page.evaluate("sel => document.querySelector(sel + ' > button').scrollIntoView({ block: 'end' })", pick); page.wait_for_timeout(100)
+    page.locator(pick + " > button").click(); page.wait_for_timeout(150); was = list_is_open()
+    page.set_viewport_size({"width": 900, "height": 700}); page.wait_for_timeout(200)
+    check("resizing the window closes it", was and not list_is_open())
+    page.set_viewport_size({"width": 1100, "height": 760}); page.wait_for_timeout(200)
+    page.locator(pick + " > button").click(); page.wait_for_timeout(150); was = list_is_open()
+    page.click("#stageTitle"); page.wait_for_timeout(100)
+    check("a click elsewhere closes it", was and not list_is_open() and page.get_attribute(pick + " > button", "aria-expanded") == "false")
+    page.evaluate("() => { document.querySelector('.psel[data-psel=\"uiScale\"] > button').scrollIntoView({ block: 'center' }); }"); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='uiScale'] > button").click(); page.wait_for_timeout(100)
+    page.locator("#settingsBody .popover.open [data-v='125']").click(); page.wait_for_timeout(300)
+    check("the interface size is 125 %", page.evaluate("() => document.documentElement.style.zoom") == "1.25")
+    page.evaluate("() => { document.querySelector('.psel[data-psel=\"uiScale\"] > button').scrollIntoView({ block: 'center' }); }"); page.wait_for_timeout(100)
+    page.locator("#settingsBody .psel[data-psel='uiScale'] > button").click(); page.wait_for_timeout(150)
+    s = list_open_well(page, "#settingsBody .psel[data-psel='uiScale'] .popover", "at 125 % the list still lies inside the window, under its picker, on top")
+    check("at 125 % the list opens downwards under its picker (the zoom is accounted for)", s["below"] and not s["above"])
+    shot(page, "list-at-125")
+    page.locator("#settingsBody .popover.open [data-v='100']").click(); page.wait_for_timeout(300)
+    page.evaluate("() => document.querySelector('.stage').scrollTop = 0"); page.wait_for_timeout(100)
+    page.click("#langBtn"); page.wait_for_timeout(150)
+    list_open_well(page, "#langPop", "the language list lies whole inside the window, on top of the stage, under its button")
+    page.click("#langSearch"); page.wait_for_timeout(100)
+    check("a click inside the open language list (its search box) keeps it open and typing works", page.evaluate("() => document.getElementById('langPop').classList.contains('open')"))
+    page.fill("#langSearch", "engl"); page.wait_for_timeout(100)
+    list_open_well(page, "#langPop", "the shortened language list is placed again: inside the window, under its button")
+    shot(page, "list-language")
+    page.keyboard.press("Escape"); page.wait_for_timeout(100)
+    check("Escape closes the language list and the focus returns to its button", not page.evaluate("() => document.getElementById('langPop').classList.contains('open')") and page.evaluate("() => document.activeElement === document.getElementById('langBtn')") and page.evaluate("() => document.getElementById('langPop').parentElement.id") == "langWrap")
+    check("no list stayed at the window's root", page.evaluate("() => document.querySelectorAll('body > .popover').length") == 0)
+    # the same on an engine without the Popover API (an older WebKitGTK, say): while it is open the list then
+    # lives at the window's root, above every layer, placed the same way — and goes back beside its button after
+    ctx3, page3, errors3 = open_window(browser, state, ui="en", init="delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover;")
+    page3.click("#navSettings"); page3.wait_for_timeout(200)
+    page3.locator("#settingsBody .psel[data-psel='font'] > button").click(); page3.wait_for_timeout(150)
+    s = list_open_well(page3, ".psel-pop.open", "without the Popover API the list lies whole inside the window, under its picker, on top, at the window's root")
+    check("without the Popover API the list is at the window's root while it is open, and above the wizard's layer by z-index", s["root"] and not s["layer"] and page3.evaluate("() => +getComputedStyle(document.querySelector('.psel-pop.open')).zIndex") > 130)
+    shot(page3, "list-without-popover-api")
+    page3.locator(".psel-pop.open [data-v='estedad']").click(); page3.wait_for_timeout(300)
+    check("choosing from it saves the choice, and the list is back beside its button", page3.evaluate("() => window.__mock.state.settings.font") == "estedad" and page3.locator("#settingsBody .psel[data-psel='font'] .popover").count() == 1 and page3.evaluate("() => document.querySelectorAll('body > .popover').length") == 0)
+    check("no page errors in the window without the Popover API", not errors3, str(errors3)[:200])
+    ctx3.close()
+
+    check("no page errors in the reports session", not errors, str(errors)[:200])
+    ctx.close()
+
+    # 113 — the calligraphy; 114 and 109 in the wizard's microphone step
+    state = fixture(); state["settings"]["onboarded"] = False; state["settings"]["ui"] = "en"
+    ctx, page, errors = open_window(browser, state, ui="en")
+    page.wait_for_selector("#wizardOverlay.open")
+    title = page.locator("#wzHelloSvg")
+    def ink_at(t):
+        page.evaluate("t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; })", t); page.wait_for_timeout(80)
+        return ink_pixels(page.screenshot(clip=title.bounding_box()))
+    spots, w, h = ink_at(0)
+    check("the calligraphy shows nothing before its first stroke (no specks ahead of the writing)", len(spots) == 0, f"{len(spots)} ink pixels at 0 ms")
+    margins = page.evaluate("""() => [...document.querySelectorAll('#wzHelloSvg .hw-pen')].map(p => { const c = getComputedStyle(p), [on, off] = c.strokeDasharray.split(/[, ]+/).map(parseFloat), period = on + off, s = ((parseFloat(c.strokeDashoffset) % period) + period) % period;
+      return Math.min(s - on, period - (s + 100)); })""")
+    check("every stroke that has not started keeps a margin from both ends of its path (no dash boundary on an end)", len(margins) >= 30 and min(margins) >= 1, f"{len(margins)} strokes, smallest margin {min(margins) if margins else '—'}")
+    spots, w, h = ink_at(650)
+    ahead = [1 for x, y in spots if x > 0.4 * w]
+    check("mid-writing (650 ms), nothing shows ahead of the pen: the right 60 % of the title is still blank", len(spots) > 100 and not ahead, f"{len(spots)} ink pixels, {len(ahead)} ahead of 40 %")
+    page.screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], "calligraphy-650ms.png")) if os.environ.get("UI_CHECK_SHOTS") else None
+    full, w, h = ink_at(5000)
+    check("written to the end, the whole title is there (the fix changes nothing of the finished writing)", len(full) > 0.18 * w * h, f"{len(full)} ink pixels of {w * h}")
+    page.screenshot(path=os.path.join(os.environ["UI_CHECK_SHOTS"], "calligraphy-done.png")) if os.environ.get("UI_CHECK_SHOTS") else None
+    page.evaluate("() => document.getAnimations().forEach(a => a.play())")
+    # reduced motion is a preference the user brings to the window: a window opened with it shows the title at once
+    ctx2, page2, errors2 = open_window(browser, state, ui="en", reduced_motion="reduce")
+    page2.wait_for_timeout(300)
+    calm = page2.evaluate("() => [getComputedStyle(document.querySelector('#wzHelloSvg .hw-pen')).animationName, getComputedStyle(document.querySelector('#wzHelloSvg .hw-pen')).strokeDashoffset, document.getAnimations().filter(a => a.animationName === 'hwPenStroke').length]")
+    still = len(ink_pixels(page2.screenshot(clip=page2.locator('#wzHelloSvg').bounding_box()))[0])
+    check("with reduced motion the title is shown in full at once, without animation", calm == ["none", "0px", 0] and still >= 0.97 * len(full), f"{calm}, {still} of {len(full)} ink pixels")
+    check("no page errors in the reduced-motion window", not errors2, str(errors2)[:200])
+    ctx2.close()
+
+    page.click("#wzNext"); page.wait_for_timeout(200)
+    mic_row_checks(page, "the wizard's microphone step (en)", WIZARD_MIC)
+    shot(page, "wizard-mic-en-light")
+    page.emulate_media(color_scheme="dark"); page.wait_for_timeout(150)
+    shot(page, "wizard-mic-en-dark")
+    page.emulate_media(color_scheme="light"); page.wait_for_timeout(150)
+    page.click("#wzBack"); page.wait_for_timeout(100)
+    page.click("[data-wz-lang='fa']"); page.wait_for_function("() => document.documentElement.lang === 'fa'"); page.wait_for_timeout(200)
+    page.click("#wzNext"); page.wait_for_timeout(200)
+    mic_row_checks(page, "the wizard's microphone step (fa)", WIZARD_MIC)
+    check("the wizard's refresh button is named in the interface language", page.get_attribute("#wzMicRefresh", "title") == "تازه‌سازی" and page.get_attribute("#wzMicRefresh", "aria-label") == "تازه‌سازی")
+    shot(page, "wizard-mic-fa-light")
+    page.emulate_media(color_scheme="dark"); page.wait_for_timeout(150)
+    shot(page, "wizard-mic-fa-dark")
+    page.emulate_media(color_scheme="light"); page.wait_for_timeout(150)
+    page.click("#wzBack"); page.wait_for_timeout(100)
+    page.click("[data-wz-lang='en']"); page.wait_for_function("() => document.documentElement.lang === 'en'"); page.wait_for_timeout(200)
+    page.click("#wzNext"); page.wait_for_timeout(200)
+    page.evaluate("() => { window.__mock.mics = ['Microphone Array (Realtek(R) Audio)', 'Headset (Jabra)', 'Stereo Mix (Realtek High Definition Audio)', 'Line In', 'Microphone (USB Audio Device)', 'External Microphone', 'Digital Audio S/PDIF', 'Front panel microphone', 'Rear panel microphone', 'Virtual Audio Cable']; }")
+    n_mics = len(calls(page, "mic_devices"))
+    page.click("#wzMicRefresh"); page.wait_for_timeout(250)
+    check("the wizard's refresh button asks for the devices again and offers them", len(calls(page, "mic_devices")) == n_mics + 1 and page.locator("#wzMicPick [data-v]").count() == 11)
+    page.set_viewport_size({"width": 1100, "height": 480}); page.wait_for_timeout(200)
+    page.locator("#wzMicPick > button").click(); page.wait_for_timeout(150)
+    s = list_open_well(page, "#wzMicPick .popover", "in a window too short for it anywhere, the wizard's long list still lies whole inside the window, above the wizard", beside=False)
+    shot(page, "wizard-list-short-window")
+    page.keyboard.press("Escape"); page.wait_for_timeout(150)
+    check("Escape closes the wizard's list and leaves the wizard open, the focus back on the picker", not page.evaluate("() => document.querySelector('#wzMicPick .popover').classList.contains('open')") and page.evaluate("() => document.getElementById('wizardOverlay').classList.contains('open')") and page.evaluate("() => document.activeElement === document.querySelector('#wzMicPick > button')"))
+    page.locator("#wzMicPick > button").focus(); page.keyboard.press("Enter"); page.wait_for_timeout(150)
+    check("the picker opens from the keyboard too, and the focus moves to the chosen item", page.evaluate("() => document.querySelector('#wzMicPick .popover').classList.contains('open') && document.activeElement.classList.contains('pop-item') && document.activeElement.classList.contains('sel')"))
+    page.keyboard.press("Escape"); page.wait_for_timeout(100)
+    page.set_viewport_size({"width": 1100, "height": 760}); page.wait_for_timeout(150)
+    check("the window's document has no id twice (the lock screen was in it twice)", page.evaluate("() => { const seen = new Set(); return [...document.querySelectorAll('[id]')].filter(e => seen.has(e.id) || !seen.add(e.id)).map(e => e.id); }") == [])
+    check("no page errors in the wizard session", not errors, str(errors)[:200])
     ctx.close()
     browser.close()
 
