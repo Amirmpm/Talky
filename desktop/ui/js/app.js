@@ -30,7 +30,7 @@ const S = {
     studioTitle: "استودیو صدا", studioSub: "تمام پردازش‌ها به‌صورت کاملاً محلی روی دستگاه شما انجام می‌شود.",
     fileTitle: "پیاده‌سازی فایل", fileSub: "تبدیل فایل صوتی یا ویدیویی دستگاه شما به متن تعاملی، کاملاً آفلاین.",
     langLabel: "زبان گفتار", langAuto: "تشخیص خودکار (tinylid)", langHint: "در هر ضبط یک زبان تشخیص داده می‌شود.",
-    confirmYes: "تأیید", undo: "واگرد", openFailed: "باز کردن پوشه ممکن نشد", replace: "جایگزینی", studioReplaced: "متن در استودیو جایگزین شد", confirmReplaceStudio: "استودیو همین حالا یک متن دارد ({n} کلمه). با این متن جایگزین شود؟", followOn: "اسکرول خودکار روشن است", followOff: "اسکرول خودکار خاموش است",
+    confirmYes: "تأیید", undo: "واگرد", nothingHeard: "چیزی شنیده نشد", unitSecShort: "ثانیه", pinTooShort: "کد PIN دست‌کم چهار رقم دارد", pinWrong: "کد PIN فعلی درست نیست", openFailed: "باز کردن پوشه ممکن نشد", replace: "جایگزینی", studioReplaced: "متن در استودیو جایگزین شد", confirmReplaceStudio: "استودیو همین حالا یک متن دارد ({n} کلمه). با این متن جایگزین شود؟", followOn: "اسکرول خودکار روشن است", followOff: "اسکرول خودکار خاموش است",
     mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updManual: "بررسی دستی به‌روزرسانی", updManualHint: "همین حالا از GitHub پرسیده می‌شود نسخهٔ جدیدتری هست یا نه", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updUpdateNow: "همین حالا به‌روزرسانی کن", updCheckAgain: "دوباره بررسی کن", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه", updNoRelease: "نسخهٔ جدیدی پیدا نشد",
     finalPass: "دقت بالاتر (beam 4)", finalPassHint: "کمی کندتر؛ متن نهایی را با زمینهٔ کامل دوباره رمزگشایی می‌کند.",
     holdKey: "میان‌بر «نگه‌دار برای ضبط»", holdKeyHint: "سراسری، در همهٔ برنامه‌ها؛ رها کردن کلید ضبط را پایان می‌دهد.",
@@ -88,7 +88,7 @@ const S = {
     studioTitle: "Voice Studio", studioSub: "Everything runs locally on your device.",
     fileTitle: "Transcribe File", fileSub: "Turn an audio or video file from this device into clickable text, 100% offline.",
     langLabel: "Spoken language", langAuto: "Auto-detect (tinylid)", langHint: "One language is recognised per recording.",
-    confirmYes: "Confirm", undo: "Undo", openFailed: "The folder could not be opened", replace: "Replace", studioReplaced: "The Studio now shows this text", confirmReplaceStudio: "The Studio already has a text ({n} words). Replace it with this one?", followOn: "Auto-scroll is on", followOff: "Auto-scroll is off",
+    confirmYes: "Confirm", undo: "Undo", nothingHeard: "Nothing was heard", unitSecShort: "s", pinTooShort: "A PIN has at least four digits", pinWrong: "The current PIN is not right", openFailed: "The folder could not be opened", replace: "Replace", studioReplaced: "The Studio now shows this text", confirmReplaceStudio: "The Studio already has a text ({n} words). Replace it with this one?", followOn: "Auto-scroll is on", followOff: "Auto-scroll is off",
     mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updManual: "Check for updates now", updManualHint: "GitHub is asked right away whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updUpdateNow: "Update now", updCheckAgain: "Check again", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version", updNoRelease: "No new version was found",
     finalPass: "Higher-accuracy (beam 4)", finalPassHint: "Slightly slower; re-decodes the final text with full context.",
     holdKey: "Hold-to-record", holdKeyHint: "Global shortcut in every app; releasing the key ends the recording.",
@@ -146,7 +146,7 @@ const S = {
     studioTitle: "Голосовая студия", studioSub: "Всё обрабатывается локально на вашем устройстве.",
     fileTitle: "Распознавание файла", fileSub: "Превратите аудио- или видеофайл с этого устройства в интерактивный текст — полностью офлайн.",
     langLabel: "Язык речи", langAuto: "Автоопределение (tinylid)", langHint: "На каждую запись распознаётся один язык.",
-    confirmYes: "Подтвердить", undo: "Отменить", openFailed: "Не удалось открыть папку", replace: "Заменить", studioReplaced: "В студии теперь этот текст", confirmReplaceStudio: "В студии уже есть текст ({n} слов). Заменить его этим?", followOn: "Автопрокрутка включена", followOff: "Автопрокрутка выключена",
+    confirmYes: "Подтвердить", undo: "Отменить", nothingHeard: "Ничего не расслышано", unitSecShort: "с", pinTooShort: "PIN-код состоит минимум из четырёх цифр", pinWrong: "Текущий PIN-код неверен", openFailed: "Не удалось открыть папку", replace: "Заменить", studioReplaced: "В студии теперь этот текст", confirmReplaceStudio: "В студии уже есть текст ({n} слов). Заменить его этим?", followOn: "Автопрокрутка включена", followOff: "Автопрокрутка выключена",
     mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updManual: "Проверить обновления сейчас", updManualHint: "GitHub сразу спрашивается, есть ли более новая версия", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updUpdateNow: "Обновить сейчас", updCheckAgain: "Проверить ещё раз", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия", updNoRelease: "Новая версия не найдена",
     finalPass: "Выше точность (beam 4)", finalPassHint: "Чуть медленнее; повторно распознаёт итоговый текст с полным контекстом.",
     holdKey: "Удерживать для записи", holdKeyHint: "Глобальная горячая клавиша в любом приложении; отпускание клавиши завершает запись.",
@@ -316,7 +316,7 @@ Object.assign(S.ru, {
   voices: "Записи", voicesTitle: "Ваши записи", voicesSub: "Записи, которые Talky сохранил на этом устройстве: слушайте, снова превращайте в текст или удаляйте.",
   noVoices: "Записей пока нет.\nВключите «Сохранять аудио» в настройках, и записи будут собираться здесь.", voiceCount: "Записей: {n}",
   selAll: "Выбрать все", selNone: "Снять выбор", delSel: "Удалить выбранные", delOne: "Удалить", toText: "В текст", open: "Открыть папку", change: "Сменить папку",
-  confirmDelVoices: "Удалить {n} записей безвозвратно?",
+  confirmDelVoices: "Удалить {nText} безвозвратно?",
   dlLang: "Скачать язык…", langInstalled: "Установленные языки",
   wz1Title: "Добро пожаловать в Talky", wz1Sub: "Выберите язык — всё работает на 100% офлайн на этом устройстве.",
   wz2Title: "Проверка микрофона", wz2Sub: "Проверьте голос перед началом работы.", wzMicHint: "Нажмите «Проверить» и скажите несколько слов.",
@@ -324,7 +324,7 @@ Object.assign(S.ru, {
   wzSkip: "Пропустить", wzBack: "Назад", wzNext: "Далее", wzFinish: "Открыть Talky",
   runWizard: "Запустить мастер настройки снова", runWizardHint: "Приветствие, выбор языка и проверка микрофона", runWizardBtn: "Запустить",
   texts: "Тексты", textsTitle: "Сохранённые тексты", textsSub: "Тексты, сохранённые из студии, и созданные субтитры: поиск, открытие, загрузка в студию или удаление.",
-  noTexts: "Текстов пока нет.\nКнопка «Сохранить» в студии сохранит текст сюда.", textCount: "Текстов: {n}", confirmDelTexts: "Удалить {n} текстов безвозвратно?",
+  noTexts: "Текстов пока нет.\nКнопка «Сохранить» в студии сохранит текст сюда.", textCount: "Текстов: {n}", confirmDelTexts: "Удалить {nText} безвозвратно?",
   searchVoices: "Поиск по записям…", searchTexts: "Поиск по текстам…", starredOnly: "Только избранные", star: "Звезда", label: "Метка", labelHint: "Метка (Enter — сохранить)", toStudio: "В студию",
   noMatch: "Ничего не найдено.", savedIn: "Сохранено в папку текстов", showTexts: "Открыть",
   subs: "Субтитры", subsTitle: "Субтитры к видео", subsSub: "Речь видео превращается в субтитры офлайн: они показываются на видео при воспроизведении и сохраняются в SRT.",
@@ -367,13 +367,19 @@ Object.assign(S.ru, {
   micTest: "Проверить микрофон", micTestStop: "Остановить", micTesting: "Слушаю… скажите несколько слов",
   recDir: "Папка записей", recDirHint: "Записи сохраняются в эту папку.",
   autostart: "Запускать Talky вместе с Windows", autostartHint: "Talky открывается при входе в Windows.",
-  autostartHidden: "Запускаться только в системном трее", autostartHiddenHint: "При входе в систему появляется только значок Talky в трее; окно закрыто, пока вы его не откроете.",
+  autostartHidden: "Запускать только в системном трее", autostartHiddenHint: "При входе в систему появляется только значок Talky в трее; окно закрыто, пока вы его не откроете.",
   updLatest: "У вас последняя версия", updInstall: "Обновить", updInstalling: "Устанавливается новая версия; Talky сейчас откроется снова…", updDownloadStart: "Загрузка обновления…",
   searchLang: "Поиск языка…",
   railFold: "Свернуть боковую панель", railUnfold: "Развернуть боковую панель", updNone: "Установлена последняя версия",
 });
 let T = S.fa;
 const t = (k, args = {}) => (T[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => args[n] ?? "");
+/** A number with a Russian noun in its right form (1 текст, 2 текста, 5 текстов); other languages keep the number. */
+const counted = (n, one, few, many) => {
+  if (getUI() !== "ru") return fmt(n);
+  const a = n % 10, b = n % 100;
+  return `${fmt(n)} ${a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many}`;
+};
 const fmt = n => getUI() === "fa" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
 /** "12 words" in the interface language, with the right plural form */
 function wordsLabel(n) {
@@ -423,6 +429,13 @@ function askConfirm(text, yesLabel = T.confirmYes) {
     confirmDone = ok => { confirmDone = null; dlg.classList.remove("open"); dlg.setAttribute("aria-hidden", "true"); resolve(ok); };
     no.focus();
   });
+}
+/** The few reasons a PIN is refused, in the interface's language (the backend reports them in English). */
+function pinError(e) {
+  const m = String(e && e.message ? e.message : e);
+  if (m.includes("at least four digits")) return T.pinTooShort;
+  if (m.includes("not right")) return T.pinWrong;
+  return m;
 }
 let textDone = null;
 /** Asks for one line of text (a PIN): resolves with it, or with null when cancelled. `secret` hides the text. */
@@ -795,6 +808,7 @@ function onMsg(m) {
       if (m.path && pi >= 0) attachAudio(pi, m.path, m.dur);
       const n = transcript.wordCount();
       setPill("", m.text ? () => t("done", { w: wordsLabel(n), t: fmt(m.dur.toFixed(1)) }) : () => T.idle);
+      if (!m.text && m.dur > 0) toast(T.nothingHeard);  // the Flow Bar says it too; the window's user sees it here
       lastMeta = { lang: m.lang || "", dur: m.dur || 0 }; paintMeta();
       if (m.path) refreshVoices();  // a recording was kept: it joins the Voices view
       break;
@@ -882,10 +896,10 @@ function speedOf(d) {
   const dt = (s[s.length - 1].t - s[0].t) / 1000;
   return dt > 0.15 ? Math.max(0, (s[s.length - 1].bytes - s[0].bytes) / dt) : 0;
 }
-const fmtSpeed = bps => bps >= 1e6 ? `${(bps / 1e6).toFixed(1)} MB/s` : `${Math.round(bps / 1e3)} KB/s`;
+const fmtSpeed = bps => (bps >= 1e6 ? `${(bps / 1e6).toFixed(1)} MB/s` : `${Math.round(bps / 1e3)} KB/s`).replace(/^[\d.]+/, m => fmt(m));
 function fmtEta(sec) {
   if (!isFinite(sec) || sec < 0) return "";
-  if (sec < 60) return t("eta", { t: `${fmt(Math.round(sec))} s` });
+  if (sec < 60) return t("eta", { t: `${fmt(Math.round(sec))} ${T.unitSecShort}` });
   return t("etaMin", { n: fmt(Math.round(sec / 60)) });
 }
 function progressText(d) {
@@ -903,7 +917,7 @@ function onNeedModel(m) {
   if (starting) { starting = false; paintHero(); }
   showView("models");
   if (highlight) $("modelGrid").querySelector(`[data-pack="${CSS.escape(highlight)}"]`)?.scrollIntoView({ block: "center" });
-  toast(t("needModel", { file: m.file }), true);
+  toast(t("needModel", { file: pack ? packName(pack) : m.file }), true);
 }
 let refreshTimer = null;
 function scheduleRefresh() {
@@ -974,7 +988,7 @@ function renderModels() {
       badgeEl = badge("dl", T.available);
       body = btn(T.download, { dl: p.file }, true);
     }
-    return card(name, `${langsLabel(p.langs.length)} · ${size}`, { data: p.file, file: p.file, badge: badgeEl, body }, d?.state === "failed" ? null : p.problem);
+    return card(name, `${langsLabel(new Set(p.langs.map(l => String(l).split("-")[0])).size)} · ${size}`, { data: p.file, file: p.file, badge: badgeEl, body }, d?.state === "failed" ? null : p.problem);
   }).join("");
   $("auxGrid").innerHTML = st.aux.map(f => card(f.name, `${f.mb} MB`, {
     badge: f.stored ? badge(f.ok === null ? "muted" : f.ok ? (f.pinned ? "ok" : "muted") : "failed", f.ok === null ? T.checking : f.ok ? (f.pinned ? T.verify : T.unverified) : T.corrupted) : badge("muted", T.available),
@@ -1685,7 +1699,7 @@ $("voiceSearch").addEventListener("input", () => { clearTimeout(voiceSearchT); v
 $("voiceStarred").addEventListener("click", () => { voiceStarred = !voiceStarred; $("voiceStarred").setAttribute("aria-pressed", String(voiceStarred)); refreshVoices(); });
 $("voiceAllBtn").addEventListener("click", () => { voiceSel = voiceSel.size === voices.length ? new Set() : new Set(voices.map(v => v.path)); paintVoices(); });
 $("voiceDelBtn").addEventListener("click", async () => {
-  if (!voiceSel.size || !(await askConfirm(t("confirmDelVoices", { n: fmt(voiceSel.size) })))) return;
+  if (!voiceSel.size || !(await askConfirm(t("confirmDelVoices", { n: fmt(voiceSel.size), nText: counted(voiceSel.size, "запись", "записи", "записей") })))) return;
   try { await invoke("delete_recordings", { paths: [...voiceSel] }); voiceSel = new Set(); await refreshVoices(); } catch (e) { toast(String(e), true); }
 });
 $("voiceOpenBtn").addEventListener("click", () => invoke("open_recordings").catch(e => toast(`${T.openFailed}: ${e}`, true)));
@@ -1737,7 +1751,7 @@ $("textSearch").addEventListener("input", () => { clearTimeout(textSearchT); tex
 $("textStarred").addEventListener("click", () => { textStarred = !textStarred; $("textStarred").setAttribute("aria-pressed", String(textStarred)); refreshTexts(); });
 $("textAllBtn").addEventListener("click", () => { textSel = textSel.size === texts.length ? new Set() : new Set(texts.map(t => t.path)); paintTexts(); });
 $("textDelBtn").addEventListener("click", async () => {
-  if (!textSel.size || !(await askConfirm(t("confirmDelTexts", { n: fmt(textSel.size) })))) return;
+  if (!textSel.size || !(await askConfirm(t("confirmDelTexts", { n: fmt(textSel.size), nText: counted(textSel.size, "текст", "текста", "текстов") })))) return;
   try { await invoke("delete_texts", { paths: [...textSel] }); textSel = new Set(); await refreshTexts(); } catch (e) { toast(String(e), true); }
 });
 $("textOpenBtn").addEventListener("click", () => invoke("open_texts").catch(e => toast(`${T.openFailed}: ${e}`, true)));
@@ -2005,18 +2019,18 @@ function renderSettings() {
   const askPin = (title, current) => askText(title, current ? T.pinCurrent : T.pinNew, "", true);
   body.querySelector("#pinSetBtn")?.addEventListener("click", async () => {
     const pin = await askPin(T.pinSet, false); if (!pin) return;
-    try { await invoke("set_pin", { current: "", newPin: pin }); toast(T.pinDone); } catch (e) { toast(String(e), true); }
+    try { await invoke("set_pin", { current: "", newPin: pin }); toast(T.pinDone); } catch (e) { toast(pinError(e), true); }
     await refreshState();
   });
   body.querySelector("#pinChangeBtn")?.addEventListener("click", async () => {
     const cur = await askPin(T.pinChange, true); if (!cur) return;
     const pin = await askPin(T.pinChange, false); if (!pin) return;
-    try { await invoke("set_pin", { current: cur, newPin: pin }); toast(T.pinDone); } catch (e) { toast(String(e), true); }
+    try { await invoke("set_pin", { current: cur, newPin: pin }); toast(T.pinDone); } catch (e) { toast(pinError(e), true); }
     await refreshState();
   });
   body.querySelector("#pinRemoveBtn")?.addEventListener("click", async () => {
     const cur = await askPin(T.pinRemove, true); if (!cur) return;
-    try { await invoke("remove_pin", { current: cur }); toast(T.pinRemoved); } catch (e) { toast(String(e), true); }
+    try { await invoke("remove_pin", { current: cur }); toast(T.pinRemoved); } catch (e) { toast(pinError(e), true); }
     await refreshState();
   });
   paintUsage();
@@ -2075,7 +2089,10 @@ async function paintUsage() {
   try {
     const u = await invoke("usage_stats", { days: 7 });
     const max = Math.max(1, ...u.days.map(d => d.sec));
-    box.innerHTML = u.days.map(d => `<div class="usage-day${d.sec ? " has" : ""}" title="${esc(d.day)} · ${fmt(Math.round(d.sec / 6) / 10)} ${esc(T.usageMinutes)}"><i style="height:${Math.max(d.sec ? 8 : 0, Math.round(100 * d.sec / max))}%"></i><span>${esc(d.day.slice(8))}</span></div>`).join("");
+    // the days in the interface's calendar and digits (Persian: the Persian calendar)
+    const locale = getUI() === "fa" ? "fa-IR" : getUI() === "ru" ? "ru-RU" : "en-US";
+    const dayName = (iso, style) => { try { return new Intl.DateTimeFormat(locale, style).format(new Date(`${iso}T12:00:00`)); } catch { return iso; } };
+    box.innerHTML = u.days.map(d => `<div class="usage-day${d.sec ? " has" : ""}" title="${esc(dayName(d.day, { dateStyle: "medium" }))} · ${fmt(Math.round(d.sec / 6) / 10)} ${esc(T.usageMinutes)}"><i style="height:${Math.max(d.sec ? 8 : 0, Math.round(100 * d.sec / max))}%"></i><span>${esc(dayName(d.day, { day: "numeric" }))}</span></div>`).join("");
     const today = u.days.at(-1);
     const min = sec => fmt(Math.round(sec / 6) / 10);
     $("usageTotal").textContent = u.totalSec ? t("usageTotal", { min: min(u.totalSec), words: fmt(u.totalWords), days: fmt(u.daysUsed) }) + (today.sec ? ` · ${T.usageToday}: ${min(today.sec)} ${T.usageMinutes}, ${fmt(today.words)} ${T.usageWords}` : "") : T.usageNone;
@@ -2107,7 +2124,8 @@ function paintUpdButton() {
 /** A failed check whose cause is that there is no release to compare with — no manifest was published (a 404)
  *  or what came back is not a manifest: the running version is then the newest there is. Anything else (a
  *  request that could not be made, a broken manifest) is a real error and stays one. */
-const noRelease = text => /404|not found|release manifest (is not json|has no version)/i.test(text || "");
+// "no release to compare with" is only a missing release file (HTTP 404); a network error is an error
+const noRelease = text => /\b404\b|release manifest (is not json|has no version)/i.test(text || "");
 // the result line: 'checking' neutral; 'none' — and a check that found no release to compare with — in mint
 // with "You have the latest version" (report 112), for a check by hand and the automatic one alike; a real error in peach
 function paintUpdStatus() {
@@ -2201,12 +2219,34 @@ $("insertBtn").addEventListener("click", async () => {
 // ---- export: the transcript as TXT, Markdown, Word, JSON (with the words' times), SRT, VTT, or copied with time stamps
 wirePsel($("exportPsel"), (k, v) => exportAs(v));
 const clock = sec => { const s = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+/** The timed words of a paragraph: the recognised ones, or — after an edit — the edited text spread
+ *  evenly over the time the paragraph takes (the edit has no times of its own). */
+function timedWords(p) {
+  if (!p.edited) return p.words || [];
+  const text = (p.text || "").trim();
+  if (!text) return [];
+  const orig = p.words || [];
+  const start = orig.length ? +orig[0].start || 0 : 0;
+  const end = Math.max(orig.length ? +orig[orig.length - 1].end || 0 : 0, +p.durSec || 0, start + 1);
+  const span = end - start, total = Math.max(1, text.length);
+  let at = 0;
+  const out = [];
+  for (const part of text.split(/(\n+)/)) {
+    if (!part) continue;
+    if (/^\n+$/.test(part)) { out.push({ text: "\n", start, end: start }); continue; }
+    for (const t of part.split(/\s+/).filter(Boolean)) {
+      const s = start + span * at / total; at += t.length + 1;
+      out.push({ text: t, start: s, end: start + span * Math.min(at, total) / total });
+    }
+  }
+  return out;
+}
 function timedCues() {  // one list of cues over all paragraphs, each paragraph's time continuing after the previous one
   const out = []; let offset = 0;
   for (const p of transcript.paras) {
-    const cues = buildCues(p.words || []);
+    const cues = buildCues(timedWords(p));
     for (const c of cues) out.push({ start: c.start + offset, end: c.end + offset, text: c.text });
-    const last = Math.max(p.durSec || 0, ...(p.words || []).map(w => +w.end || 0));
+    const last = Math.max(p.durSec || 0, ...(timedWords(p)).map(w => +w.end || 0));
     offset += last + 0.5;
   }
   return out;
@@ -2234,7 +2274,7 @@ async function exportAs(fmt) {
     let content = text, ext = "txt";
     if (fmt === "json") {
       ext = "json";
-      content = JSON.stringify({ created: d.toISOString(), text, paragraphs: transcript.paras.map(p => ({ lang: p.lang || "", text: transcript.paraText(p).trim(), words: (p.words || []).filter(w => w.text && w.text.trim()).map(w => ({ text: w.text, start: +w.start || 0, end: +w.end || 0 })) })).filter(p => p.text) }, null, 1);
+      content = JSON.stringify({ created: d.toISOString(), text, paragraphs: transcript.paras.map(p => ({ lang: p.lang || "", text: transcript.paraText(p).trim(), words: timedWords(p).filter(w => w.text && w.text.trim() && w.text !== "\n").map(w => ({ text: w.text, start: +w.start || 0, end: +w.end || 0 })) })).filter(p => p.text) }, null, 1);
     } else if (fmt === "srt") { ext = "srt"; content = srtOf(timedCues()); }
     else if (fmt === "vtt") { ext = "vtt"; content = vttOf(timedCues()); }
     else if (fmt === "md") {

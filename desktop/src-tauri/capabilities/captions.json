@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "captions",
+  "description": "The live-captions overlay: it listens to the app's own 'talky' events (the words as they are recognised), follows its own moves and resizes, and is closed by its button. No filesystem, HTTP or shell access is granted to the page.",
+  "windows": ["captions"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-set-size",
+    "core:window:allow-start-resize-dragging"
+  ]
+}

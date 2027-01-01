@@ -9,6 +9,10 @@
 @font-face { font-family: "Shabnam"; src: url("../fonts/Shabnam-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Shabnam"; src: url("../fonts/Shabnam-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("../fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* the Cyrillic letters of the same font (the Russian interface and transcripts), so that they do not fall
+   back to whatever system font happens to be there */
+@font-face { font-family: "Inter"; src: url("../fonts/Inter-cyrillic.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Inter"; src: url("../fonts/Inter-cyrillic-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
 
 :root,
 html[data-theme="light"] {
@@ -229,6 +233,8 @@ html[data-theme="dark"] { color-scheme: dark; }
   gap: 16px;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .brand {
@@ -255,6 +261,13 @@ html[data-theme="dark"] { color-scheme: dark; }
 /* the rail folded down to the icons of its sections: one even column of square icon buttons (the header's
    button has the same box); a section's counter becomes a small bubble at the button's corner, outside the
    glyph's box, and the active section carries a lavender mark in the gutter (report 119) */
+@media (max-height: 700px) {
+  .sidebar { padding: 10px 10px 8px; gap: 8px; }
+  .brand { min-height: 34px; }
+  .nav-stack { gap: 1px; }
+  .nav-item { padding-block: 5px; }
+  .sidebar-foot { gap: 4px; }
+}
 .shell.rail-collapsed .sidebar { padding: 14px 8px 12px; align-items: center; gap: 12px; }
 .shell.rail-collapsed .brand { justify-content: center; padding: 0; min-height: 0; }
 .shell.rail-collapsed .brand-squircle, .shell.rail-collapsed .brand-meta { display: none; }
@@ -794,7 +807,7 @@ html[dir="rtl"] .pill-select { background-position: left 12px center; padding: 0
 .s-icon.peach { background: var(--peach-soft); color: var(--peach-deep); }
 .s-icon.sky { background: var(--sky-soft); color: var(--sky-deep); }
 
-.s-text span { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+.s-text span { display: block; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: break-word; }
 .s-text small { display: block; font-size: 11px; color: var(--text-muted); line-height: 1.35; }
 .s-ctl { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .s-text { min-width: 0; flex: 1; }
@@ -1051,7 +1064,7 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 /* ---- the Voices view: the recordings kept on this device ---- */
 .voices-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .voices-path { font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; min-width: 0; flex: 1; }
-.voices-tools { display: inline-flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.voices-tools { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .voice-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-inline-end: 2px; }
 .voice-item { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); transition: background-color 140ms ease, border-color 140ms ease; }
 .voice-item:hover { background: var(--surface-soft); }
@@ -1236,7 +1249,7 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 /* ---- 1.1: settings rows with numbers and phrases ---- */
 .num-in { width: 72px; height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; direction: ltr; text-align: center; }
 .num-in:focus { outline: none; border-color: var(--lavender); box-shadow: 0 0 0 3px var(--lavender-soft); }
-.cmd-in { height: 32px; min-width: 220px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; direction: inherit; text-align: start; }
+.cmd-in { height: 32px; min-width: min(220px, 100%); padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; direction: inherit; text-align: start; }
 .cmd-in:focus { outline: none; border-color: var(--lavender); box-shadow: 0 0 0 3px var(--lavender-soft); }
 .cmd-foot { display: flex; justify-content: flex-end; padding: 6px 2px 0; }
 .spoken-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
@@ -1272,9 +1285,11 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 /* high contrast: stronger edges and darker text on every surface */
 [data-contrast="high"] { --border: #8a8a8a; --text-muted: #555; --lavender-soft: #e4dcff; --surface-soft: #ececec; }
 [data-contrast="high"][data-theme="dark"] { --border: #b5b5b5; --text-muted: #c8c8c8; --surface-soft: #2a2a2a; }
+[data-contrast="high"] .m-card, [data-contrast="high"] .bento-card { border-color: var(--border); }
+[data-contrast="high"] .m-card .m-sub, [data-contrast="high"] .m-card .m-file, [data-contrast="high"] .m-card small { color: var(--text-2); }
 [data-contrast="high"] .t-btn, [data-contrast="high"] .nav-item, [data-contrast="high"] .bento-card, [data-contrast="high"] .voice-item, [data-contrast="high"] .text-item { border-width: 2px; }
 /* 1.1: seven actions never wrap or squeeze; the row scrolls sideways when the window is narrow */
-.t-actions .t-btn, .t-actions .t-icon-btn { white-space: nowrap; flex-shrink: 0; }
-.t-actions { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-.t-actions::-webkit-scrollbar { display: none; }
-.t-actions { flex-wrap: nowrap; }
+/* (the row wraps when it does not fit — a large interface size, a long label — instead of hiding actions
+   past the edge; every action keeps its width) */
+.t-actions .t-btn, .t-actions .t-icon-btn, .t-actions .psel { white-space: nowrap; flex-shrink: 0; }
+.t-actions { flex-wrap: wrap; max-width: 100%; }

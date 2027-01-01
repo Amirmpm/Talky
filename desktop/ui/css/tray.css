@@ -76,3 +76,6 @@ html[lang="en"] body, html[lang="ru"] body { font-family: "Segoe UI", system-ui,
 .mini-switch:active::before { width: 23px; }
 .mini-switch:active:checked::before { transform: translateX(-11px); }
 html[dir="ltr"] .m-item:hover { transform: translateX(2px); }
+
+/* a row meant to be hidden (Lock Talky without a PIN) stays hidden: the row's own display would show it */
+.m-item[hidden] { display: none; }

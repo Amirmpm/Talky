@@ -31,3 +31,11 @@ list and the recognition logic are copied from upstream. The UI, model caching l
 export/history features are new. Speech models (`.tzf` files) and `tinylid` / `tinypar` / `silero_vad`
 belong to the tinyasr project and are by default fetched from its official mirror; training data is
 mostly YODAS (CC BY 3.0).
+
+## Fonts bundled with the desktop app
+All four are published under the SIL Open Font License 1.1 (https://openfontlicense.org/).
+
+- **Inter** — © 2016 The Inter Project Authors (Rasmus Andersson), https://github.com/rsms/inter. Latin and Cyrillic subsets.
+- **Vazirmatn** — © 2015 The Vazirmatn Project Authors (Saber Rastikerdar), https://github.com/rastikerdar/vazirmatn-font.
+- **Shabnam** — © 2014 The Shabnam Project Authors (Saber Rastikerdar), https://github.com/rastikerdar/shabnam-font.
+- **Estedad** — © 2024 The Estedad Project Authors (Amin Abedi), https://github.com/aminabedi68/Estedad.

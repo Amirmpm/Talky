@@ -637,7 +637,7 @@ with sync_playwright() as p:
     # ---- a recording that needs a model that is not installed stops with an offer
     emit(page, "need-model", file="uz.tzf")
     page.wait_for_function("() => document.getElementById('view-models').classList.contains('active')")
-    check("need-model opens the Models view on that pack", page.evaluate("() => document.querySelector(\"[data-pack='uz.tzf']\").classList.contains('highlight')") and "uz.tzf" in page.inner_text("#toast"))
+    check("need-model opens the Models view on that pack", page.evaluate("() => document.querySelector(\"[data-pack='uz.tzf']\").classList.contains('highlight')") and "Uzbek" in page.inner_text("#toast"), page.inner_text("#toast"))
     check("no page errors", not errors, str(errors)[:200])
     ctx.close()
 
@@ -735,6 +735,20 @@ with sync_playwright() as p:
     page.click("#exportPsel > button"); page.wait_for_timeout(100); page.click("#exportPsel [data-v='md']"); page.wait_for_timeout(200)
     md = calls(page, "save_text_into")[-1][1]
     check("Markdown export writes a document (.md: a title, then the paragraphs)", md["ext"] == "md" and md["text"].startswith("# Dropped files work too") and "\n\nDropped files work too" in md["text"] and md["text"].endswith("\n"), md["text"][:80])
+    # an edit reaches the timed exports too: the edited text, spread over the paragraph's time
+    original = page.evaluate("() => document.getElementById('transcript').textContent")
+    page.click("#editBtn"); page.wait_for_timeout(150)
+    page.focus("#transcript"); page.keyboard.press("Control+End"); page.keyboard.type(" and more"); page.wait_for_timeout(100)
+    page.click("#editBtn"); page.wait_for_timeout(250)
+    check("Edit changes the text of the transcript", "and more" in page.inner_text("#transcript") and page.evaluate("() => window.__mock.state") is not None, page.inner_text("#transcript")[-60:])
+    for fmt, ext, start in (("json", "json", "{"), ("vtt", "vtt", "WEBVTT"), ("srt", "srt", "1")):
+        page.click("#exportPsel > button"); page.wait_for_timeout(100); page.click(f"#exportPsel [data-v='{fmt}']"); page.wait_for_timeout(200)
+        ex = calls(page, "save_text_into")[-1]
+        check(f"{ext.upper()} export carries the edited text with times", ex[1]["ext"] == ext and ex[1]["text"].startswith(start) and "and more" in ex[1]["text"], ex[1]["text"][-120:])
+    page.click("#editBtn"); page.wait_for_timeout(150)
+    page.evaluate("t => { const el = document.getElementById('transcript'); el.textContent = t; }", original); page.wait_for_timeout(100)
+    page.click("#editBtn"); page.wait_for_timeout(250)
+    check("the edit can be undone by editing back", page.evaluate("() => document.getElementById('transcript').textContent") == original)
 
     page.evaluate("() => { const t = window.__mock.texts; if (t[0]) t[0].lang = 'fa'; }")
     page.click("#navTexts"); page.wait_for_timeout(300)

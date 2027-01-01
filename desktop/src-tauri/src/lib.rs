@@ -710,13 +710,20 @@ fn lock_state(app: AppHandle) -> bool {
 }
 
 #[tauri::command]
-fn unlock(app: AppHandle, pin: String) -> Result<bool, String> {
-    let state = app.state::<AppState>();
-    // a wrong PIN waits: guessing is made slow, not just wrong
-    std::thread::sleep(std::time::Duration::from_millis(400));
-    if !state.settings.get().pin_matches(&pin) {
+async fn unlock(app: AppHandle, pin: String) -> Result<bool, String> {
+    // a wrong PIN waits: guessing is made slow, not just wrong (the wait is off the window's own thread,
+    // which kept drawing nothing for its whole length)
+    let app2 = app.clone();
+    let matches = tauri::async_runtime::spawn_blocking(move || {
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        app2.state::<AppState>().settings.get().pin_matches(&pin)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if !matches {
         return Ok(false);
     }
+    let state = app.state::<AppState>();
     state.locked.store(false, Ordering::SeqCst);
     let _ = app.emit("talky", Msg::locked(false));
     Ok(true)

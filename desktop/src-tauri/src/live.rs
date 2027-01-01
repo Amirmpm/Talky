@@ -239,6 +239,7 @@ fn defaults(lang: &str) -> Vec<(&'static str, Cmd)> {
             ("clear", Cmd::Clear),
             ("clear all", Cmd::Clear),
             ("delete all", Cmd::Clear),
+            ("next paragraph", Cmd::Next),
             ("next", Cmd::Next),
         ],
     }
