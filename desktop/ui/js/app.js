@@ -31,12 +31,12 @@ const S = {
     fileTitle: "پیاده‌سازی فایل", fileSub: "تبدیل فایل صوتی دستگاه شما به متن تعاملی، کاملاً آفلاین.",
     langLabel: "زبان گفتار", langAuto: "تشخیص خودکار (tinylid)", langHint: "در هر ضبط یک زبان تشخیص داده می‌شود.",
     confirmYes: "تأیید", undo: "واگرد", followOn: "اسکرول خودکار روشن است", followOff: "اسکرول خودکار خاموش است",
-    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updManual: "بررسی دستی به‌روزرسانی", updManualHint: "همین حالا از GitHub پرسیده می‌شود نسخهٔ جدیدتری هست یا نه", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه", updNoRelease: "نسخهٔ جدیدی پیدا نشد",
+    mic: "میکروفون", micHint: "ورودی صدا برای ضبط؛ با Stereo Mix صدای در حال پخش روی کامپیوتر پیاده‌سازی می‌شود.", micDefault: "پیش‌فرض سیستم", micRefresh: "تازه‌سازی", noMic: "هیچ ورودی صدایی پیدا نشد", updAuto: "بررسی خودکار به‌روزرسانی", updAutoHint: "روزی یک‌بار وجود نسخهٔ جدید در GitHub بررسی می‌شود", updManual: "بررسی دستی به‌روزرسانی", updManualHint: "همین حالا از GitHub پرسیده می‌شود نسخهٔ جدیدتری هست یا نه", updNow: "بررسی کن", updChecking: "در حال بررسی…", updNone: "آخرین نسخه در حال اجراست", updFound: "نسخهٔ {v} منتشر شده است", updReady: "نسخهٔ {v} آماده است", updInstall: "راه‌اندازی مجدد و به‌روزرسانی", updGet: "دریافت از صفحهٔ انتشار", updUpdateNow: "همین حالا به‌روزرسانی کن", updCheckAgain: "دوباره بررسی کن", updErr: "بررسی به‌روزرسانی ناموفق بود", updDownloading: "در حال دریافت به‌روزرسانی…", updVersion: "نسخه", updNoRelease: "نسخهٔ جدیدی پیدا نشد",
     finalPass: "دقت بالاتر (beam 4)", finalPassHint: "کمی کندتر؛ متن نهایی را با زمینهٔ کامل دوباره رمزگشایی می‌کند.",
     holdKey: "میان‌بر «نگه‌دار برای ضبط»", holdKeyHint: "سراسری، در همهٔ برنامه‌ها؛ رها کردن کلید ضبط را پایان می‌دهد.",
     toggleKey: "میان‌بر «شروع/توقف»", toggleKeyHint: "سراسری؛ هر بار زدن، ضبط را شروع یا متوقف می‌کند.",
-    pressKeys: "کلیدها را بزنید…", disable: "خاموش: Backspace", insertMode: "روش درج متن", insertModeHint: "«چسباندن» کلیپ‌بورد را موقتاً استفاده و سپس بازیابی می‌کند.",
-    paste: "چسباندن (کلیپ‌بورد، با بازیابی)", type: "تایپ مستقیم", autoInsert: "درج خودکار در برنامهٔ قبلی",
+    pressKeys: "کلیدها را بزنید…", disable: "خاموش: Backspace", insertMode: "روش درج متن", insertModeHint: "«کپی به کلیپ‌بورد»: متن در کلیپ‌بورد گذاشته و در برنامهٔ فعال چسبانده می‌شود (محتوای قبلی کلیپ‌بورد بعداً برگردانده می‌شود).",
+    paste: "کپی به کلیپ‌بورد", type: "تایپ مستقیم", autoInsert: "درج خودکار در برنامهٔ قبلی",
     keepAudio: "نگه‌داشتن صدای ضبط (برای پخش کلمه)", closeToTray: "ماندن در نوار سیستم", closeToTrayHint: "بستن پنجره، برنامه را در نوار سیستم نگه می‌دارد",
     theme: "تم", system: "سیستم", light: "روشن", dark: "تیره", threads: "رشته‌های پردازش", auto: "خودکار",
     uiLang: "زبان رابط", flowBar: "نوار ضبط شناور", flowBarHint: "هنگام ضبط، یک نوار کوچک در پایین صفحه وضعیت را نشان می‌دهد و تمرکز صفحه‌کلید را نمی‌گیرد.",
@@ -68,7 +68,7 @@ const S = {
     sec: "{t} ثانیه", trayHint: "برای خروج، از منوی آیکون نوار سیستم «Quit» را بزنید.",
     files: "فایل صوتی (WAV)", fileBusy: "در حال پیاده‌سازی فایل…",
     needModel: "مدل «{file}» نصب نیست؛ از بخش «مدل‌ها» دانلود کنید.", noticeInstall: "مدل زبان {lang} هنوز نصب نشده است", noticeNone: "برای شروع، یک مدل زبان دانلود کنید",
-    pause: "توقف موقت", paused: "متوقف‌شده", resume: "ادامه", cancel: "لغو", retry: "تلاش دوباره", failed: "ناموفق", queued: "در صف", verifying: "در حال بررسی…",
+    pause: "توقف موقت", paused: "متوقف‌شده", resume: "ادامه", cancel: "لغو", retry: "تلاش دوباره", failed: "ناموفق", queued: "در صف", verifying: "در حال بررسی…", pausing: "در حال توقف…", cancelling: "در حال لغو…",
     dlAgain: "دانلود دوباره", progress: "{mb} از {total} مگابایت", speed: "{s} بر ثانیه", eta: "{t} باقی‌مانده", etaMin: "{n} دقیقه",
     words: "{n} کلمه",
   },
@@ -89,12 +89,12 @@ const S = {
     fileTitle: "Transcribe File", fileSub: "Convert a WAV file from this device into clickable text, 100% offline.",
     langLabel: "Spoken language", langAuto: "Auto-detect (tinylid)", langHint: "One language is recognised per recording.",
     confirmYes: "Confirm", undo: "Undo", followOn: "Auto-scroll is on", followOff: "Auto-scroll is off",
-    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updManual: "Check for updates now", updManualHint: "GitHub is asked right away whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version", updNoRelease: "No new version was found",
+    mic: "Microphone", micHint: "The audio input recordings use; with Stereo Mix, what the computer is playing is transcribed.", micDefault: "System default", micRefresh: "Refresh", noMic: "No audio input was found", updAuto: "Check for updates automatically", updAutoHint: "Once a day, GitHub is asked whether a newer version exists", updManual: "Check for updates now", updManualHint: "GitHub is asked right away whether a newer version exists", updNow: "Check now", updChecking: "Checking…", updNone: "You have the latest version", updFound: "Version {v} is available", updReady: "Version {v} is ready", updInstall: "Restart to update", updGet: "Get it from the release page", updUpdateNow: "Update now", updCheckAgain: "Check again", updErr: "The update check failed", updDownloading: "Downloading the update…", updVersion: "Version", updNoRelease: "No new version was found",
     finalPass: "Higher-accuracy (beam 4)", finalPassHint: "Slightly slower; re-decodes the final text with full context.",
     holdKey: "Hold-to-record", holdKeyHint: "Global shortcut in every app; releasing the key ends the recording.",
     toggleKey: "Start/stop toggle", toggleKeyHint: "Global; each press starts or stops a recording.",
-    pressKeys: "Press keys…", disable: "Off: Backspace", insertMode: "Text insertion", insertModeHint: "\"Paste\" borrows the clipboard and restores it afterwards.",
-    paste: "Paste (clipboard, restored)", type: "Type directly", autoInsert: "Auto-insert into previous app",
+    pressKeys: "Press keys…", disable: "Off: Backspace", insertMode: "Text insertion", insertModeHint: "\"Copy to clipboard\" puts the text on the clipboard and pastes it into the active app (your previous clipboard content is restored afterwards).",
+    paste: "Copy to clipboard", type: "Type directly", autoInsert: "Auto-insert into previous app",
     keepAudio: "Keep audio for word playback", closeToTray: "Keep Talky in system tray", closeToTrayHint: "Closing the window keeps Talky in the tray",
     theme: "Theme", system: "System", light: "Light", dark: "Dark", threads: "Engine threads", auto: "Automatic",
     uiLang: "Interface language", flowBar: "Floating Flow Bar", flowBarHint: "Glass bar without stealing focus.",
@@ -126,7 +126,7 @@ const S = {
     sec: "{t} s", trayHint: "To quit, use Quit in the tray icon menu.",
     files: "Audio file (WAV)", fileBusy: "Transcribing the file…",
     needModel: "The model \"{file}\" is not installed; download it from Models.", noticeInstall: "The {lang} model is not installed yet", noticeNone: "Download a language model to start",
-    pause: "Pause", paused: "Paused", resume: "Resume", cancel: "Cancel", retry: "Retry", failed: "Failed", queued: "Queued", verifying: "Verifying…",
+    pause: "Pause", paused: "Paused", resume: "Resume", cancel: "Cancel", retry: "Retry", failed: "Failed", queued: "Queued", verifying: "Verifying…", pausing: "Pausing…", cancelling: "Cancelling…",
     dlAgain: "Download again", progress: "{mb} of {total} MB", speed: "{s}/s", eta: "{t} left", etaMin: "{n} min",
     words: "{n} words",
   },
@@ -147,12 +147,12 @@ const S = {
     fileTitle: "Распознавание файла", fileSub: "Превратите WAV-файл с этого устройства в интерактивный текст — полностью офлайн.",
     langLabel: "Язык речи", langAuto: "Автоопределение (tinylid)", langHint: "На каждую запись распознаётся один язык.",
     confirmYes: "Подтвердить", undo: "Отменить", followOn: "Автопрокрутка включена", followOff: "Автопрокрутка выключена",
-    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updManual: "Проверить обновления сейчас", updManualHint: "GitHub сразу спрашивается, есть ли более новая версия", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия", updNoRelease: "Новая версия не найдена",
+    mic: "Микрофон", micHint: "Аудиовход для записи; со Stereo Mix распознаётся звук, который воспроизводит компьютер.", micDefault: "Системный по умолчанию", micRefresh: "Обновить", noMic: "Аудиовход не найден", updAuto: "Проверять обновления автоматически", updAutoHint: "Раз в день GitHub проверяется на наличие новой версии", updManual: "Проверить обновления сейчас", updManualHint: "GitHub сразу спрашивается, есть ли более новая версия", updNow: "Проверить", updChecking: "Проверка…", updNone: "У вас последняя версия", updFound: "Доступна версия {v}", updReady: "Версия {v} готова", updInstall: "Перезапустить и обновить", updGet: "Скачать со страницы releases", updUpdateNow: "Обновить сейчас", updCheckAgain: "Проверить ещё раз", updErr: "Не удалось проверить обновления", updDownloading: "Загрузка обновления…", updVersion: "Версия", updNoRelease: "Новая версия не найдена",
     finalPass: "Выше точность (beam 4)", finalPassHint: "Чуть медленнее; повторно распознаёт итоговый текст с полным контекстом.",
     holdKey: "Удерживать для записи", holdKeyHint: "Глобальная горячая клавиша в любом приложении; отпускание клавиши завершает запись.",
     toggleKey: "Старт/стоп", toggleKeyHint: "Глобальная; каждое нажатие начинает или останавливает запись.",
-    pressKeys: "Нажмите клавиши…", disable: "Выкл.: Backspace", insertMode: "Вставка текста", insertModeHint: "«Вставить» временно использует буфер обмена и восстанавливает его.",
-    paste: "Вставить (буфер обмена, с восстановлением)", type: "Печатать напрямую", autoInsert: "Автовставка в предыдущее приложение",
+    pressKeys: "Нажмите клавиши…", disable: "Выкл.: Backspace", insertMode: "Вставка текста", insertModeHint: "«Копировать в буфер обмена»: текст помещается в буфер обмена и вставляется в активное приложение (прежнее содержимое буфера потом возвращается).",
+    paste: "Копировать в буфер обмена", type: "Печатать напрямую", autoInsert: "Автовставка в предыдущее приложение",
     keepAudio: "Сохранять аудио для воспроизведения слов", closeToTray: "Держать Talky в системном трее", closeToTrayHint: "Закрытие окна сворачивает Talky в трей",
     theme: "Тема", system: "Системная", light: "Светлая", dark: "Тёмная", threads: "Потоки движка", auto: "Автоматически",
     uiLang: "Язык интерфейса", flowBar: "Плавающая панель Flow Bar", flowBarHint: "Стеклянная панель, не забирающая фокус.",
@@ -184,7 +184,7 @@ const S = {
     sec: "{t} с", trayHint: "Чтобы выйти, выберите Quit в меню значка в трее.",
     files: "Аудиофайл (WAV)", fileBusy: "Распознавание файла…",
     needModel: "Модель «{file}» не установлена; скачайте её в разделе «Модели».", noticeInstall: "Модель языка {lang} ещё не установлена", noticeNone: "Скачайте языковую модель, чтобы начать",
-    pause: "Пауза", paused: "Приостановлено", resume: "Продолжить", cancel: "Отмена", retry: "Повторить", failed: "Ошибка", queued: "В очереди", verifying: "Проверка…",
+    pause: "Пауза", paused: "Приостановлено", resume: "Продолжить", cancel: "Отмена", retry: "Повторить", failed: "Ошибка", queued: "В очереди", verifying: "Проверка…", pausing: "Останавливаем…", cancelling: "Отменяем…",
     dlAgain: "Скачать заново", progress: "{mb} из {total} МБ", speed: "{s}/с", eta: "осталось {t}", etaMin: "{n} мин",
     words: "{n} слов",
   },
@@ -215,6 +215,13 @@ Object.assign(S.fa, {
   autoDelete: "حذف خودکار ویس‌های قدیمی", autoDeleteHint: "ویس‌های قدیمی‌تر از این مدت از پوشهٔ ویس‌ها پاک می‌شوند.", daysOff: "هرگز", daysN: "{n} روز",
   textsDir: "پوشهٔ متن‌ها", textsDirHint: "متن‌های دکمهٔ «ذخیره» و زیرنویس‌های SRT اینجا نوشته می‌شوند.",
   insertLive: "تایپ زنده", insertLiveHint: "«تایپ زنده»: حین صحبت، متن مستقیم در برنامهٔ فعال تایپ می‌شود (نه فقط بعد از پایان).",
+  insertChars: "کاراکتر به کاراکتر", insertCharsHint: "متن نویس‌شده را حرف‌به‌حرف با مکث کوتاه تایپ می‌کند؛ برای برنامه‌هایی که تایپ سریع را نمی‌پذیرند.",
+  smartInsert: "سوییچ هوشمند", smartInsertHint: "اگر روش انتخابی در برنامهٔ فعال کار نکرد، روش‌های دیگر به‌ترتیب امتحان می‌شوند تا متن گم نشود.",
+  insertFallback: "متن با روش «{used}» درج شد (روش «{chosen}» کار نکرد).",
+  numbers: "اعداد", numbersHint: "اعداد گفتاری در متن چگونه نوشته شوند.", numAuto: "همان‌طور که شنیده می‌شود", numDigits: "رقم (۴)", numWords: "حروف (چهار)",
+  spoken: "عبارت‌های شما", spokenHint: "هر عبارت را همان‌طور که می‌گویید بنویسید و روبرویش آنچه باید نوشته شود؛ چند جایگزین را با | جدا کنید.",
+  spokenSay: "وقتی می‌گویید…", spokenWrite: "این را بنویس…", spokenAdd: "افزودن عبارت", spokenRemove: "حذف عبارت",
+  cmdQuestion: "علامت سوال", cmdExclamation: "علامت تعجب", cmdColon: "دو نقطه", fontInter: "Inter", fontDefault: "پیش‌فرض",
   voiceCmds: "دستورهای صوتی", voiceCmdsHint: "با گفتنِ «خط جدید»، «ویرگول»، «نقطه»، «پاک کن» یا «بعدی» متن ویرایش می‌شود. برای تغییر هر عبارت، چند مورد را با | جدا کنید.",
   cmdNewline: "خط جدید", cmdComma: "ویرگول", cmdPeriod: "نقطه", cmdClear: "پاک کردن", cmdNext: "بعدی", resetCmds: "بازنشانی عبارت‌ها", liveTyping: "در حال تایپ در برنامهٔ فعال",
   lockTitle: "تاکی قفل است", lockSub: "برای ادامه، PIN خود را وارد کنید.", lockPin: "PIN", lockUnlock: "باز کردن", lockWrong: "PIN درست نیست", lockHint: "۴ رقم یا بیشتر",
@@ -262,6 +269,13 @@ Object.assign(S.en, {
   autoDelete: "Delete old recordings automatically", autoDeleteHint: "Recordings older than this are removed from the Voices folder.", daysOff: "Never", daysN: "{n} days",
   textsDir: "Texts folder", textsDirHint: "The Save button's texts and the SRT subtitles are written here.",
   insertLive: "Live typing", insertLiveHint: "With \"live typing\" the text is typed into the active app while you speak, not only after the end.",
+  insertChars: "Character by character", insertCharsHint: "Types the finished text letter by letter with a short pause, for apps that drop fast input.",
+  smartInsert: "Smart switch", smartInsertHint: "If the chosen method does not work in the active app, the other methods are tried in turn, so the text is never lost.",
+  insertFallback: "The text was inserted with \"{used}\" (\"{chosen}\" did not work).",
+  numbers: "Numbers", numbersHint: "How numbers you say are written in the text.", numAuto: "As recognised", numDigits: "Digits (4)", numWords: "Words (four)",
+  spoken: "Your phrases", spokenHint: "Write each phrase as you say it and what should be typed instead; separate alternatives with |.",
+  spokenSay: "When I say…", spokenWrite: "Type this…", spokenAdd: "Add a phrase", spokenRemove: "Remove the phrase",
+  cmdQuestion: "Question mark", cmdExclamation: "Exclamation mark", cmdColon: "Colon", fontInter: "Inter", fontDefault: "default",
   voiceCmds: "Voice commands", voiceCmdsHint: "Say \"new line\", \"comma\", \"period\", \"clear\" or \"next\" to edit the text. To change a phrase, list alternatives separated by |.",
   cmdNewline: "New line", cmdComma: "Comma", cmdPeriod: "Period", cmdClear: "Clear", cmdNext: "Next", resetCmds: "Reset phrases", liveTyping: "Typing into the active app",
   lockTitle: "Talky is locked", lockSub: "Enter your PIN to continue.", lockPin: "PIN", lockUnlock: "Unlock", lockWrong: "That PIN is not right", lockHint: "Four digits or more",
@@ -309,6 +323,13 @@ Object.assign(S.ru, {
   autoDelete: "Удалять старые записи автоматически", autoDeleteHint: "Записи старше этого срока удаляются из папки записей.", daysOff: "Никогда", daysN: "{n} дн.",
   textsDir: "Папка текстов", textsDirHint: "Тексты кнопки «Сохранить» и субтитры SRT записываются сюда.",
   insertLive: "Живой ввод", insertLiveHint: "В режиме «живой ввод» текст вводится в активное приложение, пока вы говорите, а не только после окончания.",
+  insertChars: "Посимвольно", insertCharsHint: "Печатает готовый текст по одному знаку с короткой паузой — для программ, которые теряют быстрый ввод.",
+  smartInsert: "Умное переключение", smartInsertHint: "Если выбранный способ не сработал в активной программе, по очереди пробуются остальные, чтобы текст не потерялся.",
+  insertFallback: "Текст вставлен способом «{used}» («{chosen}» не сработал).",
+  numbers: "Числа", numbersHint: "Как записывать произнесённые числа.", numAuto: "Как распознано", numDigits: "Цифрами (4)", numWords: "Словами (четыре)",
+  spoken: "Ваши фразы", spokenHint: "Напишите фразу так, как вы её говорите, и то, что должно быть напечатано; варианты разделяйте знаком |.",
+  spokenSay: "Когда я говорю…", spokenWrite: "Напечатать это…", spokenAdd: "Добавить фразу", spokenRemove: "Удалить фразу",
+  cmdQuestion: "Вопросительный знак", cmdExclamation: "Восклицательный знак", cmdColon: "Двоеточие", fontInter: "Inter", fontDefault: "по умолчанию",
   voiceCmds: "Голосовые команды", voiceCmdsHint: "Говорите «новая строка», «запятая», «точка», «очистить» или «дальше», чтобы редактировать текст. Чтобы заменить фразу, перечислите варианты через |.",
   cmdNewline: "Новая строка", cmdComma: "Запятая", cmdPeriod: "Точка", cmdClear: "Очистить", cmdNext: "Дальше", resetCmds: "Сбросить фразы", liveTyping: "Ввод в активное приложение",
   lockTitle: "Talky заблокирован", lockSub: "Введите PIN-код, чтобы продолжить.", lockPin: "PIN-код", lockUnlock: "Разблокировать", lockWrong: "Неверный PIN-код", lockHint: "Не менее четырёх цифр",
@@ -536,9 +557,13 @@ function applyTheme() {
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 // the interface font (Settings → Appearance): Vazirmatn unless another one was chosen
+// The fonts follow the language: the interface font is chosen per interface language (Persian: Vazirmatn;
+// English: Inter; Russian: the system font, which has the Cyrillic letters), and each paragraph of the
+// transcript uses the font of its own language (CSS `:lang()` on `.para`).
+function defaultFont(ui) { return ui === "fa" ? "vazirmatn" : ui === "en" ? "inter" : "system"; }
 function applyFont() {
   const f = st?.settings.font || "";
-  if (f) document.documentElement.dataset.font = f; else delete document.documentElement.dataset.font;
+  document.documentElement.dataset.font = f && f !== "auto" ? f : defaultFont(getUI());
 }
 
 // ---- the studio: the deck, the orb, the wave, the transcript card ----
@@ -745,6 +770,7 @@ function onMsg(m) {
     }
     case "locked": paintLock(!!m.recording); break;
     case "update": onUpdate(m); break;
+    case "insert-fallback": toast(t("insertFallback", { used: ({ paste: T.paste, type: T.type, chars: T.insertChars, live: T.insertLive })[m.text] || m.text, chosen: ({ paste: T.paste, type: T.type, chars: T.insertChars, live: T.insertLive })[m.other] || m.other })); break;
     case "need-model": onNeedModel(m); break;
     case "models": scheduleRefresh(); break;
     case "error": toast(String(m.text), true); setPill("err", String(m.text)); if (starting) { starting = false; paintHero(); } if (fileBusy) { fileBusy = false; paintDrop(); } if (subBusy) { subBusy = false; paintSubStatus(); } break;
@@ -771,13 +797,33 @@ function onProgress(m) {
   const now = performance.now();
   d.samples = d.samples.filter(x => now - x.t < 4000 && x.file === m.file);
   d.samples.push({ t: now, bytes: m.bytes, file: m.file });
+  // the progress is painted a few times a second at most, and only the parts that change: rebuilding the
+  // whole grid for every chunk replaced the Pause and Cancel buttons under the pointer, so a click was lost
+  dlPaintFile = key;
+  if (now - dlPaintAt > 200) { dlPaintAt = now; paintProgress(key); }
+}
+let dlPaintAt = 0, dlPaintFile = "";
+function paintProgress(key) {
+  const d = dl.get(key);
+  if (!d) return;
+  const pct = d.total ? Math.min(100, Math.round(100 * d.bytes / d.total)) : null;
   $("dlbar").classList.add("show");
-  $("dlText").textContent = `${m.file !== key ? `${m.file} · ` : ""}${t("progress", { mb: mb(m.bytes), total: mb(m.total) })}`;
+  $("dlText").textContent = `${d.current && d.current !== key ? `${d.current} · ` : ""}${t("progress", { mb: mb(d.bytes), total: mb(d.total) })}`;
   $("dlPct").textContent = pct == null ? "" : `${fmt(pct)}%`; $("dlFill").style.width = `${pct ?? 5}%`;
-  renderModels();
+  const card = $("modelGrid").querySelector(`[data-pack="${CSS.escape(key)}"]`);
+  if (!card) { renderModels(); return; }
+  const track = card.querySelector(".m-track"), prog = card.querySelector(".mprog"), badgeEl = card.querySelector(".m-head .m-badge");
+  if (track) {
+    const k = d.total ? Math.min(100, 100 * d.bytes / d.total) : 4;
+    track.setAttribute("aria-valuenow", String(Math.round(k)));
+    const fill = track.querySelector(".m-fill"); if (fill) fill.style.width = `${k}%`;
+  }
+  if (prog) prog.textContent = progressText(d);
+  if (badgeEl && (d.state === "downloading" || d.state === "pausing")) badgeEl.textContent = `${T.downloading}${pct ? " " + fmt(pct) + "%" : ""}`;
 }
 function onDownloadState(m) {
   const d = transferFor(m.file);
+  if ((d.state === "pausing" || d.state === "cancelling") && (m.state === "downloading" || m.state === "verifying")) return;  // still stopping
   d.state = m.state; d.error = m.text || "";
   if (m.state === "queued" || m.state === "downloading") { d.samples = []; if (m.state === "downloading") d.current = ""; }
   if (m.state === "done" || m.state === "cancelled") { dl.delete(m.file); $("dlbar").classList.remove("show"); }
@@ -840,6 +886,7 @@ async function removePack(file) {
 // ---- the models view: what is stored, the language packs with their real state, the auxiliary files ----
 function renderModels() {
   if (!st) return;
+  if (gridHold) { gridDirty = true; return; }
   const total = st.aux.reduce((a, f) => a + f.bytes, 0) + st.packs.reduce((a, p) => a + p.bytes, 0);
   $("storageUsed").textContent = `${mb(total)} MB`;
   $("storageFill").style.width = `${Math.min(100, 100 * total / 2e9)}%`;
@@ -856,9 +903,12 @@ function renderModels() {
     const name = packName(p), size = `${p.mb} MB`;
     const pct = d && d.total ? `${fmt(Math.min(d.state === "downloading" ? 99 : 100, Math.round(100 * d.bytes / d.total)))}%` : "";
     let badgeEl, body = "";
-    if (d && (d.state === "downloading" || d.state === "verifying")) {
+    if (d && (d.state === "downloading" || d.state === "verifying" || d.state === "pausing" || d.state === "cancelling")) {
+      // "pausing" and "cancelling" are shown at once, before the download thread has stopped
       badgeEl = badge("dl", d.state === "verifying" ? T.verifying : `${T.downloading}${pct ? " " + pct : ""}`);
-      body = bar(d) + `<div class="mprog">${esc(progressText(d))}</div>` + (d.state === "downloading" ? btn(T.pause, { pause: p.file }) : "") + btn(T.cancel, { cancel: p.file });
+      const waiting = d.state === "pausing" || d.state === "cancelling";
+      body = bar(d) + `<div class="mprog">${esc(waiting ? (d.state === "pausing" ? T.pausing : T.cancelling) : progressText(d))}</div>`;
+      if (!waiting) body += (d.state === "downloading" ? btn(T.pause, { pause: p.file }) : "") + btn(T.cancel, { cancel: p.file });
     } else if (d && d.state === "paused") {
       badgeEl = badge("warn", `${T.paused}${pct ? " · " + pct : ""}`);
       body = bar(d) + `<div class="mprog">${esc(progressText(d))}</div>` + btn(T.resume, { resume: p.file }, true) + btn(T.cancel, { cancel: p.file });
@@ -884,21 +934,41 @@ function renderModels() {
     badge: f.stored ? badge(f.ok === null ? "muted" : f.ok ? (f.pinned ? "ok" : "muted") : "failed", f.ok === null ? T.checking : f.ok ? (f.pinned ? T.verify : T.unverified) : T.corrupted) : badge("muted", T.available),
     body: "",
   }, f.ok === false ? f.problem : null)).join("");
-  // "download again" of a damaged file: the stored file is removed first, then the download starts
-  $("modelGrid").querySelectorAll("[data-dl]").forEach(b => b.addEventListener("click", async () => {
-    const file = b.dataset.dl;
+}
+// The grid's buttons work through one delegated listener, so a rebuilt grid keeps working; while the
+// pointer is pressed on the grid nothing rebuilds it (a rebuild between the press and the release
+// swallowed the click).
+let gridHold = false, gridDirty = false;
+function holdGrid(on) {
+  gridHold = on;
+  if (!on && gridDirty) { gridDirty = false; renderModels(); }
+}
+$("modelGrid").addEventListener("pointerdown", () => holdGrid(true));
+window.addEventListener("pointerup", () => holdGrid(false));
+window.addEventListener("pointercancel", () => holdGrid(false));
+$("modelGrid").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-dl],button[data-rm],button[data-pause],button[data-cancel],button[data-resume],button[data-retry]");
+  if (!b || b.disabled) return;
+  const file = b.dataset.dl || b.dataset.rm || b.dataset.pause || b.dataset.cancel || b.dataset.resume || b.dataset.retry;
+  const d = dl.get(file);
+  if (b.dataset.pause) {
+    transferFor(file).state = "pausing"; renderModels();  // seen at once; the download thread confirms with "paused"
+    try { await invoke("pause_download", { file }); } catch (err) { toast(String(err), true); }
+  } else if (b.dataset.cancel) {
+    if (d && d.state !== "paused" && d.state !== "failed" && d.state !== "queued") { transferFor(file).state = "cancelling"; renderModels(); }
+    try { await invoke("cancel_download", { file }); } catch (err) { toast(String(err), true); }
+  } else if (b.dataset.resume || b.dataset.retry) {
+    downloadPack(file);
+  } else if (b.dataset.dl) {
+    // "download again" of a damaged file: the stored file is removed first, then the download starts
     if (st.packs.find(p => p.file === file)?.ok === false) await removePack(file);
     downloadPack(file);
-  }));
-  $("modelGrid").querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", async () => {
-    const p = st.packs.find(x => x.file === b.dataset.rm);
+  } else if (b.dataset.rm) {
+    const p = st.packs.find(x => x.file === file);
     if (p && !(await askConfirm(t("confirmRemove", { name: packName(p) })))) return;
-    await removePack(b.dataset.rm);
-  }));
-  $("modelGrid").querySelectorAll("[data-pause]").forEach(b => b.addEventListener("click", () => invoke("pause_download", { file: b.dataset.pause })));
-  $("modelGrid").querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", () => invoke("cancel_download", { file: b.dataset.cancel })));
-  for (const act of ["resume", "retry"]) $("modelGrid").querySelectorAll(`[data-${act}]`).forEach(b => b.addEventListener("click", () => downloadPack(b.dataset[act])));
-}
+    await removePack(file);
+  }
+});
 
 // ---- the file view: a WAV file chosen in a dialog or dropped on the zone ----
 function paintDrop() {
@@ -1308,10 +1378,22 @@ function closeLists() {
 }
 const seg3 = (key, val, opts) => `<div class="seg-3" role="group" aria-label="${esc(key)}">${opts.map(([v, l]) => `<button type="button" class="${v === val ? "active" : ""}" data-seg="${esc(key)}" data-v="${esc(v)}" aria-pressed="${v === val}">${esc(l)}</button>`).join("")}</div>`;
 const CMD_DEFAULTS = {
-  fa: { newline: ["خط جدید", "سطر جدید"], comma: ["ویرگول"], period: ["نقطه"], clear: ["پاک کن", "پاک کردن"], next: ["بعدی"] },
-  en: { newline: ["new line", "next line"], comma: ["comma"], period: ["period", "full stop"], clear: ["clear", "clear all", "delete all"], next: ["next"] },
-  ru: { newline: ["новая строка", "с новой строки"], comma: ["запятая"], period: ["точка"], clear: ["очистить", "стереть всё"], next: ["дальше"] },
+  fa: { newline: ["خط جدید", "سطر جدید"], comma: ["ویرگول"], period: ["نقطه"], question: ["علامت سوال"], exclamation: ["علامت تعجب"], colon: ["دو نقطه"], clear: ["پاک کن", "پاک کردن"], next: ["بعدی"] },
+  en: { newline: ["new line", "next line"], comma: ["comma"], period: ["period", "full stop"], question: ["question mark"], exclamation: ["exclamation mark", "exclamation point"], colon: ["colon"], clear: ["clear", "clear all", "delete all"], next: ["next"] },
+  ru: { newline: ["новая строка", "с новой строки"], comma: ["запятая"], period: ["точка"], question: ["вопросительный знак"], exclamation: ["восклицательный знак"], colon: ["двоеточие"], clear: ["очистить", "стереть всё"], next: ["дальше"] },
 };
+// The interface fonts offered for the interface language: Persian typefaces for Persian, Latin ones for
+// English, the system font for Russian (no Cyrillic typeface is bundled).
+function fontOptions(current) {
+  const ui = getUI(), d = ` (${T.fontDefault})`, vazir = T.fontVazir.replace(/ \(.*\)/, "");
+  let opts;
+  if (ui === "fa") opts = [["", vazir + d], ["estedad", T.fontEstedad], ["shabnam", T.fontShabnam], ["system", T.fontSystem]];
+  else if (ui === "en") opts = [["", T.fontInter + d], ["system", T.fontSystem], ["vazirmatn", vazir]];
+  else opts = [["", T.fontSystem + d], ["inter", T.fontInter], ["vazirmatn", vazir]];
+  // a font chosen in another language stays selectable
+  if (current && !opts.some(([v]) => v === current)) opts.push([current, ({ estedad: T.fontEstedad, shabnam: T.fontShabnam, inter: T.fontInter, system: T.fontSystem, vazirmatn: vazir })[current] || current]);
+  return opts;
+}
 function renderSettings() {
   if (!st || !T.grpAppearance) return;
   const s = st.settings, body = $("settingsBody");
@@ -1324,13 +1406,13 @@ function renderSettings() {
   const minVal = Math.round(s.keepAudioMinSec / (unit === "min" ? 60 : 1));
   const days = String(s.autoDeleteDays || 0);
   const hasPin = !!st.hasPin;
-  const cmdKeys = [["newline", "cmdNewline"], ["comma", "cmdComma"], ["period", "cmdPeriod"], ["clear", "cmdClear"], ["next", "cmdNext"]];
+  const cmdKeys = [["newline", "cmdNewline"], ["comma", "cmdComma"], ["period", "cmdPeriod"], ["question", "cmdQuestion"], ["exclamation", "cmdExclamation"], ["colon", "cmdColon"], ["clear", "cmdClear"], ["next", "cmdNext"]];
   const windows = st.platform === "windows";
   body.innerHTML =
     sCard(T.grpAppearance,
       sRow("moon", "lav", T.theme, "", seg3("theme", s.theme, [["system", T.system], ["light", T.light], ["dark", T.dark]])) +
       sRow("globe", "sky", T.uiLang, "", psel("ui", s.ui, [["fa", "فارسی"], ["en", "English"], ["ru", "Русский"]])) +
-      sRow("font", "mint", T.font, T.fontHint, psel("font", s.font || "", [["", T.fontVazir], ["estedad", T.fontEstedad], ["shabnam", T.fontShabnam], ["system", T.fontSystem]])) +
+      sRow("font", "mint", T.font, T.fontHint, psel("font", s.font || "", fontOptions(s.font || ""))) +
       sRow("moon", "peach", T.highContrast, "", chk("highContrast", s.highContrast, "peach", T.highContrast)) +
       sRow("font", "lav", T.uiScale, "", psel("uiScale", String(s.uiScale || 100), [["90", t("sizeName", { n: 90 })], ["100", t("sizeName", { n: 100 })], ["110", t("sizeName", { n: 110 })], ["125", t("sizeName", { n: 125 })], ["150", t("sizeName", { n: 150 })]]))) +
     sCard(T.grpLang,
@@ -1351,13 +1433,19 @@ function renderSettings() {
     sCard(T.grpTexts,
       sRow("folder", "mint", T.textsDir, T.textsDirHint, `<div class="upd-box"><button class="t-btn" id="txtChangeBtn" type="button">${esc(T.change)}</button><button class="t-btn" id="txtOpenBtn" type="button">${esc(T.open)}</button><small class="s-path" title="${esc(st.textsDir || "")}">${esc(st.textsDir || "")}</small></div>`, true)) +
     sCard(T.grpInsert,
-      sRow("clipboard", "sky", T.insertMode, T.insertModeHint, psel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type], ["live", T.insertLive]])) +
-      sRow("keyboard", "mint", T.insertLive, T.insertLiveHint, "", true) +
-      sRow("clipboard", "peach", T.autoInsert, "", chk("autoInsert", s.autoInsert, "peach", T.autoInsert))) +
+      sRow("clipboard", "sky", T.insertMode, T.insertModeHint, psel("insertMode", s.insertMode, [["paste", T.paste], ["type", T.type], ["chars", T.insertChars], ["live", T.insertLive]]), true) +
+      sRow("spark", "mint", T.smartInsert, T.smartInsertHint, chk("smartInsert", s.smartInsert !== false, "mint", T.smartInsert), true) +
+      sRow("keyboard", "lav", T.insertLive, T.insertLiveHint, "", true) +
+      sRow("keyboard", "sky", T.insertChars, T.insertCharsHint, "", true) +
+      sRow("clipboard", "peach", T.autoInsert, "", chk("autoInsert", s.autoInsert, "peach", T.autoInsert), true)) +
     sCard(T.grpCmds,
       sRow("wand", "lav", T.voiceCmds, T.voiceCmdsHint, chk("voiceCmds", s.voiceCmds, "lav", T.voiceCmds), true) +
       (s.voiceCmds ? cmdKeys.map(([k, lbl]) => sRow("keyboard", "sky", T[lbl], "", `<div class="upd-box"><input type="text" class="cmd-in" data-cmd="${k}" value="${esc((s.voiceCmdPhrases || {})[k] || "")}" placeholder="${esc((CMD_DEFAULTS[s.lang] || CMD_DEFAULTS.en)[k].join(" | "))}" aria-label="${esc(T[lbl])}"></div>`)).join("") +
-        `<div class="cmd-foot"><button class="t-btn" id="cmdResetBtn" type="button">${esc(T.resetCmds)}</button></div>` : "")) +
+        `<div class="cmd-foot"><button class="t-btn" id="cmdResetBtn" type="button">${esc(T.resetCmds)}</button></div>` : "") +
+      sRow("font", "mint", T.numbers, T.numbersHint, psel("numbers", s.numbers || "auto", [["auto", T.numAuto], ["digits", T.numDigits], ["words", T.numWords]]), true) +
+      sRow("spark", "sky", T.spoken, T.spokenHint,
+        `<div class="spoken-list" id="spokenList">${(s.spokenPhrases || []).map(([say, write], i) => `<div class="spoken-row"><input type="text" class="cmd-in" data-say="${i}" value="${esc(say)}" placeholder="${esc(T.spokenSay)}" aria-label="${esc(T.spokenSay)}"><span aria-hidden="true">→</span><input type="text" class="cmd-in" data-write="${i}" value="${esc(write)}" placeholder="${esc(T.spokenWrite)}" aria-label="${esc(T.spokenWrite)}"><button class="t-btn danger" type="button" data-spoken-rm="${i}" aria-label="${esc(T.spokenRemove)}" title="${esc(T.spokenRemove)}">×</button></div>`).join("")}</div>`
+        + `<div class="cmd-foot"><button class="t-btn" id="spokenAddBtn" type="button">${esc(T.spokenAdd)}</button></div>`, true)) +
     sCard(T.grpKeys,
       sRow("keyboard", "peach", T.holdKey, T.holdKeyHint, key("holdKey", s.holdKey)) +
       sRow("bolt", "sky", T.toggleKey, T.toggleKeyHint, key("toggleKey", s.toggleKey))) +
@@ -1380,6 +1468,19 @@ function renderSettings() {
   body.querySelectorAll(".psel").forEach(p => wirePsel(p, (k, v) => {
     if (k === "minUnit") saveMinLen(v); else if (k === "autoDel") save({ autoDeleteDays: +v }); else if (k === "micPick") save({ mic: v }); else if (k === "threads" || k === "uiScale") save({ [k]: +v }); else save({ [k]: v });
   }));
+  // the user's spoken phrases: (spoken, written) pairs, saved as they are typed
+  const spokenList = body.querySelector("#spokenList");
+  const readSpoken = () => [...spokenList.querySelectorAll(".spoken-row")].map(r => [r.querySelector("[data-say]").value.trim(), r.querySelector("[data-write]").value]).filter(([say]) => say);
+  const saveSpoken = () => save({ spokenPhrases: readSpoken() });
+  if (spokenList) {
+    spokenList.addEventListener("change", e => { if (e.target.matches("input[data-say], input[data-write]")) saveSpoken(); });
+    spokenList.addEventListener("click", e => { const b = e.target.closest("[data-spoken-rm]"); if (b) { b.closest(".spoken-row").remove(); saveSpoken(); } });
+  }
+  body.querySelector("#spokenAddBtn")?.addEventListener("click", () => {
+    const i = spokenList.querySelectorAll(".spoken-row").length;
+    spokenList.insertAdjacentHTML("beforeend", `<div class="spoken-row"><input type="text" class="cmd-in" data-say="${i}" placeholder="${esc(T.spokenSay)}" aria-label="${esc(T.spokenSay)}"><span aria-hidden="true">→</span><input type="text" class="cmd-in" data-write="${i}" placeholder="${esc(T.spokenWrite)}" aria-label="${esc(T.spokenWrite)}"><button class="t-btn danger" type="button" data-spoken-rm="${i}" aria-label="${esc(T.spokenRemove)}" title="${esc(T.spokenRemove)}">×</button></div>`);
+    spokenList.lastElementChild.querySelector("[data-say]").focus();
+  });
   const minLenIn = body.querySelector("#minLenIn");
   if (minLenIn) minLenIn.addEventListener("change", () => saveMinLen(unit));
   function saveMinLen(u) {
@@ -1426,7 +1527,7 @@ function renderSettings() {
   const test = body.querySelector("#micTestBtn");
   if (test) { test.textContent = obMicTesting ? T.micTestStop : T.micTest; test.addEventListener("click", obMicToggle); }
   const now = body.querySelector("#updNow");
-  if (now) now.addEventListener("click", updCheckNow);
+  if (now) now.addEventListener("click", () => { const a = updAction(); if (a.run) a.run().catch(e => toast(String(e), true)); });
   body.querySelector("#openWizardBtn")?.addEventListener("click", openWizard);
   body.querySelector("#recOpenBtn")?.addEventListener("click", () => invoke("open_recordings").catch(e => toast(String(e), true)));
   body.querySelector("#recChangeBtn")?.addEventListener("click", async () => {
@@ -1478,9 +1579,24 @@ async function paintUsage() {
 // ---- updates: a check by hand and its result (the automatic check shows the same notice bar) ----
 let updStatus = { state: "", text: "" };
 async function updCheckNow() {
-  const b = $("updNow"); if (b) b.disabled = true;
-  try { await invoke("update_check"); } catch {}  // the result arrives as an `update` message
-  if (b) b.disabled = false;
+  updStatus = { state: "checking", text: "" }; paintUpdStatus();
+  try { await invoke("update_check"); } catch (e) { updStatus = { state: "error", text: String(e) }; paintUpdStatus(); }  // the result arrives as an `update` message
+}
+// What the button of the updates card does in the current state: check, update (Windows: download, then
+// install and restart), open the release page (Linux, macOS), or nothing while busy.
+function updAction() {
+  const win = st?.platform === "windows", s = updStatus.state;
+  if (s === "found") return win ? { label: T.updUpdateNow, run: () => invoke("update_download") } : { label: T.updGet, run: () => invoke("update_open") };
+  if (s === "downloading") return { label: `${T.updDownloading}${updStatus.total ? " " + Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`, busy: true };
+  if (s === "ready") return win ? { label: T.updInstall, run: () => invoke("update_install") } : { label: T.updGet, run: () => invoke("update_open") };
+  if (s === "checking") return { label: T.updChecking, busy: true };
+  if (s === "installing") return { label: T.updInstalling || T.updInstall, busy: true };
+  return { label: s === "error" ? T.updCheckAgain : T.updNow, run: updCheckNow };
+}
+function paintUpdButton() {
+  const b = $("updNow"); if (!b) return;
+  const a = updAction();
+  b.textContent = a.label; b.disabled = !!a.busy; b.classList.toggle("mint", updStatus.state === "found" || updStatus.state === "ready");
 }
 function paintUpdStatus() {
   const el = $("updStatus"); if (!el) return;
@@ -1488,6 +1604,7 @@ function paintUpdStatus() {
   el.className = updStatus.state === "error" ? "err" : updStatus.state === "ready" || updStatus.state === "found" || updStatus.state === "none" ? "ok" : "";
   el.textContent = updStatus.state === "checking" ? T.updChecking : updStatus.state === "none" ? T.updLatest : updStatus.state === "downloading" ? `${T.updDownloading} ${updStatus.total ? Math.round(100 * updStatus.bytes / updStatus.total) + "%" : ""}`
     : updStatus.state === "found" ? tt("updFound", updStatus.text) : updStatus.state === "ready" ? tt("updReady", updStatus.text) : updStatus.state === "error" ? (/valid release JSON|404|not found|release/i.test(updStatus.text) ? T.updNoRelease : T.updErr) : "";
+  paintUpdButton();
 }
 function onUpdate(m) {
   updStatus = { state: m.state || "", text: m.text || "", bytes: m.bytes || 0, total: m.total || 0 };
@@ -1503,7 +1620,7 @@ function onUpdate(m) {
     $("dlbar").classList.add("show"); $("dlText").textContent = tt("updFound", m.text); $("dlPct").textContent = `${fmt(Math.round(p))}%`; $("dlFill").style.width = `${p}%`;
   } else if (m.state === "ready") {
     $("dlbar").classList.remove("show");
-    if (st?.platform === "windows") { toast(T.updInstalling); act(() => invoke("update_install"))(); }
+    if (st?.platform === "windows") { updStatus.state = "installing"; paintUpdStatus(); toast(T.updInstalling); act(() => invoke("update_install"))(); }
     else showNotice(tt("updReady", m.text), T.updGet, act(() => invoke("update_open")));
   } else if (m.state === "none") {
     $("dlbar").classList.remove("show");
@@ -1539,9 +1656,12 @@ async function save(patch) {
     st.settings = await invoke("set_settings", { patch });
     if (patch.ui) setUI(patch.ui);
     if (patch.recordingsDir !== undefined) refreshVoices();
-    applyTexts(); renderLangs(); applyTheme(); applyFont();
+    // the phrase inputs already show what they saved; rebuilding the settings mid-typing would drop the
+    // text of the field the user is typing into next
+    const typing = Object.keys(patch).every(k => k === "spokenPhrases" || k === "voiceCmdPhrases");
+    if (!typing) { applyTexts(); renderLangs(); applyTheme(); applyFont(); }
+    if (viewName === "settings" && !typing) renderSettings();
   } catch (e) { toast(String(e), true); }
-  if (viewName === "settings") renderSettings();
 }
 
 // ---- the transcript follows its newest line: off with the switch, or paused while the user has scrolled up ----

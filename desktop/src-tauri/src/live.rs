@@ -1,10 +1,16 @@
 //! Live typing into the active application and voice commands. With the "live" insertion mode the words
 //! the engine commits are typed into the focused window as they arrive (a typing thread keeps the capture
-//! loop free); voice commands such as "new line" or "comma" are removed from the transcript and acted on.
+//! loop free), and when the text changes behind what was typed — a correction, the beam-4 final pass —
+//! the differing part is erased and retyped. Voice commands such as "new line" or "comma" are removed
+//! from the transcript and acted on; the user's own spoken phrases are replaced by their written form;
+//! numbers can be written as digits or as words. A command word in a place where it can only be the word
+//! itself ("three dots", "the period of…") stays a word.
 use crate::settings::Settings;
 use enigo::{Direction, Enigo, Key, Keyboard, Settings as EnigoSettings};
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
+use std::sync::Arc;
 use std::time::Duration;
 
 /// What the typing thread does next.
@@ -16,6 +22,8 @@ enum Job {
 
 pub struct Live {
     tx: Sender<Job>,
+    /// set by the typing thread when it could not type (no input library, or an error)
+    failed: Arc<AtomicBool>,
     /// the text typed so far (characters): the transcript is compared with it to type only what is new
     typed: String,
     typed_chars: usize,
@@ -25,6 +33,8 @@ impl Live {
     /// Starts the typing thread (the insertion mode "live").
     pub fn start() -> Live {
         let (tx, rx) = mpsc::channel::<Job>();
+        let failed = Arc::new(AtomicBool::new(false));
+        let flag = failed.clone();
         std::thread::Builder::new()
             .name("talky-live-type".into())
             .spawn(move || {
@@ -32,6 +42,7 @@ impl Live {
                     Ok(i) => i,
                     Err(e) => {
                         eprintln!("live typing is not available: {e}");
+                        flag.store(true, Ordering::SeqCst);
                         return;
                     }
                 };
@@ -52,20 +63,32 @@ impl Live {
                     };
                     if let Err(e) = result {
                         eprintln!("live typing: {e}");
+                        flag.store(true, Ordering::SeqCst);
                     }
                     std::thread::sleep(Duration::from_millis(2));
                 }
             })
             .expect("cannot start the typing thread");
-        Live { tx, typed: String::new(), typed_chars: 0 }
+        Live { tx, failed, typed: String::new(), typed_chars: 0 }
     }
 
-    /// Types the part of `text` that is new (line breaks excepted: the commands send Enter themselves).
-    pub fn type_new(&mut self, text: &str) -> bool {
+    /// True once the typing thread could not type; the text is then inserted another way at the end.
+    pub fn failed(&self) -> bool {
+        self.failed.load(Ordering::SeqCst)
+    }
+
+    /// Types the part of `text` that is new. When the text changed behind the typed part (a correction,
+    /// the final pass, a language switch), what differs is erased with Backspace and typed again; line
+    /// breaks excepted: the commands send Enter themselves.
+    pub fn type_new(&mut self, text: &str) {
         if !text.starts_with(&self.typed) {
-            // the text changed behind the typed part (a language switch): keep what the two share
             let common = text.chars().zip(self.typed.chars()).take_while(|(a, b)| a == b).count();
+            let stale = self.typed_chars.saturating_sub(common);
             self.typed = self.typed.chars().take(common).collect();
+            self.typed_chars = common;
+            if stale > 0 {
+                let _ = self.tx.send(Job::Backspace(stale));
+            }
         }
         let new = text[self.typed.len()..].to_string();
         self.typed.push_str(&new);
@@ -84,7 +107,6 @@ impl Live {
         if !chunk.is_empty() {
             let _ = self.tx.send(Job::Text(chunk));
         }
-        true
     }
 
     /// The text so far was cleared: everything typed in this session is removed with Backspace.
@@ -113,28 +135,75 @@ impl Live {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cmd {
     Newline,
+    Next,
     Comma,
     Period,
+    Question,
+    Exclamation,
+    Colon,
     Clear,
-    Next,
+}
+
+/// What a recognised command means for the live typing: a key (Enter, Backspace…) or text to say instead.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Act {
+    /// a command spoken at `at` seconds into the recording
+    Key(Cmd, f64),
+    Said(String),
+}
+
+impl Act {
+    pub fn cmd(&self) -> Option<Cmd> {
+        match self {
+            Act::Key(c, _) => Some(*c),
+            Act::Said(_) => None,
+        }
+    }
 }
 
 impl Cmd {
-    fn key(self) -> &'static str {
+    pub const ALL: [Cmd; 8] = [Cmd::Newline, Cmd::Next, Cmd::Comma, Cmd::Period, Cmd::Question, Cmd::Exclamation, Cmd::Colon, Cmd::Clear];
+
+    pub fn key(self) -> &'static str {
         match self {
             Cmd::Newline => "newline",
+            Cmd::Next => "next",
             Cmd::Comma => "comma",
             Cmd::Period => "period",
+            Cmd::Question => "question",
+            Cmd::Exclamation => "exclamation",
+            Cmd::Colon => "colon",
             Cmd::Clear => "clear",
-            Cmd::Next => "next",
         }
+    }
+
+    /// The sign put on the previous word (none for the line commands and "clear").
+    fn sign(self, lang: &str) -> Option<&'static str> {
+        match (self, lang) {
+            (Cmd::Comma, "fa") => Some("،"),
+            (Cmd::Question, "fa") => Some("؟"),
+            (Cmd::Comma, _) => Some(","),
+            (Cmd::Period, _) => Some("."),
+            (Cmd::Question, _) => Some("?"),
+            (Cmd::Exclamation, _) => Some("!"),
+            (Cmd::Colon, _) => Some(":"),
+            _ => None,
+        }
+    }
+
+    /// Commands that only make sense at the end of what was said (or right before a line break).
+    fn end_only(self) -> bool {
+        matches!(self, Cmd::Newline | Cmd::Next)
     }
 }
 
 /// The phrases of the session's language (English for any other), with the user's replacements.
 pub struct Commands {
-    /// (normalised phrase, command)
+    lang: String,
+    /// (normalised phrase, command), longer phrases first
     phrases: Vec<(String, Cmd)>,
+    /// the user's own (normalised spoken phrase, written text), longer phrases first
+    custom: Vec<(String, String)>,
 }
 
 fn defaults(lang: &str) -> Vec<(&'static str, Cmd)> {
@@ -142,8 +211,12 @@ fn defaults(lang: &str) -> Vec<(&'static str, Cmd)> {
         "fa" => vec![
             ("خط جدید", Cmd::Newline),
             ("سطر جدید", Cmd::Newline),
+            ("پاراگراف جدید", Cmd::Next),
             ("ویرگول", Cmd::Comma),
             ("نقطه", Cmd::Period),
+            ("علامت سوال", Cmd::Question),
+            ("علامت تعجب", Cmd::Exclamation),
+            ("دو نقطه", Cmd::Colon),
             ("پاک کن", Cmd::Clear),
             ("پاک کردن", Cmd::Clear),
             ("بعدی", Cmd::Next),
@@ -151,8 +224,12 @@ fn defaults(lang: &str) -> Vec<(&'static str, Cmd)> {
         "ru" => vec![
             ("новая строка", Cmd::Newline),
             ("с новой строки", Cmd::Newline),
+            ("новый абзац", Cmd::Next),
             ("запятая", Cmd::Comma),
             ("точка", Cmd::Period),
+            ("вопросительный знак", Cmd::Question),
+            ("восклицательный знак", Cmd::Exclamation),
+            ("двоеточие", Cmd::Colon),
             ("очистить", Cmd::Clear),
             ("стереть всё", Cmd::Clear),
             ("дальше", Cmd::Next),
@@ -160,9 +237,14 @@ fn defaults(lang: &str) -> Vec<(&'static str, Cmd)> {
         _ => vec![
             ("new line", Cmd::Newline),
             ("next line", Cmd::Newline),
+            ("new paragraph", Cmd::Next),
             ("comma", Cmd::Comma),
             ("period", Cmd::Period),
             ("full stop", Cmd::Period),
+            ("question mark", Cmd::Question),
+            ("exclamation mark", Cmd::Exclamation),
+            ("exclamation point", Cmd::Exclamation),
+            ("colon", Cmd::Colon),
             ("clear", Cmd::Clear),
             ("clear all", Cmd::Clear),
             ("delete all", Cmd::Clear),
@@ -171,70 +253,393 @@ fn defaults(lang: &str) -> Vec<(&'static str, Cmd)> {
     }
 }
 
+/// Words after which a command word is the word itself: "say period", "the word comma", "in that period".
+fn literal_before(lang: &str) -> &'static [&'static str] {
+    match lang {
+        "fa" => &[
+            "بگو", "بگویید", "بنویس", "بنویسید", "یعنی", "کلمه", "واژه", "حرف", "علامت", "در", "از", "تا", "به", "بر", "با", "برای", "هر", "این", "همین", "همان", "آن",
+            "چند", "چندین", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه", "ده", "بدون", "مثل", "مانند", "شامل",
+        ],
+        "ru" => &[
+            "скажи", "скажите", "напиши", "напишите", "слово", "слова", "слова", "знак", "в", "во", "на", "до", "с", "со", "из", "к", "по", "за", "под", "над", "о", "об",
+            "этот", "эта", "это", "этого", "тот", "та", "то", "каждый", "каждая", "без", "один", "одна", "одно", "два", "две", "три", "четыре", "пять",
+        ],
+        _ => &[
+            "say", "said", "saying", "write", "type", "word", "term", "mark", "sign", "the", "a", "an", "this", "that", "these", "those", "my", "your", "his", "her",
+            "its", "our", "their", "in", "on", "at", "of", "to", "from", "with", "per", "each", "every", "any", "some", "next", "last", "previous", "following",
+            "without", "like", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        ],
+    }
+}
+
+/// Words that make "period" (точка, نقطه) the noun when they follow it: "three dots", "точка зрения".
+fn literal_after_period(lang: &str) -> &'static [&'static str] {
+    match lang {
+        "fa" => &[
+            "شروع", "پایان", "ضعف", "قوت", "نظر", "چین", "عطف", "مقابل", "برخورد", "تلاقی", "ملاقات", "بالا", "پایین", "صفر", "ایست", "توپ", "مرکز", "اوج", "ذوب",
+            "جوش", "انجماد", "اشباع", "کور", "هدف", "وثوق", "امید", "میانی", "لرزه", "آبی", "سیاه", "قرمز", "سبز", "زرد", "سفید", "نارنجی", "بنفش",
+            "صورتی", "خاکستری", "قهوه ای", "طلایی", "نقره ای",
+        ],
+        "ru" => &["зрения", "отсчета", "кипения", "замерзания", "плавления", "роста", "пересечения", "бифуркации", "опоры", "сборки", "возврата", "росы"],
+        _ => &["of", "in", "at", "on", "for", "since", "during", "time", "table", "group", "dot", "dots", "end", "mark", "point"],
+    }
+}
+
+/// Words after which a user's own phrase is meant as words ("say my email", "the word …").
+const QUOTED_AFTER: &[&str] = &[
+    "کلمه", "واژه", "بگو", "بگویید", "بنویس", "بنویسید", "حرف", "word", "say", "said", "write", "type", "слово", "слова", "скажи", "скажите", "напиши", "напишите",
+];
+
+/// Words after which "clear" is the word ("it is clear", "make it clear").
+fn literal_before_clear(lang: &str) -> &'static [&'static str] {
+    match lang {
+        "fa" => &["را", "را کردن", "خیلی", "بسیار", " کاملا"],
+        "ru" => &["это", "было", "быть", "очень", "совсем", "совершенно"],
+        _ => &["is", "was", "were", "are", "it's", "its", "very", "too", "quite", "perfectly", "completely", "make", "made", "makes", "crystal", "not", "the", "a", "to", "and", "but", "or"],
+    }
+}
+
+fn is_mark(text: &str) -> bool {
+    text == "\n" || text == "\n\n"
+}
+
+/// Whether a word ends a sentence (so the next one starts one).
+fn ends_sentence(text: &str) -> bool {
+    if is_mark(text) || text.is_empty() {
+        return true;
+    }
+    let last = text.chars().last().unwrap_or(' ');
+    ".!?؟…:»".contains(last) || (text.len() >= 7 && text.starts_with('[') && text.ends_with(']'))
+}
+
+fn text_of(w: &Value) -> &str {
+    w["text"].as_str().unwrap_or("")
+}
+
+/// The first phrase of `list` that starts at word `i` (its length in words and its value).
+fn phrase_at<'a, T>(list: &'a [(String, T)], texts: &[String], i: usize) -> Option<(usize, &'a T)> {
+    for (phrase, value) in list {
+        let k = phrase.split(' ').count();
+        if i + k > texts.len() {
+            continue;
+        }
+        if texts[i..i + k].join(" ") == *phrase {
+            return Some((k, value));
+        }
+    }
+    None
+}
+
 impl Commands {
-    /// The built-in phrases of the language, minus the commands the user replaced, plus their phrases.
+    /// The built-in phrases of the language (when voice commands are on), minus the commands the user
+    /// replaced, plus their phrases; and the user's own spoken phrases.
     pub fn for_lang(lang: &str, settings: &Settings) -> Commands {
-        let mut list: Vec<(String, Cmd)> = defaults(lang)
-            .into_iter()
-            .filter(|(_, c)| !settings.voice_cmd_phrases.contains_key(c.key()))
-            .map(|(p, c)| (crate::library::norm(p), c))
-            .collect();
-        for (cmd, custom) in &settings.voice_cmd_phrases {
-            let Some(c) = [Cmd::Newline, Cmd::Comma, Cmd::Period, Cmd::Clear, Cmd::Next].into_iter().find(|c| c.key() == cmd) else { continue };
-            for p in custom.split('|').map(|p| crate::library::norm(p.trim())).filter(|p| !p.is_empty()) {
-                list.push((p, c));
+        let mut list: Vec<(String, Cmd)> = Vec::new();
+        if settings.voice_cmds {
+            list.extend(
+                defaults(lang)
+                    .into_iter()
+                    .filter(|(_, c)| !settings.voice_cmd_phrases.contains_key(c.key()))
+                    .map(|(p, c)| (crate::library::norm(p), c)),
+            );
+            for (cmd, custom) in &settings.voice_cmd_phrases {
+                let Some(c) = Cmd::ALL.into_iter().find(|c| c.key() == cmd) else { continue };
+                for p in custom.split('|').map(|p| crate::library::norm(p.trim())).filter(|p| !p.is_empty()) {
+                    list.push((p, c));
+                }
             }
         }
         // longer phrases first, so "clear all" wins over "clear"
         list.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
-        Commands { phrases: list }
+        let mut custom: Vec<(String, String)> = settings
+            .spoken_phrases
+            .iter()
+            .filter(|(say, _)| !say.trim().is_empty())
+            .map(|(say, write)| (crate::library::norm(say), write.clone()))
+            .filter(|(say, _)| !say.is_empty())
+            .collect();
+        custom.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+        Commands { lang: lang.to_string(), phrases: list, custom }
+    }
+
+    /// Whether the command found at word `i` (covering `k` words) is in a place where it means the command:
+    /// not at the start of a sentence, not after a word that makes it a noun ("the period"), not a noun
+    /// with a complement ("three dots"), and the line commands only at the end (or before a line break).
+    fn is_command(&self, words: &[Value], texts: &[String], i: usize, k: usize, cmd: Cmd) -> bool {
+        let prev = if i == 0 { None } else { Some(text_of(&words[i - 1])) };
+        if prev.map(ends_sentence).unwrap_or(true) {
+            return false; // the first word of a sentence is a word
+        }
+        let before = &texts[i - 1];
+        if cmd == Cmd::Clear {
+            return !literal_before_clear(&self.lang).contains(&before.as_str());
+        }
+        if cmd == Cmd::Period {
+            let after = texts.get(i + k).map(|s| s.as_str()).unwrap_or("");
+            if literal_after_period(&self.lang).contains(&after) {
+                return false;
+            }
+        }
+        if literal_before(&self.lang).contains(&before.as_str()) || crate::numbers::is_number_word(&self.lang, before) {
+            return false;
+        }
+        if cmd.end_only() {
+            let next = words.get(i + k).map(text_of).unwrap_or("");
+            return i + k == words.len() || is_mark(next);
+        }
+        true
+    }
+
+    /// The command phrase spoken at word `i`, whatever the place (the position rules are `is_command`).
+    fn phrase_cmd_at(&self, texts: &[String], i: usize) -> Option<(usize, Cmd)> {
+        phrase_at(&self.phrases, texts, i).map(|(k, c)| (k, *c))
+    }
+
+    /// The command spoken at word `i`, if it means the command there.
+    fn command_at(&self, words: &[Value], texts: &[String], i: usize) -> Option<(usize, Cmd)> {
+        let (k, cmd) = self.phrase_cmd_at(texts, i)?;
+        self.is_command(words, texts, i, k, cmd).then_some((k, cmd))
+    }
+
+    /// The user's phrase spoken at word `i` (the same position rules, so a phrase said as words stays).
+    fn custom_at(&self, texts: &[String], i: usize) -> Option<(usize, String)> {
+        let (k, written) = phrase_at(&self.custom, texts, i)?;
+        if i == 0 {
+            return Some((k, written.clone())); // a phrase of the user's own is welcome at the start of a sentence
+        }
+        let before = &texts[i - 1];
+        if QUOTED_AFTER.contains(&before.as_str()) {
+            return None; // "say …", "the word …": the phrase is spoken as words
+        }
+        Some((k, written.clone()))
+    }
+
+    /// Puts a command's result in place of the words `i..i+k`.
+    fn put(words: &mut Vec<Value>, i: usize, k: usize, cmd: Cmd, lang: &str) {
+        let now = words.get(i).and_then(|w| w["end"].as_f64()).unwrap_or(0.0);
+        let mark = |t: &str| serde_json::json!({ "text": t, "start": now, "end": now, "join": true });
+        match cmd {
+            Cmd::Clear => {
+                words.drain(..i + k);
+            }
+            Cmd::Newline | Cmd::Next => {
+                words.splice(i..i + k, [mark(if cmd == Cmd::Newline { "\n" } else { "\n\n" })]);
+            }
+            _ => {
+                // the sign goes on the word before the command (not on a line break)
+                let sign = cmd.sign(lang).unwrap_or(".");
+                words.drain(i..i + k);
+                let attach = if i > 0 { words.get_mut(i - 1) } else { None }
+                    .filter(|w| !is_mark(text_of(w)) && !text_of(w).ends_with(sign) && text_of(w) != sign);
+                match attach {
+                    Some(last) => {
+                        let t = text_of(last).to_string();
+                        last["text"] = Value::String(format!("{t}{sign}"));
+                    }
+                    None => words.insert(i, mark(sign)),
+                }
+            }
+        }
+    }
+
+    /// The words of a written phrase: its line breaks become marks, a leading sign joins the previous word.
+    fn written_words(written: &str, now: f64) -> Vec<Value> {
+        let mark = |t: &str| serde_json::json!({ "text": t, "start": now, "end": now, "join": true });
+        let word = |t: &str| serde_json::json!({ "text": t, "start": now, "end": now });
+        let mut out = Vec::new();
+        let mut rest = written;
+        while let Some(p) = rest.find('\n') {
+            let (head, tail) = rest.split_at(p);
+            if !head.is_empty() {
+                out.push(word(head));
+            }
+            out.push(mark("\n"));
+            rest = &tail[1..];
+        }
+        if !rest.is_empty() {
+            out.push(word(rest));
+        }
+        out
     }
 
     /// Looks for commands at the end of the words (up to three in a row); each phrase is removed from
     /// `words` and its mark put in place (a line break, a paragraph break or a punctuation sign on the
-    /// previous word; "clear" empties the words). Returns the commands in the order they were spoken.
-    pub fn apply(&self, words: &mut Vec<Value>) -> Vec<Cmd> {
+    /// previous word; "clear" empties the words; a user's phrase becomes its written text). Returns the
+    /// actions in the order they were spoken.
+    pub fn apply(&self, words: &mut Vec<Value>) -> Vec<Act> {
         let mut found = Vec::new();
         while found.len() < 3 {
             match self.apply_once(words) {
-                Some(c) => found.push(c),
+                Some(a) => found.push(a),
                 None => break,
             }
         }
         found
     }
 
-    fn apply_once(&self, words: &mut Vec<Value>) -> Option<Cmd> {
-        let texts: Vec<String> = words.iter().map(|w| crate::library::norm(w["text"].as_str().unwrap_or(""))).collect();
+    fn apply_once(&self, words: &mut Vec<Value>) -> Option<Act> {
+        let texts: Vec<String> = words.iter().map(|w| crate::library::norm(text_of(w))).collect();
         let n = words.len();
-        for (phrase, cmd) in &self.phrases {
-            // the phrase must cover the last words: find where it starts
-            for cut in n.saturating_sub(8)..=n {
-                let joined = texts[cut..].join(" ");
-                if joined != *phrase {
-                    continue;
+        for cut in n.saturating_sub(8)..n {
+            // the longest phrase wins, whether it is a command or one of the user's
+            let command = self.command_at(words, &texts, cut).filter(|(k, _)| cut + k == n);
+            let custom = self.custom_at(&texts, cut).filter(|(k, _)| cut + k == n);
+            match (command, custom) {
+                (Some((k, cmd)), Some((ck, written))) if ck > k => {
+                    let now = words[cut]["end"].as_f64().unwrap_or(0.0);
+                    let repl = Self::written_words(&written, now);
+                    let act = Act::Said(written);
+                    self.replace(words, cut, ck, repl);
+                    return Some(act);
                 }
-                let now = words.last().and_then(|w| w["end"].as_f64()).unwrap_or(0.0);
-                let mark = |t: &str| serde_json::json!({ "text": t, "start": now, "end": now, "join": true });
-                words.truncate(cut);
-                match cmd {
-                    Cmd::Clear => words.clear(),
-                    Cmd::Newline => words.push(mark("\n")),
-                    Cmd::Next => words.push(mark("\n\n")),
-                    Cmd::Comma | Cmd::Period => {
-                        let sign = if *cmd == Cmd::Comma { "," } else { "." };
-                        if let Some(last) = words.last_mut() {
-                            let t = last["text"].as_str().unwrap_or("");
-                            if t != "\n" && t != "\n\n" && !t.ends_with(sign) {
-                                last["text"] = Value::String(format!("{t}{sign}"));
-                            }
-                        }
-                    }
+                (Some((k, cmd)), _) => {
+                    let at = words[cut + k - 1]["end"].as_f64().unwrap_or(0.0);
+                    Self::put(words, cut, k, cmd, &self.lang);
+                    return Some(Act::Key(cmd, at));
                 }
-                return Some(*cmd);
+                (None, Some((ck, written))) => {
+                    let now = words[cut]["end"].as_f64().unwrap_or(0.0);
+                    let repl = Self::written_words(&written, now);
+                    let act = Act::Said(written);
+                    self.replace(words, cut, ck, repl);
+                    return Some(act);
+                }
+                (None, None) => {}
             }
         }
         None
+    }
+
+    /// Puts the words of a written phrase in place of `k` spoken words at `i`; a leading sign joins the
+    /// word before it ("wow" + "!!" → "wow!!").
+    fn replace(&self, words: &mut Vec<Value>, i: usize, k: usize, mut repl: Vec<Value>) {
+        let leading_sign = repl.first().map(|w| text_of(w).starts_with(|c: char| !c.is_alphanumeric())).unwrap_or(false);
+        if leading_sign && i > 0 {
+            if let Some(prev) = words.get_mut(i - 1) {
+                let t = text_of(prev).to_string();
+                if !is_mark(&t) {
+                    let sign = text_of(&repl[0]).to_string();
+                    if !t.ends_with(&sign) {
+                        prev["text"] = Value::String(format!("{t}{sign}"));
+                    }
+                    repl.remove(0);
+                }
+            }
+        }
+        words.splice(i..i + k, repl);
+    }
+
+    /// Joins the last word to the one before it when it is a sign ("سلام" + "؟" → "سلام؟").
+    fn join_last(words: &mut Vec<Value>) {
+        if words.len() < 2 {
+            return;
+        }
+        let last = words.pop().unwrap();
+        let sign = text_of(&last).to_string();
+        if let Some(prev) = words.last_mut() {
+            let t = text_of(prev).to_string();
+            if !is_mark(&t) {
+                prev["text"] = Value::String(format!("{t}{sign}"));
+            } else {
+                words.push(last);
+            }
+        } else {
+            words.push(last);
+        }
+    }
+
+    /// The whole text at the end of a recording: commands and phrases anywhere (the same position rules),
+    /// numbers as the setting says. Returns the commands, in order.
+    pub fn apply_all(&self, numbers: &str, applied: &[(f64, Cmd)], words: &mut Vec<Value>) -> Vec<Cmd> {
+        let mut found = Vec::new();
+        let mut i = 0;
+        while i < words.len() {
+            let texts: Vec<String> = words.iter().map(|w| crate::library::norm(text_of(w))).collect();
+            // a command that was acted on while speaking is one whatever its place (the final pass hears it again)
+            let at = words[i]["start"].as_f64().unwrap_or(0.0);
+            let command = self.phrase_cmd_at(&texts, i).filter(|(k, cmd)| {
+                if applied.iter().any(|(t, c)| c == cmd && (*t - at).abs() < 1.5) {
+                    return true;
+                }
+                let at_a_break = i + k == words.len() || words.get(i + k).map(|w| is_mark(text_of(w))).unwrap_or(true);
+                self.is_command(words, &texts, i, *k, *cmd) && (!cmd.end_only() || at_a_break)
+            });
+            let custom = self.custom_at(&texts, i);
+            match (command, custom) {
+                (Some((k, cmd)), Some((ck, written))) if ck > k => {
+                    let now = words[i]["end"].as_f64().unwrap_or(0.0);
+                    let repl = Self::written_words(&written, now);
+                    let inserted = repl.len();
+                    self.replace(words, i, ck, repl);
+                    i += inserted;
+                    continue;
+                }
+                (Some((k, cmd)), _) => {
+                    Self::put(words, i, k, cmd, &self.lang);
+                    found.push(cmd);
+                    if cmd == Cmd::Clear {
+                        i = 0;
+                    }
+                    continue;
+                }
+                (None, Some((ck, written))) => {
+                    let now = words[i]["end"].as_f64().unwrap_or(0.0);
+                    let repl = Self::written_words(&written, now);
+                    let inserted = repl.len();
+                    self.replace(words, i, ck, repl);
+                    i += inserted;
+                    continue;
+                }
+                (None, None) => {}
+            }
+            i += 1;
+        }
+        apply_numbers(&self.lang, numbers, words);
+        found
+    }
+}
+
+/// Writes the numbers of the text as the setting says: "digits" (twenty-three → 23) or "words" (23 →
+/// twenty-three); anything else leaves them as recognised.
+pub fn apply_numbers(lang: &str, numbers: &str, words: &mut Vec<Value>) {
+    if numbers != "digits" && numbers != "words" {
+        return;
+    }
+    let mut i = 0;
+    while i < words.len() {
+        let mut run: Vec<String> = Vec::new();
+        let mut j = i;
+        if numbers == "digits" {
+            while j < words.len() {
+                let t = text_of(&words[j]).to_string();
+                let core = t.trim_end_matches(|c: char| !c.is_alphanumeric());
+                // "بیست و سه", "twenty and three": the connector between two number words belongs to the run
+                let connector = !run.is_empty() && core == if lang == "fa" { "و" } else { "and" };
+                let next_is_number = words.get(j + 1).map(|w| crate::numbers::is_number_word(lang, text_of(w).trim_end_matches(|c: char| !c.is_alphanumeric()))).unwrap_or(false);
+                if is_mark(&t) || !(crate::numbers::is_number_word(lang, core) || (connector && next_is_number)) {
+                    break;
+                }
+                run.push(t);
+                j += 1;
+            }
+        } else if j < words.len() {
+            let t = text_of(&words[j]).to_string();
+            if !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || ('۰'..='۹').contains(&c)) {
+                run.push(t);
+                j += 1;
+            }
+        }
+        let mut plain = run;
+        let replaced = if numbers == "digits" { crate::numbers::to_digits(lang, &mut plain) } else { crate::numbers::to_words(lang, &mut plain) };
+        if replaced > 0 && plain.len() == 1 {
+            let start = words[i]["start"].as_f64().unwrap_or(0.0);
+            let end = words[j - 1]["end"].as_f64().unwrap_or(0.0);
+            let join = words[i]["join"].as_bool().unwrap_or(false);
+            words.splice(i..j, [serde_json::json!({ "text": plain[0], "start": start, "end": end, "join": join })]);
+            i += 1;
+        } else {
+            i = j.max(i + 1);
+        }
     }
 }
 
@@ -246,23 +651,30 @@ mod tests {
         serde_json::json!({ "text": t, "start": 0.0, "end": 1.0 })
     }
 
+    fn settings(phrases: &[(&str, &str)]) -> Settings {
+        let mut s = Settings::default();
+        s.spoken_phrases = phrases.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        s
+    }
+
     #[test]
     fn a_command_at_the_end_is_removed_and_marked() {
         let c = Commands::for_lang("fa", &Settings::default());
         let mut words = vec![w("سلام"), w("خط"), w("جدید،"), w("دنیا")];
         assert!(c.apply(&mut words).is_empty());
         let mut words = vec![w("سلام"), w("خط"), w("جدید،")];
-        assert_eq!(c.apply(&mut words), vec![Cmd::Newline]);
+        assert_eq!(c.apply(&mut words)[0].cmd(), Some(Cmd::Newline));
         assert_eq!(crate::recorder::words_text(&words), "سلام\n");
         let mut words = vec![w("hello"), w("world"), w("comma")];
         assert!(c.apply(&mut words).is_empty());
         let c = Commands::for_lang("en", &Settings::default());
-        assert_eq!(c.apply(&mut words), vec![Cmd::Comma]);
+        let mut words = vec![w("hello"), w("world"), w("comma")];
+        assert_eq!(c.apply(&mut words)[0].cmd(), Some(Cmd::Comma));
         assert_eq!(crate::recorder::words_text(&words), "hello world,");
         let mut words = vec![w("one"), w("clear"), w("two")];
         assert!(c.apply(&mut words).is_empty(), "a command in the middle is text");
         let mut words = vec![w("one"), w("clear"), w("all")];
-        assert_eq!(c.apply(&mut words), vec![Cmd::Clear]);
+        assert_eq!(c.apply(&mut words)[0].cmd(), Some(Cmd::Clear));
         assert!(words.is_empty());
     }
 
@@ -272,20 +684,92 @@ mod tests {
         s.voice_cmd_phrases.insert("period".into(), "dot|نقطه".into());
         let c = Commands::for_lang("en", &s);
         let mut words = vec![w("stop"), w("dot")];
-        assert_eq!(c.apply(&mut words), vec![Cmd::Period]);
+        assert_eq!(c.apply(&mut words)[0].cmd(), Some(Cmd::Period));
         assert_eq!(crate::recorder::words_text(&words), "stop.");
         let mut words = vec![w("end"), w("period")];
         assert!(c.apply(&mut words).is_empty(), "the built-in phrase gave way to the custom one");
     }
 
     #[test]
-    fn live_typing_types_only_what_is_new() {
+    fn the_whole_text_gets_its_commands_where_they_are_commands() {
+        let c = Commands::for_lang("fa", &Settings::default());
+        let mut words = vec![w("سلام"), w("دنیا"), w("نقطه"), w("این"), w("یک"), w("تست"), w("است"), w("نقطه")];
+        let found = c.apply_all("", &[], &mut words);
+        assert_eq!(found, vec![Cmd::Period, Cmd::Period]);
+        assert_eq!(crate::recorder::words_text(&words), "سلام دنیا. این یک تست است.");
+        // the word itself: "three dots", "the starting point", at the start of a sentence
+        let mut words = vec![w("سه"), w("نقطه"), w("بگذار"), w("و"), w("نقطه"), w("شروع"), w("را"), w("یادت"), w("باشد")];
+        assert!(c.apply_all("", &[], &mut words).is_empty(), "dots and the starting point are words");
+        assert_eq!(crate::recorder::words_text(&words), "سه نقطه بگذار و نقطه شروع را یادت باشد");
+        let mut words = vec![w("بگو"), w("نقطه")];
+        assert!(c.apply_all("", &[], &mut words).is_empty(), "\"say period\" is the word");
+        // a line command in the middle is a word; at the end it is a command
+        let mut words = vec![w("در"), w("سطر"), w("جدید"), w("برو"), w("خط"), w("جدید")];
+        assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Newline]);
+        assert_eq!(crate::recorder::words_text(&words), "در سطر جدید برو\n");
+        // Persian signs
+        let mut words = vec![w("چطور"), w("هستی"), w("علامت"), w("سوال"), w("خوبم"), w("ویرگول"), w("ممنون")];
+        assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Question, Cmd::Comma]);
+        assert_eq!(crate::recorder::words_text(&words), "چطور هستی؟ خوبم، ممنون");
+        // clear in the middle of the final text: everything before it goes
+        let mut words = vec![w("اول"), w("پاک"), w("کن"), w("دوم")];
+        assert_eq!(c.apply_all("", &[], &mut words), vec![Cmd::Clear]);
+        assert_eq!(crate::recorder::words_text(&words), "دوم");
+        // English: "one of them", "a period of time", "the comma" stay words
+        let e = Commands::for_lang("en", &Settings::default());
+        let mut words = vec![w("One"), w("of"), w("them"), w("period"), w("A"), w("period"), w("of"), w("time"), w("the"), w("comma"), w("stops"), w("it"), w("period")];
+        assert_eq!(e.apply_all("", &[], &mut words), vec![Cmd::Period, Cmd::Period]);
+        assert_eq!(crate::recorder::words_text(&words), "One of them. A period of time the comma stops it.");
+        let mut words = vec![w("one"), w("of"), w("them"), w("new"), w("line"), w("next"), w("week")];
+        assert!(e.apply_all("", &[], &mut words).is_empty(), "\"new line\" inside a sentence and \"next\" before other words are words");
+    }
+
+    #[test]
+    fn the_users_phrases_are_written_their_way() {
+        let c = Commands::for_lang("fa", &settings(&[("علامت تعجب دو", "!!"), ("ایمیل من", "me@example.com"), ("سطر خالی", "x\n\ny")]));
+        let mut words = vec![w("بفرست"), w("به"), w("ایمیل"), w("من"), w("لطفا")];
+        let found = c.apply_all("", &[], &mut words);
+        assert!(found.is_empty());
+        assert_eq!(crate::recorder::words_text(&words), "بفرست به me@example.com لطفا");
+        let mut words = vec![w("عالی"), w("بود"), w("علامت"), w("تعجب"), w("دو")];
+        c.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "عالی بود!!");
+        let mut words = vec![w("ایمیل"), w("من"), w("را"), w("نوشت")];
+        c.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "me@example.com را نوشت", "a phrase of the user's own works at the start of a sentence too");
+        let mut words = vec![w("بگو"), w("ایمیل"), w("من")];
+        c.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "بگو ایمیل من", "\"say …\" keeps the words");
+        let mut words = vec![w("بین"), w("سطر"), w("خالی"), w("بگذار")];
+        c.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "بین x\n\ny بگذار");
+    }
+
+    #[test]
+    fn numbers_follow_the_setting() {
+        let c = Commands::for_lang("fa", &Settings::default());
+        let mut words = vec![w("من"), w("بیست"), w("و"), w("سه"), w("کتاب"), w("دارم")];
+        c.apply_all("digits", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "من ۲۳ کتاب دارم");
+        let mut words = vec![w("من"), w("23"), w("کتاب"), w("دارم")];
+        c.apply_all("words", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "من بیست و سه کتاب دارم");
+        let mut words = vec![w("من"), w("23"), w("کتاب"), w("دارم")];
+        c.apply_all("", &[], &mut words);
+        assert_eq!(crate::recorder::words_text(&words), "من 23 کتاب دارم", "unchanged by default");
+    }
+
+    #[test]
+    fn live_typing_types_only_what_is_new_and_erases_what_changed() {
         let mut l = Live::start();
-        assert!(l.type_new("hello"));
-        assert!(l.type_new("hello world"));
-        assert!(l.type_new("help me"), "the text changed behind the typed part: only the difference is typed");
+        l.type_new("hello");
+        l.type_new("hello world");
+        l.type_new("help me");
         assert_eq!(l.typed, "help me");
+        assert_eq!(l.typed_chars, "help me".chars().count());
         l.clear();
-        assert!(l.type_new("fresh"));
+        assert_eq!(l.typed_chars, 0);
+        l.type_new("fresh");
+        assert_eq!(l.typed, "fresh");
     }
 }

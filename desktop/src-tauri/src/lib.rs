@@ -10,6 +10,7 @@ mod gate;
 mod downloader;
 mod library;
 mod live;
+mod numbers;
 mod manifest;
 mod models;
 mod recorder;
@@ -249,7 +250,8 @@ pub(crate) fn finish(app: &AppHandle, msg: Msg) {
         let state = app.state::<AppState>();
         let s = state.settings.get();
         let from_outside = state.hotkey_session.swap(false, Ordering::SeqCst);
-        let planned = s.auto_insert && from_outside && msg.text.as_deref().map(|t| !t.trim().is_empty()).unwrap_or(false);
+        // (the "live" mode has typed the text while it was spoken)
+        let planned = s.auto_insert && from_outside && s.insert_mode != "live" && msg.text.as_deref().map(|t| !t.trim().is_empty()).unwrap_or(false);
         state.insert_planned.store(planned, Ordering::SeqCst);
     }
     let _ = app.emit("talky", msg.clone());
@@ -265,11 +267,21 @@ async fn insert_text(app: AppHandle, text: String) -> Result<(), String> {
     if state.locked.load(Ordering::SeqCst) {
         return Err("Talky is locked".into());
     }
-    let mode = state.settings.get().insert_mode;
+    let s = state.settings.get();
+    let (mode, smart) = (s.insert_mode, s.smart_insert);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.hide();
     }
-    tauri::async_runtime::spawn_blocking(move || text::insert(&text, &mode)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || inserted(&app, text::insert(&text, smart, &mode), &mode)).await.map_err(|e| e.to_string())?
+}
+
+/// The result of an insertion: a failed one is an error; one that needed another method than the chosen
+/// (the smart switch) says so.
+fn inserted(app: &AppHandle, (result, used): (Result<(), String>, &str), chosen: &str) -> Result<(), String> {
+    if used != "none" && used != chosen && chosen != "live" {
+        let _ = app.emit("talky", Msg::insert_fallback(used, chosen));
+    }
+    result
 }
 
 /// The first-run microphone test: loudness messages (`mic-level`) until `mic_test_stop` or ten seconds.
@@ -345,9 +357,13 @@ pub(crate) fn insert_last(app: &AppHandle) {
         if let Some(w) = app2.get_webview_window("main") {
             let _ = w.hide();
         }
-        let mode = app2.state::<AppState>().settings.get().insert_mode;
-        eprintln!("talky: typing {} characters into the focused app ({mode})", text.chars().count());
-        if let Err(e) = text::insert(&text, &mode) {
+        let s = app2.state::<AppState>().settings.get();
+        eprintln!("talky: typing {} characters into the focused app ({})", text.chars().count(), s.insert_mode);
+        let (result, used) = text::insert(&text, s.smart_insert, &s.insert_mode);
+        if used != "none" && used != s.insert_mode && s.insert_mode != "live" {
+            let _ = app2.emit("talky", Msg::insert_fallback(used, &s.insert_mode));
+        }
+        if let Err(e) = result {
             eprintln!("talky: typing failed: {e}");
             let _ = app2.emit("talky", Msg::error(e));
         }

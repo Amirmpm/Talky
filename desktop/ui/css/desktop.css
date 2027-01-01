@@ -8,6 +8,7 @@
 @font-face { font-family: "Estedad"; src: url("../fonts/Estedad-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Shabnam"; src: url("../fonts/Shabnam-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Shabnam"; src: url("../fonts/Shabnam-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("../fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root,
 html[data-theme="light"] {
@@ -116,10 +117,19 @@ html, body { height: 100%; overflow: hidden; }
 *::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); }
 
-/* the interface font (Settings): Vazirmatn by default */
+/* the interface font (Settings): the default follows the interface language — Vazirmatn for Persian, Inter
+   for English, the system font for Russian (the Cyrillic letters); Persian text always falls back to Vazirmatn */
 html[data-font="estedad"] { --font-ui-stack: "Estedad", "Vazirmatn", system-ui, sans-serif; }
 html[data-font="shabnam"] { --font-ui-stack: "Shabnam", "Vazirmatn", system-ui, sans-serif; }
+html[data-font="vazirmatn"] { --font-ui-stack: "Vazirmatn", system-ui, sans-serif; }
+html[data-font="inter"] { --font-ui-stack: "Inter", "Segoe UI", system-ui, sans-serif; }
 html[data-font="system"] { --font-ui-stack: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+:root { --font-latin: "Inter", "Segoe UI", system-ui, sans-serif; --font-fa: "Vazirmatn", system-ui, sans-serif; }
+html[data-font="estedad"] { --font-fa: "Estedad", "Vazirmatn", system-ui, sans-serif; }
+html[data-font="shabnam"] { --font-fa: "Shabnam", "Vazirmatn", system-ui, sans-serif; }
+/* each paragraph of the transcript takes the font of its own language */
+.para { font-family: var(--font-latin); }
+.para:lang(fa), .para:lang(ar), .para:lang(ur), .para:lang(he), .para:lang(ps), .para:lang(sd), .para:lang(ckb), .para:lang(ug) { font-family: var(--font-fa); }
 
 body {
   margin: 0;
@@ -1081,6 +1091,11 @@ h4.sec { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spa
 .cmd-in { height: 32px; min-width: 220px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; direction: inherit; text-align: start; }
 .cmd-in:focus { outline: none; border-color: var(--lavender); box-shadow: 0 0 0 3px var(--lavender-soft); }
 .cmd-foot { display: flex; justify-content: flex-end; padding: 6px 2px 0; }
+.spoken-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.spoken-row { display: flex; align-items: center; gap: 8px; }
+.spoken-row .cmd-in { min-width: 0; flex: 1 1 0; }
+.spoken-row span { color: var(--text-muted); font-size: 14px; flex: none; }
+.spoken-row .t-btn { flex: none; width: 32px; padding: 0; }
 
 /* ---- 1.2: the lock screen, the text dialog, the usage chart ---- */
 .lock-overlay { display: none; position: fixed; inset: 0; z-index: 130; background: var(--bg); align-items: center; justify-content: center; }

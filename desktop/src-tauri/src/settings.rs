@@ -16,8 +16,18 @@ pub struct Settings {
     pub hold_key: String,
     /// global start/stop toggle shortcut, e.g. "Ctrl+Alt+R" ("" disables it)
     pub toggle_key: String,
-    /// how text is inserted into other apps: "paste" (clipboard, restored afterwards) or "type"
+    /// how text is inserted into other apps: "paste" (clipboard, restored afterwards), "type" (the text in
+    /// one go), "chars" (character by character, for apps that drop fast input) or "live" (as you speak)
     pub insert_mode: String,
+    /// the smart switch: when the chosen insertion method fails, the other methods are tried in turn
+    #[serde(default = "smart_on")]
+    pub smart_insert: bool,
+    /// numbers in the transcript: "" or "auto" (as recognised) | "digits" | "words"
+    #[serde(default)]
+    pub numbers: String,
+    /// the user's own spoken phrases, (spoken, written), applied like the built-in commands
+    #[serde(default)]
+    pub spoken_phrases: Vec<(String, String)>,
     /// the input device recordings use ("" = the system default): a microphone, Stereo Mix, ...
     pub mic: String,
     /// closing the window keeps Talky in the tray
@@ -133,6 +143,7 @@ fn legacy_schema() -> u32 {
 fn min_len() -> u64 { 60 }
 fn min_unit() -> String { "min".into() }
 fn voice_cmds_on() -> bool { true }
+fn smart_on() -> bool { true }
 fn caption_size() -> u32 { 22 }
 fn ui_scale() -> u32 { 100 }
 
@@ -180,6 +191,9 @@ impl Default for Settings {
             toggle_key: "Ctrl+Alt+R".into(),
             // Windows: direct typing needs no clipboard round trip; X11: the paste key is the reliable route
             insert_mode: if cfg!(windows) { "type".into() } else { "paste".into() },
+            smart_insert: true,
+            numbers: String::new(),
+            spoken_phrases: Vec::new(),
             mic: String::new(),
             close_to_tray: true,
             auto_insert: true, // a session started from a shortcut ends in the app the user is working in

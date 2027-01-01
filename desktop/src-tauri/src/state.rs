@@ -191,6 +191,11 @@ impl Msg {
     pub fn error(text: String) -> Msg {
         Msg { text: Some(text), ..Msg::base("error") }
     }
+    /// The text was inserted with another method than the chosen one (the smart switch): `text` is the
+    /// method that worked, `other` the chosen one.
+    pub fn insert_fallback(used: &str, chosen: &str) -> Msg {
+        Msg { text: Some(used.to_string()), other: Some(chosen.to_string()), ..Msg::base("insert-fallback") }
+    }
     pub fn stopped(id: u64, text: &str, lang: &str, wav: Option<&PathBuf>, dur: f64, _flag: bool) -> Msg {
         Msg {
             id: Some(id),

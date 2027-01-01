@@ -115,6 +115,7 @@ export class TranscriptView {
     el.className = "para";
     el.dataset.pi = pi;
     el.dir = p.lang && RTL.has(p.lang.split("-")[0]) ? "rtl" : (p.lang ? "ltr" : "auto");
+    if (p.lang) el.lang = p.lang.split("-")[0];  // the paragraph takes the font of its language
     if (p.edited) { el.classList.add("edited"); el.textContent = p.text || ""; return { el, wordEls: new Map(), count: 0 }; }
     return { el, wordEls: new Map(), count: 0 };
   }

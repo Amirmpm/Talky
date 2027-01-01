@@ -86,21 +86,24 @@ fn mirror(words: &mut Vec<serde_json::Value>, events: &serde_json::Value, reset:
 
 /// Applies the voice commands to the live words: the changed words go to the window as a `replace`
 /// event, and the "live" typing mode receives the command's key and the text that is new since last time.
-fn run_commands(app: &AppHandle, id: u64, words: &mut Vec<serde_json::Value>, commands: &Option<crate::live::Commands>, typer: &mut Option<crate::live::Live>, lang: &str) {
+fn run_commands(app: &AppHandle, id: u64, words: &mut Vec<serde_json::Value>, commands: &Option<crate::live::Commands>, applied: &mut Vec<(f64, crate::live::Cmd)>, typer: &mut Option<crate::live::Live>, lang: &str) {
     if let Some(c) = commands {
         let found = c.apply(words);
         if !found.is_empty() {
             let _ = app.emit("talky", Msg::events(id, serde_json::json!([{ "type": "replace", "words": words }]), false, Some(lang.to_string())));
             if let Some(t) = typer.as_mut() {
-                for cmd in &found {
-                    match cmd {
-                        crate::live::Cmd::Newline | crate::live::Cmd::Next => t.enter(),
-                        crate::live::Cmd::Clear => t.clear(),
-                        _ => {}
+                for act in &found {
+                    if let crate::live::Act::Key(cmd, at) = act {
+                        applied.push((*at, *cmd));
+                        match cmd {
+                            crate::live::Cmd::Newline | crate::live::Cmd::Next => t.enter(),
+                            crate::live::Cmd::Clear => t.clear(),
+                            _ => {}
+                        }
                     }
                 }
             }
-            eprintln!("voice commands: {found:?}");
+            eprintln!("talky: voice commands: {:?}", found.iter().filter_map(|a| a.cmd()).collect::<Vec<_>>());
         }
     }
     if let Some(t) = typer.as_mut() {
@@ -537,7 +540,10 @@ fn run(
     let mut pushed = 0usize;
     let mut words: Vec<serde_json::Value> = Vec::new();
     // voice commands ("new line", "comma", …) and the live typing of the "live" insertion mode
-    let mut commands = if settings.voice_cmds { Some(crate::live::Commands::for_lang(&lang, &settings)) } else { None };
+    // (the user's own phrases and the number style apply even with the commands off)
+    let commands = Some(crate::live::Commands::for_lang(&lang, &settings));
+    // the commands acted on while speaking (when, which): the final pass hears them again
+    let mut applied: Vec<(f64, crate::live::Cmd)> = Vec::new();
     // silence skipping and the time marks of a long session
     let mut gate = if settings.skip_silence { Some(crate::gate::Gate::default()) } else { None };
     let mut marks: Vec<(usize, Vec<serde_json::Value>)> = Vec::new();
@@ -609,7 +615,7 @@ fn run(
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&json) {
                     mirror(&mut words, &v, false);
                     let _ = app.emit("talky", Msg::events(id, v, false, Some(live.lang.clone())));
-                    run_commands(app, id, &mut words, &commands, &mut typer, &live.lang);
+                    run_commands(app, id, &mut words, &commands, &mut applied, &mut typer, &live.lang);
                 }
             }
         }
@@ -760,10 +766,27 @@ fn run(
         }
         final_words = with_marks;
     }
-    // the final pass hears the spoken commands again: their phrases go, their marks stay (no second action)
-    let cmds_after = commands.as_ref().map(|c| c.apply(&mut final_words)).unwrap_or_default();
-    if !cmds_after.is_empty() {
+    // the final pass hears the spoken commands and phrases again: their phrases go, their marks stay (no
+    // second action), numbers are written the chosen way
+    let cmds_after = commands.as_ref().map(|c| c.apply_all(&settings.numbers, &applied, &mut final_words)).unwrap_or_default();
+    if !cmds_after.is_empty() || fin.iter().any(|e| e["type"] == "replace") {
         fin = vec![serde_json::json!({ "type": "replace", "words": final_words })];
+    }
+    // the "live" typing follows the corrected text into the user's app; if it could not type, the text is
+    // inserted another way once
+    if let Some(t) = typer.as_mut() {
+        if t.failed() {
+            let text = words_text(&final_words);
+            let (result, used) = crate::text::insert(&text, settings.smart_insert, "live");
+            if used != "none" && used != "type" {
+                let _ = app.emit("talky", Msg::insert_fallback(used, "live"));
+            }
+            if let Err(e) = result {
+                let _ = app.emit("talky", Msg::error(e));
+            }
+        } else {
+            t.type_new(&words_text(&final_words));
+        }
     }
     let _ = app.emit("talky", Msg::events(id, serde_json::Value::Array(fin), false, Some(live.lang.clone())));
     let text = words_text(&final_words);

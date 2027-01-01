@@ -193,7 +193,10 @@ pub fn download<F: FnMut(&str, u64, u64)>(name: &str, stop: &AtomicBool, mut rep
     for base in [&m.src.hf, &m.src.gh] {
         let url = format!("{base}{name}.gz");
         let mut got = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-        let mut req = ureq::get(&url).set("User-Agent", "talky-desktop/3.0");
+        // a read that stalls gives up after a while (the loop below tries again), so a stalled server cannot
+        // keep a Pause or a Cancel waiting for ever
+        let agent = ureq::AgentBuilder::new().timeout_connect(std::time::Duration::from_secs(20)).timeout_read(std::time::Duration::from_secs(20)).build();
+        let mut req = agent.get(&url).set("User-Agent", "talky-desktop/3.0");
         if got > 0 {
             req = req.set("Range", &format!("bytes={got}-"));
         }
@@ -226,6 +229,7 @@ pub fn download<F: FnMut(&str, u64, u64)>(name: &str, stop: &AtomicBool, mut rep
         let mut reader = resp.into_reader();
         let mut buf = vec![0u8; 256 * 1024];
         let mut total = got;
+        let mut stalls = 0u8;
         report("download", total, total.max(rem_total));
         loop {
             if stop.load(Ordering::SeqCst) {
@@ -233,7 +237,11 @@ pub fn download<F: FnMut(&str, u64, u64)>(name: &str, stop: &AtomicBool, mut rep
             }
             let n = match reader.read(&mut buf) {
                 Ok(0) => break,
-                Ok(n) => n,
+                Ok(n) => { stalls = 0; n }
+                Err(e) if e.kind() == std::io::ErrorKind::TimedOut && stalls < 3 && !stop.load(Ordering::SeqCst) => {
+                    stalls += 1; // the read timed out: the connection gets more time
+                    continue;
+                }
                 Err(e) => {
                     errors.push(format!("{}: {e}", host_of(base)));
                     break;
