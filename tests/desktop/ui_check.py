@@ -300,6 +300,43 @@ def view_active(page, name):
     return page.evaluate("n => document.getElementById('view-' + n).classList.contains('active')", name)
 
 
+# ---- the Subtitles player: headless Chromium has no H.264, so the video element is given a "playing" state
+#      the controls can drive: play () / pause () change it and fire the media events, currentTime and duration
+#      answer from the fixture, and fullscreen asks are recorded (the wrapper, never the <video>)
+FAKE_VIDEO = r"""() => {
+  const v = document.getElementById('subVideo'), m = window.__mock;
+  Object.assign(m, { fs: [], fse: 0, fsEl: null, playing: false, t: 0, plays: 0, pauses: 0, cmPrevented: null });
+  Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => m.fsEl });
+  Element.prototype.requestFullscreen = function () { m.fs.push(this.id || this.tagName); m.fsEl = this; setTimeout(() => document.dispatchEvent(new Event('fullscreenchange')), 0); return Promise.resolve(); };
+  Document.prototype.exitFullscreen = function () { m.fse++; m.fsEl = null; setTimeout(() => document.dispatchEvent(new Event('fullscreenchange')), 0); return Promise.resolve(); };
+  Object.defineProperty(v, 'paused', { configurable: true, get: () => !m.playing });
+  Object.defineProperty(v, 'ended', { configurable: true, get: () => false });
+  Object.defineProperty(v, 'duration', { configurable: true, get: () => 8.5 });
+  Object.defineProperty(v, 'currentTime', { configurable: true, get: () => m.t, set: x => { m.t = x; } });
+  Object.defineProperty(v, 'buffered', { configurable: true, get: () => ({ length: 1, start: () => 0, end: () => 5 }) });
+  v.play = () => { m.playing = true; m.plays++; v.dispatchEvent(new Event('play')); v.dispatchEvent(new Event('playing')); return Promise.resolve(); };
+  v.pause = () => { m.playing = false; m.pauses++; v.dispatchEvent(new Event('pause')); };
+  // a poster picture, so the screenshots show the subtitles and the controls over an image
+  v.poster = 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='960' height='540'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#7fb4e8'/><stop offset='1' stop-color='#e8d7b5'/></linearGradient></defs><rect width='960' height='540' fill='url(#s)'/><circle cx='760' cy='150' r='60' fill='#fff3c4'/><path d='M0 400 L220 250 L420 380 L600 300 L780 420 L960 340 L960 540 L0 540 Z' fill='#5f8a5a'/><path d='M0 470 L300 380 L520 450 L760 390 L960 460 L960 540 L0 540 Z' fill='#3f6b3d'/></svg>");
+  // the app's own listener runs first: a later one sees whether the WebView's menu was switched off
+  document.getElementById('subCues').addEventListener('contextmenu', e => { m.cmPrevented = e.defaultPrevented; });
+  v.dispatchEvent(new Event('durationchange')); v.dispatchEvent(new Event('progress'));
+}"""
+def qclick(page, selector):
+    """a click on an element the window may not have yet: nothing happens then (so a check made before a
+    change fails on its own, instead of waiting for the element)"""
+    page.evaluate("s => { const el = document.querySelector(s); if (el) el.click(); }", selector)
+
+
+def cue_at(page, i):
+    """the place of a cue's row: [x, y] of its main button's middle"""
+    return page.evaluate("i => { const r = document.querySelector(`#subCues .sub-cue[data-i='${i}'] .sub-cue-main`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", i)
+
+
+def video_state(page):
+    return page.evaluate("() => ({ playing: window.__mock.playing, t: window.__mock.t, plays: window.__mock.plays, pauses: window.__mock.pauses, rate: document.getElementById('subVideo').playbackRate, muted: document.getElementById('subVideo').muted, volume: document.getElementById('subVideo').volume })")
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
 
@@ -775,8 +812,164 @@ with sync_playwright() as p:
     check("the SRT has numbered cues with timed lines", srt.startswith("1\n00:00:00,000 --> ") and "\n\n2\n" in srt and srt.rstrip().endswith("everyone"), srt[:60])
     page.click("#subSaveBtn"); page.wait_for_timeout(200)
     check("Save SRT writes the subtitles into the texts folder as SRT", calls(page, "save_text_into")[-1][1]["ext"] == "srt" and calls(page, "save_text_into")[-1][1]["stem"] == "holiday" and "Saved to the Texts folder" in page.inner_text("#toast"))
+    # ---- the player: the app's own controls over the video (the video is given a "playing" state; see FAKE_VIDEO)
+    check("the player has the app's own controls: the video has no native ones, and play, seek, time, volume, speed, mini player and fullscreen are there",
+          page.get_attribute("#subVideo", "controls") is None and page.evaluate("() => ['subPlayBtn', 'subSeek', 'subSeekBuffer', 'subSeekFill', 'subTime', 'subMuteBtn', 'subVolRange', 'subSpeedBtn', 'subMiniBtn', 'subFullBtn', 'subControls'].every(id => document.getElementById(id))"))
+    check("the VTT subtitles button speaks the window's language", page.inner_text("#subVttBtn") == "VTT subtitles", page.inner_text("#subVttBtn"))
+    page.evaluate(FAKE_VIDEO); page.wait_for_timeout(100)
+    video_mid = page.evaluate("() => { const r = document.getElementById('subVideoWrap').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    ctl_mid = page.evaluate("() => { const r = document.getElementById('subControls').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    page.mouse.move(*video_mid); shot(page, "subs-player-idle-en")
+    check("before anything plays the time says 0:00 of the video's length", page.inner_text("#subTime") == "0:00 / 0:08", page.inner_text("#subTime"))
+    page.click("#subPlayBtn"); page.mouse.move(*video_mid)
+    check("Play starts the video and the button turns into Pause", video_state(page)["playing"] is True and page.get_attribute("#subPlayBtn", "aria-label") == "Pause" and page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('playing')"))
+    page.click("#subPlayBtn"); page.mouse.move(*video_mid)
+    check("Pause stops it and the button turns back into Play", video_state(page)["playing"] is False and video_state(page)["pauses"] == 1 and page.get_attribute("#subPlayBtn", "aria-label") == "Play")
+    seek = page.evaluate("() => { const r = document.getElementById('subSeek').getBoundingClientRect(); return [r.left, r.width, r.top + r.height / 2]; }")
+    page.mouse.click(seek[0] + seek[1] * 0.5, seek[2])
+    bar = page.evaluate("() => [document.getElementById('subSeekFill').style.width, document.getElementById('subSeekBuffer').style.width, document.getElementById('subSeek').getAttribute('aria-valuenow'), document.getElementById('subTime').textContent]")
+    check("a click on the seek bar sets the time; the bar shows the played and the buffered part", abs(video_state(page)["t"] - 4.25) < 0.01 and bar[0] == "50%" and abs(float(bar[1].rstrip("%")) - 5 / 8.5 * 100) < 0.1 and bar[2] == "4" and bar[3] == "0:04 / 0:08", f"{video_state(page)['t']} / {bar}")
+    qclick(page, "#subSpeedBtn"); page.wait_for_timeout(50)
+    check("the speed button opens the app's own list of speeds (0.5× to 2×)", page.evaluate("() => document.getElementById('subSpeedPop').classList.contains('open') && [...document.querySelectorAll('#subSpeedPop [data-speed]')].map(b => b.dataset.speed).join() === '0.5,0.75,1,1.25,1.5,2'"))
+    shot(page, "subs-player-speed-en")
+    qclick(page, "#subSpeedPop [data-speed='1.5']"); page.wait_for_timeout(50)
+    check("choosing 1.5× changes the video's speed and the button says so", video_state(page)["rate"] == 1.5 and page.inner_text("#subSpeedBtn") == "1.5×" and not page.evaluate("() => document.getElementById('subSpeedPop').classList.contains('open')"))
+    qclick(page, "#subSpeedBtn"); page.wait_for_timeout(50); was_open = page.evaluate("() => document.getElementById('subSpeedPop').classList.contains('open')")
+    page.mouse.click(700, 75); page.wait_for_timeout(50)
+    check("a click elsewhere closes the speed list", was_open and not page.evaluate("() => document.getElementById('subSpeedPop').classList.contains('open')"))
+    qclick(page, "#subMuteBtn")
+    check("the mute button silences the video and offers to unmute", video_state(page)["muted"] is True and page.get_attribute("#subMuteBtn", "aria-label") == "Unmute")
+    qclick(page, "#subMuteBtn")
+    check("and back", video_state(page)["muted"] is False and page.get_attribute("#subMuteBtn", "aria-label") == "Mute")
+    page.locator("#subVolRange").evaluate("el => { el.value = '0.4'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
+    check("the volume bar sets the volume", abs(video_state(page)["volume"] - 0.4) < 0.001)
+    # the keys, with the player focused: Space, the arrows, M and F
+    page.evaluate("() => document.getElementById('subVideoWrap').focus()"); page.evaluate("() => { window.__mock.t = 2; }")
+    page.keyboard.press("Space"); page.keyboard.press("ArrowRight"); page.wait_for_timeout(30)
+    right = video_state(page)["t"]
+    page.keyboard.press("ArrowLeft"); page.wait_for_timeout(30)
+    page.keyboard.press("m"); page.keyboard.press("f"); page.wait_for_timeout(80)
+    keys = video_state(page)
+    check("the keys of the player: Space plays, the arrows seek 5 s either way, M mutes, F asks for fullscreen", keys["playing"] is True and right == 7 and keys["t"] == 2 and keys["muted"] is True and page.evaluate("() => window.__mock.fs") == ["subVideoWrap"], f"{keys} / after → {right}")
+    page.keyboard.press("m")
+    check("fullscreen is asked on the wrapper that holds the video and the subtitles, never on the <video> alone", page.evaluate("() => window.__mock.fs") == ["subVideoWrap"] and page.evaluate("() => document.getElementById('subVideo').parentElement.id === 'subVideoWrap' && document.getElementById('subOverlay').parentElement.id === 'subVideoWrap' && document.getElementById('subVideoWrap').contains(document.getElementById('subControls'))"))
+    page.wait_for_timeout(50)
+    check("in fullscreen the custom controls stay and the button offers to leave; Escape does", page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('is-fs') && document.getElementById('subVideoWrap').contains(document.getElementById('subControls'))") and page.get_attribute("#subFullBtn", "aria-pressed") == "true" and page.get_attribute("#subFullBtn", "aria-label") == "Exit fullscreen")
+    page.keyboard.press("Escape"); page.wait_for_timeout(80)
+    check("Escape leaves fullscreen", page.evaluate("() => window.__mock.fse") == 1 and page.get_attribute("#subFullBtn", "aria-pressed") == "false")
+    # the controls hide while the video plays and come back with the pointer; never while paused or under the pointer
+    shot(page, "subs-player-controls-en")
+    shown = page.is_visible("#subControls")
+    page.wait_for_timeout(2900)
+    was_hidden = page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('ctl-hidden')")
+    check("while the video plays the controls hide after a pause of the pointer", shown and was_hidden and page.evaluate("() => getComputedStyle(document.getElementById('subControls')).opacity") == "0")
+    page.mouse.move(video_mid[0] + 3, video_mid[1]); page.wait_for_timeout(100)
+    check("a movement of the pointer brings them back", was_hidden and not page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('ctl-hidden')") and page.is_visible("#subControls"))
+    # (the hidden controls take no clicks, as the picture is what is under the pointer then: a click goes through the page, as a key would)
+    qclick(page, "#subPlayBtn"); page.mouse.move(*video_mid); page.wait_for_timeout(2900)
+    check("they stay while the video is paused", not page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('ctl-hidden')") and page.is_visible("#subControls"))
+    qclick(page, "#subPlayBtn"); page.mouse.move(*ctl_mid); page.wait_for_timeout(2900)
+    check("and while the pointer is over them, the video playing", page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('playing')") and not page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('ctl-hidden')") and page.is_visible("#subControls"))
+    page.mouse.move(*video_mid); page.wait_for_timeout(2900)
+    was_hidden = page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('ctl-hidden')")
+    check("once the pointer leaves them they hide again", was_hidden)
+    page.mouse.move(*ctl_mid); page.wait_for_timeout(60)
+    check("moving the pointer over where the hidden controls were brings them back", was_hidden and not page.evaluate("() => document.getElementById('subVideoWrap').classList.contains('ctl-hidden')"))
+    qclick(page, "#subPlayBtn"); page.mouse.move(*video_mid)
+    # ---- a cue's menu: right click, the "…" button, the menu key
+    page.mouse.click(*cue_at(page, 1), button="right"); page.wait_for_timeout(100)
+    labels = page.evaluate("() => [...document.querySelectorAll('#subCueMenu .sub-menu-item span')].map(s => s.textContent)")
+    check("a right click on a cue opens the app's own menu (Edit, Delete, merge with the next and the previous, Play from here), not the WebView's",
+          page.is_visible("#subCueMenu") and labels == ["Edit", "Delete", "Merge with next", "Merge with previous", "Play from here"] and page.evaluate("() => window.__mock.cmPrevented") is True and page.evaluate("() => document.querySelector('#subCues .sub-cue[data-i=\"1\"]').classList.contains('menu-target')"), f"{labels}")
+    shot(page, "subs-player-menu-en")
+    was_open = page.is_visible("#subCueMenu")
+    page.mouse.click(700, 75); page.wait_for_timeout(50)
+    check("a click elsewhere closes the menu", was_open and not page.is_visible("#subCueMenu"))
+    page.click("#subCues .sub-cue[data-i='0'] .sub-cue-more"); page.wait_for_timeout(50)
+    check("the '…' button of a cue opens the menu too; the first cue has nothing before it to merge with", page.is_visible("#subCueMenu") and page.evaluate("() => document.querySelector('#subCueMenu [data-act=\"merge-prev\"]').disabled && !document.querySelector('#subCueMenu [data-act=\"merge-next\"]').disabled"))
+    was_open = page.is_visible("#subCueMenu")
+    page.keyboard.press("Escape"); page.wait_for_timeout(50)
+    check("Escape closes the menu", was_open and not page.is_visible("#subCueMenu"))
+    page.mouse.click(*cue_at(page, 2), button="right"); page.wait_for_timeout(80)
+    check("and the last cue has nothing after it", page.evaluate("() => document.querySelector('#subCueMenu [data-act=\"merge-next\"]').disabled && !document.querySelector('#subCueMenu [data-act=\"merge-prev\"]').disabled"))
+    was_open = page.is_visible("#subCueMenu")
+    page.evaluate("() => document.getElementById('subCues').dispatchEvent(new Event('scroll'))"); page.wait_for_timeout(50)
+    check("a scroll of the list closes the menu", was_open and not page.is_visible("#subCueMenu"))
+    page.focus("#subCues .sub-cue[data-i='1'] .sub-cue-main"); page.keyboard.press("ContextMenu"); page.wait_for_timeout(50)
+    check("the menu key of a focused cue opens it, and the menu takes the keyboard", page.is_visible("#subCueMenu") and page.evaluate("() => document.activeElement?.closest('#subCueMenu') !== null"))
+    page.keyboard.press("Escape")
+    # ---- a click plays from the cue; the menu plays from here
+    page.evaluate("() => { window.__mock.t = 0; }"); page.click("#subCues .sub-cue[data-i='2'] .sub-cue-main"); page.wait_for_timeout(50)
+    check("a single click on a cue still plays it from its start, marks it in the list and shows it on the video", video_state(page)["playing"] is True and video_state(page)["t"] == 8 and page.evaluate("() => document.querySelector('#subCues .sub-cue[data-i=\"2\"]').classList.contains('now')") and page.inner_text("#subOverlay") == "everyone")
+    if video_state(page)["playing"]: qclick(page, "#subPlayBtn")
+    page.evaluate("() => { window.__mock.t = 0; }")
+    page.mouse.click(*cue_at(page, 2), button="right"); page.wait_for_timeout(60); qclick(page, "#subCueMenu [data-act='play']"); page.wait_for_timeout(50)
+    check("Play from here starts the video at the cue and closes the menu", video_state(page)["playing"] is True and video_state(page)["t"] == 8 and not page.is_visible("#subCueMenu"))
+    if video_state(page)["playing"]: qclick(page, "#subPlayBtn")
+    # ---- editing a cue
+    qclick(page, "#subCues .sub-cue[data-i='1'] .sub-cue-more"); qclick(page, "#subCueMenu [data-act='edit']"); page.wait_for_timeout(50)
+    edit0 = page.evaluate("() => [document.querySelector('.sub-cue.editing textarea')?.value, document.querySelector('.sub-cue.editing [data-f=start]')?.value, document.querySelector('.sub-cue.editing [data-f=end]')?.value]")
+    check("Edit turns the cue into an editor with its text and its two times", edit0[0] == "with a very long list of spoken words for" and edit0[1] == "00:00:03,500" and edit0[2] == "00:00:07,900", f"{edit0}")
+    shot(page, "subs-player-edit-en")
+    page.fill(".sub-cue.editing textarea", "Edited words"); page.fill(".sub-cue.editing [data-f=start]", "0:05"); page.fill(".sub-cue.editing [data-f=end]", "00:00:06,000")
+    qclick(page, ".sub-cue.editing [data-edit='save']"); page.wait_for_timeout(50)
+    srt = page.evaluate("() => window.talkySubs.srtOf(window.talkySubs.cues())")
+    page.evaluate("() => { const v = document.getElementById('subVideo'); v.currentTime = 5.5; v.dispatchEvent(new Event('timeupdate')); }")
+    check("Save keeps the new text and times (short forms are understood): the cue, the list, the overlay and the SRT all change",
+          page.evaluate("() => { const c = window.talkySubs.cues()[1]; return c.text === 'Edited words' && c.start === 5 && c.end === 6; }") and not page.locator(".sub-cue.editing").count() and page.inner_text("#subCues .sub-cue[data-i='1'] span") == "Edited words"
+          and page.inner_text("#subOverlay") == "Edited words" and "2\n00:00:05,000 --> 00:00:06,000\nEdited words\n" in srt and "00:00:03,500" not in srt, srt)
+    page.dblclick("#subCues .sub-cue[data-i='2'] .sub-cue-main"); page.wait_for_timeout(50)
+    check("a double click on a cue opens the editor", page.locator(".sub-cue.editing").count() == 1 and page.evaluate("() => document.querySelector('.sub-cue.editing textarea').value") == "everyone")
+    page.fill(".sub-cue.editing textarea", "Not kept"); was_open = page.locator(".sub-cue.editing").count() == 1
+    qclick(page, ".sub-cue.editing [data-edit='cancel']"); page.wait_for_timeout(50)
+    check("Cancel leaves the cue as it was", was_open and page.evaluate("() => window.talkySubs.cues()[2].text") == "everyone" and not page.locator(".sub-cue.editing").count())
+    page.focus("#subCues .sub-cue[data-i='2'] .sub-cue-main"); page.keyboard.press("F2"); page.wait_for_timeout(50)
+    page.fill(".sub-cue.editing textarea", "Everyone here"); page.keyboard.press("Control+Enter"); page.wait_for_timeout(50)
+    check("F2 edits, Ctrl+Enter saves", page.evaluate("() => window.talkySubs.cues()[2].text") == "Everyone here" and not page.locator(".sub-cue.editing").count())
+    page.focus("#subCues .sub-cue[data-i='2'] .sub-cue-main"); page.keyboard.press("F2"); page.wait_for_timeout(50)
+    page.fill(".sub-cue.editing [data-f=start]", "abc"); qclick(page, ".sub-cue.editing [data-edit='save']"); page.wait_for_timeout(80)
+    check("a time that is not a time is refused and said; the editor stays open", page.locator(".sub-cue.editing").count() == 1 and page.evaluate("() => document.querySelector('.sub-cue.editing [data-f=start]').classList.contains('bad')") and "Write the times as" in page.inner_text("#toastText") and page.evaluate("() => window.talkySubs.cues()[2].start") == 8)
+    page.fill(".sub-cue.editing [data-f=start]", "00:00:09"); page.fill(".sub-cue.editing [data-f=end]", "00:00:01,000"); qclick(page, ".sub-cue.editing [data-edit='save']"); page.wait_for_timeout(80)
+    check("an end before the start is refused too", page.locator(".sub-cue.editing").count() == 1 and page.evaluate("() => document.querySelector('.sub-cue.editing [data-f=end]').classList.contains('bad') && !document.querySelector('.sub-cue.editing [data-f=start]').classList.contains('bad')"))
+    qclick(page, ".sub-cue.editing [data-edit='cancel']"); page.wait_for_timeout(50)
+    page.click("#subSaveBtn"); page.wait_for_timeout(150)
+    check("Save SRT writes the edited cues", "Edited words" in calls(page, "save_text_into")[-1][1]["text"] and "Everyone here" in calls(page, "save_text_into")[-1][1]["text"] and "00:00:03,500" not in calls(page, "save_text_into")[-1][1]["text"])
+    # ---- delete, merge
+    page.mouse.click(*cue_at(page, 2), button="right"); page.wait_for_timeout(60); qclick(page, "#subCueMenu [data-act='delete']"); page.wait_for_timeout(80)
+    check("Delete removes the cue from the list and the SRT, and offers Undo", page.evaluate("() => window.talkySubs.cues().length") == 2 and page.locator("#subCues .sub-cue").count() == 2 and "Everyone here" not in page.evaluate("() => window.talkySubs.srtOf(window.talkySubs.cues())") and page.inner_text("#toastText") == "Cue deleted" and page.is_visible("#toastUndo"))
+    page.click("#toastUndo"); page.wait_for_timeout(50)
+    check("Undo brings the cue back", page.evaluate("() => window.talkySubs.cues().length") == 3 and page.evaluate("() => window.talkySubs.cues()[2].text") == "Everyone here")
+    page.mouse.click(*cue_at(page, 0), button="right"); page.wait_for_timeout(60); qclick(page, "#subCueMenu [data-act='merge-next']"); page.wait_for_timeout(80)
+    merged = page.evaluate("() => window.talkySubs.cues()")
+    check("Merge with the next joins the two texts and spans both times", len(merged) == 2 and merged[0]["text"] == "Hello world welcome to the holiday video Edited words" and merged[0]["start"] == 0 and merged[0]["end"] == 6 and not page.is_visible("#subCueMenu"))
+    page.mouse.click(*cue_at(page, 1), button="right"); page.wait_for_timeout(60); qclick(page, "#subCueMenu [data-act='merge-prev']"); page.wait_for_timeout(80)
+    merged = page.evaluate("() => window.talkySubs.cues()")
+    check("Merge with the previous does the same upwards", len(merged) == 1 and merged[0]["text"] == "Hello world welcome to the holiday video Edited words Everyone here" and merged[0]["start"] == 0 and merged[0]["end"] == 8.4)
+    # ---- the mini player: the same video keeps playing on the other views
+    if not video_state(page)["playing"]: qclick(page, "#subPlayBtn")
+    plays0 = video_state(page)["plays"]
+    page.click("#navStudio"); page.wait_for_timeout(150)
+    mini = page.evaluate("() => { const r = document.getElementById('subMini').getBoundingClientRect(); return [document.getElementById('subVideo').parentElement.id, document.getElementById('subOverlay').parentElement.id, innerWidth, innerHeight, r.left, r.right, r.top, r.bottom, r.width]; }")
+    check("leaving the Subtitles view shows the same video in the mini player (bottom corner away from the sidebar), still playing",
+          page.is_visible("#subMini") and mini[0] == "subMiniVideo" and mini[1] == "subMiniVideo" and mini[5] > mini[2] / 2 and mini[7] > mini[3] / 2 and video_state(page)["playing"] is True and video_state(page)["plays"] == plays0 and page.inner_text("#subMiniTitle") == "holiday" and abs(mini[8] - 320) <= 2, f"{mini}")
+    shot(page, "subs-player-mini-en")
+    qclick(page, "#subMiniPlayBtn")
+    check("the mini player's button pauses, and the player's button says so too", video_state(page)["playing"] is False and page.get_attribute("#subPlayBtn", "aria-label") == "Play")
+    qclick(page, "#subMiniPlayBtn")
+    page.click("#subMiniBackBtn"); page.wait_for_timeout(150)
+    check("'Back to subtitles' returns to the view with the video back in the player, still playing", view_active(page, "subs") and not page.is_visible("#subMini") and page.evaluate("() => document.getElementById('subVideo').parentElement.id") == "subVideoWrap" and video_state(page)["playing"] is True)
+    qclick(page, "#subMiniBtn"); page.wait_for_timeout(150)
+    check("the mini player's button in the controls goes back to the view the video was opened from (Settings, where it was dropped), with the mini player", view_active(page, "settings") and page.is_visible("#subMini") and page.evaluate("() => document.getElementById('subVideo').parentElement.id") == "subMiniVideo")
+    page.click("#subMiniCloseBtn"); page.wait_for_timeout(100)
+    check("closing the mini player pauses the video and puts it back in the player", video_state(page)["playing"] is False and not page.is_visible("#subMini") and page.evaluate("() => document.getElementById('subVideo').parentElement.id") == "subVideoWrap")
+    page.click("#navTexts"); page.wait_for_timeout(100)
+    check("a closed mini player stays closed on the next view", page.locator("#subMini").count() == 1 and not page.is_visible("#subMini"))
+    page.click("#navSubs"); page.wait_for_timeout(100); page.click("#navVoices"); page.wait_for_timeout(100)
+    check("back in the Subtitles view once, it follows again", view_active(page, "voices") and page.is_visible("#subMini"))
+    page.click("#navSubs"); page.wait_for_timeout(100)
     page.click("#subAnotherBtn"); page.wait_for_timeout(100)
     check("'Another video' returns to the drop zone", page.is_visible("#subDropzone") and page.locator("#subCues .sub-cue").count() == 0)
+    check("and the mini player leaves with the video", not page.is_visible("#subMini") and page.evaluate("() => document.getElementById('subVideo').parentElement.id") == "subVideoWrap")
     page.evaluate("() => { window.talkyDrop(['/tmp/voice.ogg']); }"); page.wait_for_timeout(150)
     page.click("#dropCancel"); page.wait_for_timeout(100)
     check("Cancel does nothing to the file", not page.evaluate("() => document.getElementById('dropDlg').classList.contains('open')") and page.evaluate("() => window.__mock.imports.length") == 2)
@@ -1054,6 +1247,38 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1100, "height": 760}); page.wait_for_timeout(150)
     check("the window's document has no id twice (the lock screen was in it twice)", page.evaluate("() => { const seen = new Set(); return [...document.querySelectorAll('[id]')].filter(e => seen.has(e.id) || !seen.add(e.id)).map(e => e.id); }") == [])
     check("no page errors in the wizard session", not errors, str(errors)[:200])
+    ctx.close()
+    # ---- Persian (right to left): the same player, menu, editor and mini player in the other direction
+    state = fixture(); state["settings"]["onboarded"] = True; state["settings"]["ui"] = "fa"
+    ctx, page, errors = open_window(browser, state, ui="fa")
+    page.evaluate("() => { window.talkyDrop(['/tmp/holiday.mp4']); }"); page.wait_for_timeout(150)
+    page.locator("#dropActs input[value='text']").uncheck(); page.locator("#dropActs input[value='subs']").check(); page.click("#dropOk"); page.wait_for_timeout(300)
+    fwords = [{"text": w, "start": 0.6 * i, "end": 0.6 * i + 0.5} for i, w in enumerate(["سلام", "دنیا", "این", "یک", "تست", "زیرنویس", "فارسی", "برای", "ویدیوی", "تعطیلات", "است"])]
+    emit(page, "file-done", lang="fa", dur=6.6, path="/tmp/holiday.mp4", words=fwords); page.wait_for_timeout(200)
+    check("in Persian the window is right to left and the player's controls speak Persian", page.evaluate("() => document.documentElement.dir") == "rtl" and page.get_attribute("#subPlayBtn", "aria-label") == "پخش" and page.get_attribute("#subFullBtn", "title") == "تمام‌صفحه" and page.get_attribute("#subMuteBtn", "title") == "بی‌صدا" and page.inner_text("#subMiniBackBtn") == "بازگشت به زیرنویس" and page.inner_text("#subVttBtn") == "زیرنویس VTT" and page.evaluate("() => window.talkySubs.cues().length") == 2, f"{page.get_attribute('#subPlayBtn', 'aria-label')} / {page.get_attribute('#subFullBtn', 'title')}")
+    page.evaluate(FAKE_VIDEO); page.wait_for_timeout(100)
+    video_mid = page.evaluate("() => { const r = document.getElementById('subVideoWrap').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    page.mouse.move(*video_mid); shot(page, "subs-player-idle-fa")
+    seek = page.evaluate("() => { const r = document.getElementById('subSeek').getBoundingClientRect(); return [r.left, r.width, r.top + r.height / 2]; }")
+    page.mouse.click(seek[0] + seek[1] * 0.25, seek[2]); page.mouse.move(*video_mid)
+    check("the seek bar runs left to right in Persian too (like the arrow keys)", abs(video_state(page)["t"] - 8.5 * 0.25) < 0.01 and page.evaluate("() => document.getElementById('subSeekFill').style.width") == "25%" and page.inner_text("#subTime") == "0:02 / 0:08")
+    page.evaluate("() => { const v = document.getElementById('subVideo'); v.currentTime = 5; v.dispatchEvent(new Event('timeupdate')); }")
+    check("the cue of the moment shows over the video, above the seek bar, and is marked in the list", page.inner_text("#subOverlay") == "ویدیوی تعطیلات است" and page.evaluate("() => { const o = document.getElementById('subOverlay').getBoundingClientRect(), bar = document.getElementById('subSeek').getBoundingClientRect(), p = document.getElementById('subVideo').getBoundingClientRect(); return o.bottom <= bar.top && o.top >= p.top && o.left >= p.left && o.right <= p.right && document.querySelector('#subCues .sub-cue[data-i=\"1\"]').classList.contains('now'); }"))
+    page.click("#subPlayBtn"); page.mouse.move(*video_mid); shot(page, "subs-player-controls-fa")
+    qclick(page, "#subPlayBtn")
+    page.mouse.click(*cue_at(page, 0), button="right"); page.wait_for_timeout(100)
+    labels = page.evaluate("() => [...document.querySelectorAll('#subCueMenu .sub-menu-item span')].map(s => s.textContent)")
+    check("the menu of a cue speaks Persian", labels == ["ویرایش", "حذف", "ادغام با زیرنویس بعدی", "ادغام با زیرنویس قبلی", "پخش از اینجا"], f"{labels}")
+    shot(page, "subs-player-menu-fa")
+    qclick(page, "#subCueMenu [data-act='edit']"); page.wait_for_timeout(80)
+    shot(page, "subs-player-edit-fa")
+    page.fill(".sub-cue.editing textarea", "متن ویرایش‌شده"); page.fill(".sub-cue.editing [data-f=start]", "00:00:00,500"); qclick(page, ".sub-cue.editing [data-edit='save']"); page.wait_for_timeout(60)
+    check("editing saves in Persian as well", page.evaluate("() => window.talkySubs.cues()[0].text") == "متن ویرایش‌شده" and page.evaluate("() => window.talkySubs.cues()[0].start") == 0.5 and "00:00:00,500 --> 00:00:04,700\nمتن ویرایش‌شده" in page.evaluate("() => window.talkySubs.srtOf(window.talkySubs.cues())"))
+    qclick(page, "#subPlayBtn"); page.click("#navStudio"); page.wait_for_timeout(150)
+    mini = page.evaluate("() => { const r = document.getElementById('subMini').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom, innerWidth, innerHeight, document.getElementById('subVideo').parentElement.id]; }")
+    check("in the right-to-left window the mini player sits in the bottom corner away from the sidebar (the left one)", page.is_visible("#subMini") and mini[1] < mini[4] / 2 and mini[3] > mini[5] / 2 and mini[6] == "subMiniVideo" and video_state(page)["playing"] is True, f"{mini}")
+    shot(page, "subs-player-mini-fa")
+    check("no page errors in the Persian session", not errors, str(errors)[:200])
     ctx.close()
     browser.close()
 

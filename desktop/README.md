@@ -90,7 +90,16 @@ state and the microphone are released even then (used by the microphone lifecycl
   The folder is chosen in Settings → Texts folder.
 - **Voices**: search over names, labels and the remembered transcripts; stars and labels.
 - **Subtitles** (sidebar): choose or drop a video (MP4, MOV, MKV, WebM); its speech becomes cues shown on the
-  video as it plays; Save SRT writes the file into the texts folder.
+  video as it plays; Save SRT, or the "VTT subtitles" button, writes the file into the texts folder. The player is the app's own (the video
+  has no native controls): play/pause, a seek bar with the buffered part, time, volume and mute, speed
+  (0.5× to 2×), a mini player and fullscreen — asked on the wrapper that holds the video and the subtitles,
+  so they show in fullscreen too, just above the controls. The controls hide while the video plays and come
+  back with the pointer. Keys while the player has the focus: Space, ←/→ (5 s), ↑/↓ (volume), M, F.
+  On the other views the same video keeps playing in a mini player pinned to the corner away from the
+  sidebar (its button puts it back; closing it pauses the video). A right click on a cue, its "…" button,
+  F2 or a double click opens what can be done to it: edit its text and times inline (Ctrl+Enter saves),
+  delete (with Undo), merge with the next or previous cue, play from here; a single click still plays
+  from the cue. The edits show in the list, on the video and in the saved SRT.
 - **Files anywhere**: a file dropped on the window (or chosen in Open audio) is asked what should happen:
   transcribe to text, add to Voices, make subtitles (video). MP3, M4A/AAC, OGG/Opus, FLAC, WAV, MP4, MOV,
   MKV and WebM are decoded on the device (`tests/fixtures/` holds one of each for the Rust test).
