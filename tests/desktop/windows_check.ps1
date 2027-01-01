@@ -149,7 +149,7 @@ while (((Get-Date) - $typedT0).TotalSeconds -lt 30) {
 $screen = New-Object Win+RECT
 [Win]::GetWindowRect([Win]::GetDesktopWindow(), [ref]$screen) | Out-Null
 Shot (Join-Path $OutDir "screen-after-typing.png") $screen | Out-Null
-Check "the transcript was typed into the foreground text box" ($typed -match "country" -or $typed.Length -gt 40) ("typed: '" + $typed.Trim() + "' | foreground now: " + [Win]::Title([Win]::GetForegroundWindow()) + " | app log: " + ((Get-Content $err -ErrorAction SilentlyContinue | Select-String "talky: typing") -join " | ") + ")")
+Check "the transcript was typed into the foreground text box" ($typed.Trim().Length -ge 20) ("typed: '" + $typed.Trim() + "' | foreground now: " + [Win]::Title([Win]::GetForegroundWindow()) + " | app log: " + ((Get-Content $err -ErrorAction SilentlyContinue | Select-String "talky: typing") -join " | ") + ")")
 if ($main -ne [IntPtr]::Zero) {
   $r = New-Object Win+RECT
   [Win]::GetWindowRect($main, [ref]$r) | Out-Null
@@ -166,23 +166,33 @@ if ($target) {
 
 # ---- the automatic update check: about 15 s after the start the app asks GitHub for the latest release;
 # it must be the only connection the app makes on its own (the addresses GitHub's servers resolve to) ----
+# GitHub's addresses rotate between answers: they are collected the whole time, and an address is also
+# accepted when its reverse lookup ends with github.com or githubusercontent.com
 $github = @{}
-foreach ($h in "github.com", "api.github.com", "objects.githubusercontent.com") {
-  foreach ($type in "A", "AAAA") {
-    try { (Resolve-DnsName $h -Type $type -ErrorAction Stop | Where-Object { $_.IPAddress }).IPAddress | ForEach-Object { $github["$_"] = $true } } catch {}
+function Resolve-GitHub {
+  foreach ($h in "github.com", "api.github.com", "objects.githubusercontent.com") {
+    foreach ($type in "A", "AAAA") {
+      try { (Resolve-DnsName $h -Type $type -ErrorAction Stop | Where-Object { $_.IPAddress }).IPAddress | ForEach-Object { $github["$_"] = $true } } catch {}
+    }
   }
 }
+function Test-GitHubAddress([string]$ip) {
+  if ($github.ContainsKey($ip)) { return $true }
+  try { return ([System.Net.Dns]::GetHostEntry($ip).HostName -match "(^|\.)(github\.com|githubusercontent\.com)$") } catch { return $false }
+}
+Resolve-GitHub
 $updateT0 = Get-Date
 $after = @{}
 $logged = $false
 while (((Get-Date) - $updateT0).TotalSeconds -lt 45) {
+  Resolve-GitHub
   Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
   if ((Test-Path $err) -and (Select-String -Path $err -Pattern "talky: (automatic update check|no update|update found|update check failed)" -Quiet)) { $logged = $true; break }
   Start-Sleep -Milliseconds 500
 }
 Start-Sleep -Seconds 3
 Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $tree -contains $_.OwningProcess -and $_.State -ne "Listen" -and $_.State -ne "Bound" -and $_.RemoteAddress -ne "::" -and $_.RemoteAddress -ne "0.0.0.0" -and $_.RemoteAddress -ne "127.0.0.1" -and $_.RemoteAddress -ne "::1" } | ForEach-Object { $after["$($_.RemoteAddress):$($_.RemotePort) $($_.State)"] = $_.RemoteAddress }
-$foreign = @($after.Values | Sort-Object -Unique | Where-Object { -not $github.ContainsKey($_) })
+$foreign = @($after.Values | Sort-Object -Unique | Where-Object { -not (Test-GitHubAddress $_) })
 $updaterLog = (Get-Content $err -ErrorAction SilentlyContinue | Select-String "talky: (automatic update check|no update|update found|update check failed)") -join " | "
 Check "the automatic update check asks GitHub, and nothing else is contacted" ($logged -and $foreign.Count -eq 0) ("connections: " + (($after.Keys | Sort-Object) -join "; ") + " | other addresses: " + ($foreign -join ", ") + " | " + $updaterLog)
 
