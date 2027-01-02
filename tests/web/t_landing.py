@@ -353,7 +353,21 @@ _, _, sitemap = get("/sitemap.xml")
 check("sitemap.xml lists the root only", "<loc>https://talky.kanar.ir/</loc>" in sitemap and "/web/" not in sitemap)
 _, _, llms = get("/llms.txt")
 check("llms.txt describes the download page and names the web version", "talky.kanar.ir/web/" in llms and "releases" in llms)
-check("no downloads.json in the repository (it is a release asset)", not (ROOT / "downloads.json").exists() and not (ROOT / "web" / "downloads.json").exists())
+# the release workflow stores the release file in the repository root once a release is published: the
+# download page then reads it from the site itself instead of asking GitHub
+site_copy = ROOT / "downloads.json"
+if site_copy.exists():
+    try:
+        own = json.loads(site_copy.read_text(encoding="utf-8"))
+        # a platform is either its one installer or the installers by their package type (deb, appimage, dmg)
+        installers = [p for group in own["platforms"].values() for p in ([group] if "url" in group else list(group.values()))]
+        complete = (re.fullmatch(r"\d+\.\d+\.\d+", own["version"]) and own["tag"] == "v" + own["version"]
+                    and all(i["url"].startswith(f"https://github.com/Amirmpm/Talky/releases/download/{own['tag']}/")
+                            and i["url"].endswith("/" + i["name"]) and i["size"] > 0 for i in installers))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        complete = False
+    check("the repository's downloads.json (the site's copy) is a complete release file", complete)
+check("no downloads.json under /web/", not (ROOT / "web" / "downloads.json").exists())
 
 print(f"\n{sum(1 for r in results if r)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
