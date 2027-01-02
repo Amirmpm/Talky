@@ -1,0 +1,31 @@
+{
+  "version": "1.1.2",
+  "tag": "v1.1.2",
+  "pub_date": "2027-01-02T00:14:01Z",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/Amirmpm/Talky/releases/download/v1.1.2/Talky_1.1.2_x64-setup.exe",
+      "name": "Talky_1.1.2_x64-setup.exe",
+      "size": 6167919
+    },
+    "linux-x86_64": {
+      "deb": {
+        "url": "https://github.com/Amirmpm/Talky/releases/download/v1.1.2/Talky_1.1.2_amd64.deb",
+        "name": "Talky_1.1.2_amd64.deb",
+        "size": 8138478
+      },
+      "appimage": {
+        "url": "https://github.com/Amirmpm/Talky/releases/download/v1.1.2/Talky_1.1.2_amd64.AppImage",
+        "name": "Talky_1.1.2_amd64.AppImage",
+        "size": 86460920
+      }
+    },
+    "macos-universal": {
+      "dmg": {
+        "url": "https://github.com/Amirmpm/Talky/releases/download/v1.1.2/Talky_1.1.2_universal.dmg",
+        "name": "Talky_1.1.2_universal.dmg",
+        "size": 15767949
+      }
+    }
+  }
+}
